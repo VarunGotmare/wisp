@@ -1,0 +1,198 @@
+/* ==========================================================================
+   Kit — design tokens
+   Source of truth for colour, type, radius, spacing, shadow, blur, motion.
+   Dark is the default. Light applies with [data-theme="light"] on <html>,
+   or automatically via prefers-color-scheme when no data-theme is set.
+   ========================================================================== */
+
+:root {
+  color-scheme: dark;
+
+  /* ---- Type ------------------------------------------------------------ */
+  --kit-font-sans: "Segoe UI Variable Text", "Segoe UI Variable", "Segoe UI",
+    "Inter", system-ui, -apple-system, sans-serif;
+  --kit-font-display: "Segoe UI Variable Display", "Segoe UI Variable",
+    "Segoe UI", "Inter", system-ui, sans-serif;
+  --kit-font-mono: "Cascadia Mono", "Cascadia Code", "JetBrains Mono",
+    ui-monospace, Consolas, monospace;
+
+  --kit-text-query: 400 22px/28px var(--kit-font-display);   /* search input */
+  --kit-text-title: 500 14px/20px var(--kit-font-sans);      /* row title */
+  --kit-text-body: 400 13px/18px var(--kit-font-sans);       /* subtitles, body */
+  --kit-text-small: 400 12px/16px var(--kit-font-sans);
+  --kit-text-label: 600 10.5px/14px var(--kit-font-mono);    /* MONO CAPS labels */
+  --kit-text-kbd: 500 11px/1 var(--kit-font-mono);           /* key caps */
+  --kit-text-result: 600 40px/44px var(--kit-font-display);  /* calculator */
+  --kit-label-tracking: 0.08em;
+
+  /* ---- Surface (dark) -------------------------------------------------- */
+  --kit-bg-card: rgba(20, 21, 25, 0.80);       /* launcher card, over blur */
+  --kit-bg-card-solid: #141519;                /* fallback when blur is off */
+  --kit-bg-elevated: rgba(34, 36, 42, 0.92);   /* action panel, popovers */
+  --kit-bg-inset: rgba(255, 255, 255, 0.035);  /* preview pane, inputs */
+  --kit-bg-hover: rgba(255, 255, 255, 0.045);
+  --kit-bg-selected: rgba(255, 255, 255, 0.075);
+  --kit-bg-kbd: rgba(255, 255, 255, 0.07);
+
+  --kit-border: rgba(255, 255, 255, 0.08);
+  --kit-border-strong: rgba(255, 255, 255, 0.14);
+  --kit-divider: rgba(255, 255, 255, 0.06);
+
+  --kit-fg: #ECEDF0;
+  --kit-fg-muted: #9A9DA6;
+  --kit-fg-subtle: #686B74;
+  --kit-fg-placeholder: #5A5D66;
+
+  /* ---- Accent (one blue) ---------------------------------------------- */
+  --kit-accent: #4C8DFF;
+  --kit-accent-hover: #6AA1FF;
+  --kit-accent-soft: rgba(76, 141, 255, 0.16);
+  --kit-accent-fg: #FFFFFF;
+  --kit-focus-ring: 0 0 0 2px rgba(76, 141, 255, 0.55);
+
+  /* ---- Category colours (icons, dots, group labels only) --------------- */
+  --kit-cat-app: #5EE0C1;        /* Applications — mint */
+  --kit-cat-file: #F5B84B;       /* Files — amber */
+  --kit-cat-command: #B194FF;    /* Commands — violet */
+  --kit-cat-clipboard: #FF85B0;  /* Clipboard — pink */
+  --kit-cat-calc: #8BE36B;       /* Calculator — lime */
+  --kit-cat-web: #6FC3FF;        /* Web search — sky */
+  --kit-cat-system: #FF8A65;     /* System / power — coral */
+  --kit-cat-tint: 0.14;          /* alpha for icon tile backgrounds */
+
+  /* ---- Status --------------------------------------------------------- */
+  --kit-success: #5FD38A;
+  --kit-warning: #F5B84B;
+  --kit-danger: #FF6B6B;
+
+  /* ---- Radius ---------------------------------------------------------- */
+  --kit-radius-xs: 4px;   /* key caps */
+  --kit-radius-sm: 6px;   /* icon tiles, chips */
+  --kit-radius-md: 8px;   /* rows */
+  --kit-radius-lg: 12px;  /* action panel, preview pane */
+  --kit-radius-xl: 16px;  /* launcher card */
+
+  /* ---- Spacing (4px grid) --------------------------------------------- */
+  --kit-space-1: 4px;
+  --kit-space-2: 8px;
+  --kit-space-3: 12px;
+  --kit-space-4: 16px;
+  --kit-space-5: 20px;
+  --kit-space-6: 24px;
+  --kit-space-8: 32px;
+
+  /* ---- Layout ---------------------------------------------------------- */
+  --kit-launcher-width: 750px;
+  --kit-search-height: 60px;
+  --kit-row-height: 44px;
+  --kit-group-header-height: 28px;
+  --kit-footer-height: 38px;
+  --kit-icon-size: 28px;
+  --kit-list-max-rows: 8;
+  --kit-action-panel-width: 300px;
+  --kit-preview-split: 42%;      /* list column width in split views */
+
+  /* ---- Shadow & blur --------------------------------------------------- */
+  --kit-blur-card: 40px;
+  --kit-saturate-card: 160%;
+  --kit-shadow-card:
+    0 0 0 1px rgba(0, 0, 0, 0.5),
+    0 24px 64px -12px rgba(0, 0, 0, 0.65),
+    0 8px 20px -8px rgba(0, 0, 0, 0.5);
+  --kit-shadow-popover:
+    0 0 0 1px rgba(0, 0, 0, 0.4),
+    0 16px 40px -8px rgba(0, 0, 0, 0.6);
+  --kit-inner-highlight: inset 0 1px 0 rgba(255, 255, 255, 0.06);
+
+  /* ---- Motion ---------------------------------------------------------- */
+  --kit-ease-out: cubic-bezier(0.2, 0.8, 0.2, 1);
+  --kit-ease-spring: cubic-bezier(0.34, 1.56, 0.64, 1);
+  --kit-dur-fast: 90ms;    /* selection move */
+  --kit-dur-base: 160ms;   /* panel open */
+  --kit-dur-slow: 240ms;   /* window show */
+}
+
+/* ---- Light variant ------------------------------------------------------ */
+:root[data-theme="light"] {
+  color-scheme: light;
+
+  --kit-bg-card: rgba(250, 250, 252, 0.82);
+  --kit-bg-card-solid: #F7F7F9;
+  --kit-bg-elevated: rgba(255, 255, 255, 0.96);
+  --kit-bg-inset: rgba(0, 0, 0, 0.03);
+  --kit-bg-hover: rgba(0, 0, 0, 0.035);
+  --kit-bg-selected: rgba(0, 0, 0, 0.06);
+  --kit-bg-kbd: rgba(0, 0, 0, 0.06);
+
+  --kit-border: rgba(0, 0, 0, 0.08);
+  --kit-border-strong: rgba(0, 0, 0, 0.14);
+  --kit-divider: rgba(0, 0, 0, 0.06);
+
+  --kit-fg: #17181C;
+  --kit-fg-muted: #5F626B;
+  --kit-fg-subtle: #8C8F98;
+  --kit-fg-placeholder: #A0A3AB;
+
+  --kit-accent: #2F6FEB;
+  --kit-accent-hover: #255FD0;
+  --kit-accent-soft: rgba(47, 111, 235, 0.12);
+  --kit-focus-ring: 0 0 0 2px rgba(47, 111, 235, 0.45);
+
+  /* Darker category hues so they hold contrast on white */
+  --kit-cat-app: #10A585;
+  --kit-cat-file: #C9850F;
+  --kit-cat-command: #7A57E8;
+  --kit-cat-clipboard: #E0457E;
+  --kit-cat-calc: #4C9F2E;
+  --kit-cat-web: #1E8FD6;
+  --kit-cat-system: #E0603A;
+  --kit-cat-tint: 0.12;
+
+  --kit-shadow-card:
+    0 0 0 1px rgba(0, 0, 0, 0.08),
+    0 24px 64px -12px rgba(0, 0, 0, 0.22),
+    0 8px 20px -8px rgba(0, 0, 0, 0.12);
+  --kit-shadow-popover:
+    0 0 0 1px rgba(0, 0, 0, 0.08),
+    0 16px 40px -8px rgba(0, 0, 0, 0.18);
+  --kit-inner-highlight: inset 0 1px 0 rgba(255, 255, 255, 0.7);
+}
+
+@media (prefers-color-scheme: light) {
+  :root:not([data-theme]) {
+    color-scheme: light;
+    --kit-bg-card: rgba(250, 250, 252, 0.82);
+    --kit-bg-card-solid: #F7F7F9;
+    --kit-bg-elevated: rgba(255, 255, 255, 0.96);
+    --kit-bg-inset: rgba(0, 0, 0, 0.03);
+    --kit-bg-hover: rgba(0, 0, 0, 0.035);
+    --kit-bg-selected: rgba(0, 0, 0, 0.06);
+    --kit-bg-kbd: rgba(0, 0, 0, 0.06);
+    --kit-border: rgba(0, 0, 0, 0.08);
+    --kit-border-strong: rgba(0, 0, 0, 0.14);
+    --kit-divider: rgba(0, 0, 0, 0.06);
+    --kit-fg: #17181C;
+    --kit-fg-muted: #5F626B;
+    --kit-fg-subtle: #8C8F98;
+    --kit-fg-placeholder: #A0A3AB;
+    --kit-accent: #2F6FEB;
+    --kit-accent-hover: #255FD0;
+    --kit-accent-soft: rgba(47, 111, 235, 0.12);
+    --kit-cat-app: #10A585;
+    --kit-cat-file: #C9850F;
+    --kit-cat-command: #7A57E8;
+    --kit-cat-clipboard: #E0457E;
+    --kit-cat-calc: #4C9F2E;
+    --kit-cat-web: #1E8FD6;
+    --kit-cat-system: #E0603A;
+    --kit-cat-tint: 0.12;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :root {
+    --kit-dur-fast: 0ms;
+    --kit-dur-base: 0ms;
+    --kit-dur-slow: 0ms;
+  }
+}

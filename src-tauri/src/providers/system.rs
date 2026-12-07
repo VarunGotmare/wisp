@@ -98,6 +98,7 @@ fn candidate(spec: &Spec, score: i64) -> Candidate {
         action: Action::System {
             command: spec.command,
         },
+        actions: Vec::new(),
         icon_path: None,
         confirm: spec.confirm.map(Into::into),
         score,
@@ -111,7 +112,13 @@ mod tests {
 
     fn run(q: &str) -> Vec<Candidate> {
         let fuzzy = Fuzzy::new();
-        SystemProvider.query(q, &QueryCtx { fuzzy: &fuzzy })
+        SystemProvider.query(
+            q,
+            &QueryCtx {
+                fuzzy: &fuzzy,
+                frequent: &[],
+            },
+        )
     }
 
     #[test]

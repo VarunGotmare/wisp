@@ -15,6 +15,7 @@ Built with Tauri 2 (Rust), React and TypeScript (Vite).
 - **System commands**: Lock, Sleep, Restart, Shut Down, Empty Recycle Bin.
   Restart, Shut Down and Empty Recycle Bin ask first: press Enter again to
   confirm, Esc to cancel.
+- **Files**: instant search over file and folder names (see below).
 - **Web search**: "Search Google for …" is always the last result.
 - **Learns what you use**: apps and commands you launch often rank higher.
 
@@ -26,12 +27,47 @@ Built with Tauri 2 (Rust), React and TypeScript (Vite).
 | Up / Down (or Ctrl+P / Ctrl+N) | Move the selection |
 | Enter | Run the selected result |
 | Alt+1 … Alt+9 | Run result 1 to 9 |
+| Ctrl+K | Actions for the selected file |
+| Ctrl+Enter | Open the containing folder |
 | Tab / Shift+Tab | Complete a row that takes arguments, otherwise next / previous scope chip |
 | `/apps `, `/files `, `/commands ` | Search inside one scope (Backspace removes it) |
 | Esc | Cancel a confirmation, clear the query or scope, then hide Kit |
 
 Kit also hides when you click somewhere else. It lives in the system tray;
 right-click the tray icon for **Show Kit**, **Settings…** and **Quit Kit**.
+
+## File search
+
+Kit keeps its own filename index, the way Listary does. It does not use Windows
+Search or Everything.
+
+- Keywords match word starts and abbreviations, across the name and the folders
+  above it, and all must match: `kit rd` finds `kit\README.md`, `ppt q3` finds
+  `Q3 deck.pptx`. Recently changed and often opened files rank higher.
+- Skipped by default: `Windows`, `$Recycle.Bin`, `node_modules`, `.git`,
+  `AppData\Local`, `AppData\LocalLow`, cache folders under `AppData`, and
+  protected system files.
+- Out of the box Kit walks Desktop, Documents, Downloads, Pictures, Videos,
+  Music and OneDrive, and watches them for changes. No admin needed.
+- **Whole drives** is opt-in (Settings, or the row in `/files`). Kit then
+  starts `kit.exe --indexer` through one UAC prompt. It lists each fixed NTFS
+  drive's Master File Table and follows the USN change journal. Declining, or a
+  non-NTFS drive, leaves the folder walk in place.
+
+### Why an elevated helper, not a service
+
+Kit itself never runs as admin. The helper is the same program in a second
+mode: nothing to install, nothing left registered, no admin code run at sign-in
+from a user-writable folder. The cost is one UAC prompt per Windows session.
+The helper stays up while Kit runs and exits ten minutes after Kit goes away.
+
+It only reads. Records go to Kit over a named pipe that only your user (and
+SYSTEM) can open and that refuses remote clients; the index and snapshot are
+built and written by unelevated Kit. While the helper runs, other programs
+running as you could ask it for the same file name listing.
+
+In development the running helper keeps `kit.exe` locked: turn whole-drive
+search off before rebuilding.
 
 ## Requirements
 
@@ -67,6 +103,8 @@ cd src-tauri
 cargo test                             # unit tests
 cargo clippy --all-targets             # lints
 cargo test -- --ignored --nocapture    # scans this PC's real apps and icons
+# From an elevated terminal: index the real C: drive, print count and time
+cargo test --release indexes_real_c_drive -- --ignored --nocapture
 ```
 
 ## Where data lives
@@ -75,6 +113,7 @@ cargo test -- --ignored --nocapture    # scans this PC's real apps and icons
 | --- | --- |
 | `settings.json` (hotkey, result count) | `%APPDATA%\app.kit.launcher\` |
 | `usage.json` (launch counts) | `%APPDATA%\app.kit.launcher\` |
+| `files-index.bin` (drive index snapshot) | `%LOCALAPPDATA%\app.kit.launcher\` |
 | `icons\*.png` (icon cache) | `%LOCALAPPDATA%\app.kit.launcher\` |
 
 Delete the icon folder to rebuild the icon cache. The app index refreshes
@@ -98,7 +137,9 @@ src-tauri/src/
   fuzzy.rs                 nucleo fuzzy matcher wrapper
   usage.rs                 launch-frequency store and ranking boost
   settings.rs              settings file
-  providers/               apps, calc, system, web (the Provider trait)
+  providers/               apps, calc, system, files, web (the Provider trait)
+  files/                   filename index: matcher, MFT/USN reader, elevated
+                           helper and pipe protocol, folder-walk fallback
   win/                     Windows code: launching, Store apps, icons, acrylic
 ```
 

@@ -103,6 +103,7 @@ impl AppsProvider {
             action: Action::Launch {
                 target: e.target.clone(),
             },
+            actions: Vec::new(),
             icon_path: Some(icon_path(&self.icon_dir, &e.target)),
             confirm: None,
             score,
@@ -372,7 +373,13 @@ mod tests {
     fn query_and_suggestions() {
         let p = AppsProvider::with_entries(vec![entry("Visual Studio Code"), entry("Notepad")]);
         let fuzzy = Fuzzy::new();
-        let r = p.query("vsc", &QueryCtx { fuzzy: &fuzzy });
+        let r = p.query(
+            "vsc",
+            &QueryCtx {
+                fuzzy: &fuzzy,
+                frequent: &[],
+            },
+        );
         assert_eq!(r.len(), 1);
         assert_eq!(r[0].title, "Visual Studio Code");
         assert_eq!(r[0].id, "app:visual studio code");

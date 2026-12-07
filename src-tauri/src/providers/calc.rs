@@ -33,6 +33,7 @@ impl Provider for CalcProvider {
                     subtitle: format!("{expr} = {text}  ·  Enter to copy"),
                     kind: Kind::Calc,
                     action: Action::Copy { text },
+                    actions: Vec::new(),
                     icon_path: None,
                     confirm: None,
                     // Above any fuzzy app match: if it parses as maths, the
@@ -363,7 +364,10 @@ mod tests {
     #[test]
     fn provider_returns_copy_action() {
         let fuzzy = crate::fuzzy::Fuzzy::new();
-        let ctx = QueryCtx { fuzzy: &fuzzy };
+        let ctx = QueryCtx {
+            fuzzy: &fuzzy,
+            frequent: &[],
+        };
         let r = CalcProvider.query("= 6*7", &ctx);
         assert_eq!(r.len(), 1);
         assert_eq!(r[0].action, Action::Copy { text: "42".into() });

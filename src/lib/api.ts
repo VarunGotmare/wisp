@@ -2,7 +2,7 @@
 import { invoke } from "@tauri-apps/api/core";
 import { listen, type UnlistenFn } from "@tauri-apps/api/event";
 import { getCurrentWindow, LogicalSize } from "@tauri-apps/api/window";
-import type { Action, ResultItem, Scope, Settings } from "./types";
+import type { Action, IndexStatus, ResultItem, Scope, Settings } from "./types";
 
 export const WINDOW_WIDTH = 750;
 
@@ -13,6 +13,8 @@ export const api = {
   hide: () => invoke<void>("hide_launcher"),
   getSettings: () => invoke<Settings>("get_settings"),
   setHotkey: (hotkey: string) => invoke<Settings>("set_hotkey", { hotkey }),
+  setDriveIndex: (enabled: boolean) => invoke<Settings>("set_drive_index", { enabled }),
+  indexStatus: () => invoke<IndexStatus>("index_status"),
   /** Fits the (transparent) window to the rendered content height. */
   setHeight: (height: number) =>
     getCurrentWindow().setSize(new LogicalSize(WINDOW_WIDTH, Math.ceil(height))),

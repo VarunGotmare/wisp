@@ -10,10 +10,13 @@ export type Action =
   | { type: "copy"; text: string }
   | { type: "system"; command: SystemCommand }
   | { type: "openUrl"; url: string }
+  | { type: "reveal"; path: string }
+  | { type: "runAsAdmin"; path: string }
+  | { type: "indexDrives" }
   /** UI only: switches scope, never sent to the backend. */
   | { type: "scope"; scope: Scope };
 
-export type ResultKind = "app" | "calc" | "system" | "web" | "scope";
+export type ResultKind = "app" | "calc" | "system" | "web" | "file" | "folder" | "scope";
 
 /** An extra action for a row: Ctrl+Enter runs the first, Ctrl+K lists all. */
 export interface ItemAction {
@@ -39,4 +42,13 @@ export interface ResultItem {
 export interface Settings {
   hotkey: string;
   maxResults: number;
+  fullDriveIndex: boolean;
+}
+
+export interface IndexStatus {
+  /** Whole drives are searched, not just the user's folders. */
+  drives: boolean;
+  indexing: boolean;
+  files: number;
+  problem: string | null;
 }

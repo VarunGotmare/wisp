@@ -13,6 +13,8 @@ pub struct Settings {
     pub hotkey: String,
     /// Maximum number of results shown.
     pub max_results: usize,
+    /// Index whole drives through the elevated helper (asks for admin).
+    pub full_drive_index: bool,
 }
 
 impl Default for Settings {
@@ -20,6 +22,7 @@ impl Default for Settings {
         Self {
             hotkey: DEFAULT_HOTKEY.into(),
             max_results: 8,
+            full_drive_index: false,
         }
     }
 }

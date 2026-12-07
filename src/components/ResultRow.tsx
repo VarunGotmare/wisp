@@ -15,11 +15,13 @@ interface Props {
 export function enterLabel(item: ResultItem): string {
   switch (item.kind) {
     case "app":
+    case "file":
+    case "folder":
       return "Open";
     case "calc":
       return "Copy";
     case "system":
-      return "Run";
+      return item.action.type === "indexDrives" ? "Enable" : "Run";
     case "web":
       return "Search";
     case "scope":

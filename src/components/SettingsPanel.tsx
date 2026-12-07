@@ -1,17 +1,20 @@
 import { useEffect, useState } from "react";
 import { api } from "../lib/api";
 import { formatHotkey, hotkeyFromEvent } from "../lib/hotkey";
+import { describeIndex, useIndexStatus } from "../lib/indexStatus";
 import type { Settings } from "../lib/types";
 
 interface Props {
   onClose: () => void;
 }
 
-/** Minimal settings view: currently just the global hotkey. */
+/** Minimal settings view: the global hotkey and file search. */
 export function SettingsPanel({ onClose }: Props) {
   const [settings, setSettings] = useState<Settings | null>(null);
   const [recording, setRecording] = useState(false);
   const [status, setStatus] = useState<{ ok: boolean; text: string } | null>(null);
+
+  const index = useIndexStatus(true);
 
   useEffect(() => {
     api.getSettings().then(setSettings, (e) => setStatus({ ok: false, text: String(e) }));
@@ -41,6 +44,9 @@ export function SettingsPanel({ onClose }: Props) {
     window.addEventListener("keydown", onKey, true);
     return () => window.removeEventListener("keydown", onKey, true);
   }, [recording]);
+
+  const setDrives = (enabled: boolean) =>
+    api.setDriveIndex(enabled).then(setSettings, (e) => setStatus({ ok: false, text: String(e) }));
 
   return (
     <section className="kit-settings" aria-label="Settings">
@@ -73,6 +79,32 @@ export function SettingsPanel({ onClose }: Props) {
             disabled={recording || !settings}
           >
             Change
+          </button>
+        </div>
+      </div>
+
+      <div className="kit-settings__row">
+        <div>
+          <div className="kit-settings__label">Search whole drives</div>
+          <div className="kit-settings__hint">
+            Indexes every NTFS drive. Needs admin permission once per Windows session.
+          </div>
+          {index && (
+            <div className="kit-settings__hint">{index.problem ?? describeIndex(index)}</div>
+          )}
+        </div>
+        <div className="kit-settings__control">
+          {settings?.fullDriveIndex && index?.problem && (
+            <button className="kit-button" onClick={() => setDrives(true)}>
+              Retry
+            </button>
+          )}
+          <button
+            className="kit-button"
+            disabled={!settings}
+            onClick={() => setDrives(!settings?.fullDriveIndex)}
+          >
+            {settings?.fullDriveIndex ? "Turn off" : "Turn on"}
           </button>
         </div>
       </div>

@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
+import { ActionPanel } from "./components/ActionPanel";
 import { CalculatorResult } from "./components/CalculatorResult";
 import { EmptyState } from "./components/EmptyState";
 import { FilterChips } from "./components/FilterChips";
@@ -8,8 +9,9 @@ import { enterLabel } from "./components/ResultRow";
 import { SearchBar } from "./components/SearchBar";
 import { SettingsPanel } from "./components/SettingsPanel";
 import { api, onLauncher } from "./lib/api";
+import { describeIndex, useIndexStatus } from "./lib/indexStatus";
 import { nextScope, parseScopeToken, scopeRows } from "./lib/scopes";
-import type { ResultItem, Scope } from "./lib/types";
+import type { ItemAction, ResultItem, Scope } from "./lib/types";
 
 type View = "search" | "settings";
 
@@ -28,6 +30,9 @@ export default function App() {
   /** Id of a result awaiting a confirming second Enter. */
   const [confirmingId, setConfirmingId] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
+  /** Selected line of the Ctrl+K panel, or null when it is closed. */
+  const [panel, setPanel] = useState<number | null>(null);
+  const index = useIndexStatus(view === "search" && scope === "files");
 
   const inputRef = useRef<HTMLInputElement>(null);
   const shellRef = useRef<HTMLDivElement>(null);
@@ -50,8 +55,14 @@ export default function App() {
     setConfirmingId(null);
     setError(null);
     setSelected(0);
+    setPanel(null);
     runSearch(query, scope);
   }, [query, scope, runSearch]);
+
+  // New results as the index fills up.
+  useEffect(() => {
+    if (index?.indexing) runSearch(latest.current.query, latest.current.scope);
+  }, [index, runSearch]);
 
   // Backend events: window shown/hidden, tray "Settings…".
   useEffect(() => {
@@ -67,6 +78,7 @@ export default function App() {
         setScope("all");
         setConfirmingId(null);
         setError(null);
+        setPanel(null);
       }),
       onLauncher("open-settings", () => setView("settings")),
     ];
@@ -133,6 +145,26 @@ export default function App() {
     [rows, confirmingId],
   );
 
+  const selectedItem = rows[selected];
+  /** Enter's action followed by the rest, for the panel and Ctrl+Enter. */
+  const menu = useMemo<ItemAction[]>(
+    () =>
+      selectedItem?.actions.length
+        ? [{ label: enterLabel(selectedItem), action: selectedItem.action }, ...selectedItem.actions]
+        : [],
+    [selectedItem],
+  );
+
+  const runMenu = useCallback(
+    (i: number) => {
+      const entry = menu[i];
+      if (!entry || !selectedItem) return;
+      setPanel(null);
+      api.runAction(selectedItem.id, entry.action).catch((e) => setError(String(e)));
+    },
+    [menu, selectedItem],
+  );
+
   const isEmpty =
     rows.length === 0 && query.trim() !== "" && found.query === query && found.scope === scope;
 
@@ -145,7 +177,8 @@ export default function App() {
     (e: KeyboardEvent) => {
       if (e.key === "Escape") {
         e.preventDefault();
-        if (confirmingId) setConfirmingId(null);
+        if (panel !== null) setPanel(null);
+        else if (confirmingId) setConfirmingId(null);
         else if (view === "settings") setView("search");
         else if (query) setQuery("");
         else if (scope !== "all") setScope("all");
@@ -154,13 +187,27 @@ export default function App() {
       }
       if (view !== "search") return;
 
+      const key = e.key.toLowerCase();
+      if (e.ctrlKey && key === "k") {
+        e.preventDefault();
+        setPanel(panel === null && menu.length ? 0 : null);
+        return;
+      }
+      if (panel !== null) {
+        const step = e.key === "ArrowDown" ? 1 : e.key === "ArrowUp" ? -1 : 0;
+        if (step) setPanel((panel + step + menu.length) % menu.length);
+        else if (e.key === "Enter") runMenu(panel);
+        // Anything else goes nowhere while the panel is open.
+        e.preventDefault();
+        return;
+      }
+
       const count = rows.length;
       const move = (delta: number) => {
         e.preventDefault();
         setConfirmingId(null);
         if (count > 0) setSelected((s) => (s + delta + count) % count);
       };
-      const key = e.key.toLowerCase();
       if (e.key === "ArrowDown" || (e.ctrlKey && key === "n")) move(1);
       else if (e.key === "ArrowUp" || (e.ctrlKey && key === "p")) move(-1);
       else if (e.key === "PageDown" || e.key === "PageUp") {
@@ -183,13 +230,14 @@ export default function App() {
         }
       } else if (e.key === "Enter") {
         e.preventDefault();
-        run(selected);
+        if (e.ctrlKey) runMenu(1);
+        else run(selected);
       } else if (e.altKey && /^Digit[1-9]$/.test(e.code)) {
         e.preventDefault();
         run(Number(e.code.slice(5)) - 1);
       }
     },
-    [view, query, scope, rows, selected, confirmingId, isEmpty, run, changeQuery],
+    [view, query, scope, rows, selected, confirmingId, isEmpty, run, changeQuery, panel, menu, runMenu],
   );
 
   useEffect(() => {
@@ -197,21 +245,24 @@ export default function App() {
     return () => window.removeEventListener("keydown", onKeyDown);
   }, [onKeyDown]);
 
-  const selectedItem = rows[selected];
   const confirm = selectedItem && confirmingId === selectedItem.id ? selectedItem.confirm : null;
   const calc = rows[0]?.kind === "calc" ? rows[0] : null;
   const showChips = !query || scope !== "all";
-  const hasBody = rows.length > 0 || isEmpty || error !== null;
+  const hasBody = rows.length > 0 || isEmpty || error !== null || scope === "files";
+  const count = `${String(rows.length).padStart(2, "0")} results`;
+  const status =
+    scope === "files" && index ? (index.problem ?? describeIndex(index)) : count;
 
   const hints: Hint[] = [];
   if (selectedItem) hints.push({ keys: ["↵"], label: enterLabel(selectedItem) });
   hints.push({ keys: ["↑", "↓"], label: "Move" });
   hints.push({ keys: ["Tab"], label: selectedItem?.completion ? "Complete" : "Scope" });
+  if (menu.length) hints.push({ keys: ["Ctrl", "K"], label: "Actions" });
   hints.push({ keys: ["Esc"], label: query || scope !== "all" ? "Clear" : "Close" });
 
   return (
     <div ref={shellRef}>
-      <div className="kit-card">
+      <div className={`kit-card${panel !== null ? " has-panel" : ""}`}>
         {view === "settings" ? (
           <SettingsPanel onClose={() => setView("search")} />
         ) : (
@@ -238,16 +289,26 @@ export default function App() {
               <EmptyState
                 query={query}
                 scope={scope}
+                note={scope === "files" && index?.indexing ? "Still indexing" : undefined}
                 onClear={clear}
                 onWiden={() => changeScope("all")}
               />
             )}
             {hasBody && (
               <Footer
-                status={`${String(rows.length).padStart(2, "0")} results`}
+                status={status}
                 hints={hints}
                 confirm={confirm}
                 error={error}
+              />
+            )}
+            {panel !== null && selectedItem && (
+              <ActionPanel
+                title={selectedItem.title}
+                actions={menu}
+                selected={panel}
+                onHover={setPanel}
+                onRun={runMenu}
               />
             )}
           </>

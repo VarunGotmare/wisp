@@ -5,6 +5,7 @@
 
 pub mod apps;
 pub mod calc;
+pub mod files;
 pub mod system;
 pub mod web;
 
@@ -23,6 +24,28 @@ pub enum Action {
     System { command: system::SystemCommand },
     /// Open a URL in the default browser.
     OpenUrl { url: String },
+    /// Show a file in Explorer.
+    Reveal { path: String },
+    /// Run a program elevated (Windows asks first).
+    RunAsAdmin { path: String },
+    /// Turn on whole-drive file indexing.
+    IndexDrives,
+}
+
+/// A further thing to do with a result, besides Enter.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+pub struct ItemAction {
+    pub label: String,
+    pub action: Action,
+}
+
+impl ItemAction {
+    pub fn new(label: &str, action: Action) -> Self {
+        Self {
+            label: label.into(),
+            action,
+        }
+    }
 }
 
 /// What the user restricted the search to (the filter chips).
@@ -44,6 +67,8 @@ pub enum Kind {
     Calc,
     System,
     Web,
+    File,
+    Folder,
 }
 
 /// A single scored result produced by a provider.
@@ -56,6 +81,8 @@ pub struct Candidate {
     pub subtitle: String,
     pub kind: Kind,
     pub action: Action,
+    /// Secondary actions, in menu order.
+    pub actions: Vec<ItemAction>,
     /// Path of a cached PNG icon, if any. Resolved to a data URL before it is
     /// sent to the UI.
     #[serde(skip)]
@@ -70,6 +97,8 @@ pub struct Candidate {
 /// Shared, read-only context handed to providers for one query.
 pub struct QueryCtx<'a> {
     pub fuzzy: &'a crate::fuzzy::Fuzzy,
+    /// Ids the user launches most, most frequent first.
+    pub frequent: &'a [String],
 }
 
 pub trait Provider: Send + Sync {

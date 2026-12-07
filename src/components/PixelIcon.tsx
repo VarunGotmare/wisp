@@ -34,6 +34,12 @@ export function describe(item: ResultItem): { cat: string; section: string; code
       return { cat: "sys", section: "Commands", code: "SYS", glyph: "moon" };
     case "web":
       return { cat: "web", section: "Web", code: "WEB", glyph: "globe" };
+    case "file": {
+      const ext = /\.([a-z0-9]{1,4})$/i.exec(item.title)?.[1];
+      return { cat: "file", section: "Files", code: ext?.toUpperCase() ?? "FILE", glyph: "file" };
+    }
+    case "folder":
+      return { cat: "file", section: "Files", code: "DIR", glyph: "folder" };
     case "scope":
       return { cat: "cmd", section: "Scopes", code: "CMD", glyph: "search" };
   }

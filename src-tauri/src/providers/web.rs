@@ -18,6 +18,7 @@ impl Provider for WebSearchProvider {
             action: Action::OpenUrl {
                 url: format!("https://www.google.com/search?q={}", url_encode(query)),
             },
+            actions: Vec::new(),
             icon_path: None,
             confirm: None,
             // Below every real match so it sits at the bottom.

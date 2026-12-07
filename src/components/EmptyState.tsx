@@ -27,11 +27,13 @@ const RINGS = [44, 68, 96, 128, 164, 204].map((r, i) => {
 interface Props {
   query: string;
   scope: Scope;
+  /** Replaces the spelling hint, e.g. while files are still being indexed. */
+  note?: string;
   onClear: () => void;
   onWiden: () => void;
 }
 
-export function EmptyState({ query, scope, onClear, onWiden }: Props) {
+export function EmptyState({ query, scope, note, onClear, onWiden }: Props) {
   const label = SCOPES.find((s) => s.id === scope)!.label.toLowerCase();
   return (
     <div className="kit-empty">
@@ -54,7 +56,7 @@ export function EmptyState({ query, scope, onClear, onWiden }: Props) {
           Nothing {scope === "all" ? "" : `in ${label} `}matches “{query}”
         </span>
         <span className="kit-empty__text">
-          Check the spelling, or{" "}
+          {note ?? "Check the spelling"}, or{" "}
           <button type="button" className="kit-link" onClick={onWiden}>
             search everywhere
           </button>

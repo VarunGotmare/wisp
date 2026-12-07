@@ -3,11 +3,13 @@
 //! Layout:
 //! - `providers/` result sources behind the [`providers::Provider`] trait
 //! - `search`     merges and ranks provider results (with frequency boost)
+//! - `files/`     own filename index (NTFS MFT + USN journal, folder fallback)
 //! - `usage`      launch-frequency store (`usage.json`)
 //! - `settings`   user settings (`settings.json`)
 //! - `launcher`   window show/hide/positioning, hotkey and tray
 //! - `win/`       Windows shell glue (launching, Store apps, icons)
 
+mod files;
 mod fuzzy;
 mod launcher;
 mod providers;
@@ -16,7 +18,9 @@ mod settings;
 mod usage;
 mod win;
 
+use files::FileSearch;
 use providers::apps::AppsProvider;
+use providers::files::FilesProvider;
 use providers::{
     calc::CalcProvider, system::SystemProvider, web::WebSearchProvider, Action, Scope,
 };
@@ -30,6 +34,7 @@ use tauri_plugin_clipboard_manager::ClipboardExt;
 pub struct AppState {
     engine: Engine,
     apps: AppsProvider,
+    files: FileSearch,
     settings: Mutex<Settings>,
     settings_path: PathBuf,
 }
@@ -61,11 +66,68 @@ fn run_action(
         Action::OpenUrl { url } => win::shell::shell_open(&url),
         Action::Copy { text } => app.clipboard().write_text(text).map_err(|e| e.to_string()),
         Action::System { command } => win::shell::run_system(command),
+        Action::Reveal { path } => win::shell::reveal(&path),
+        Action::RunAsAdmin { path } => win::shell::run_as_admin(&path),
+        Action::IndexDrives => save_drive_index(&state, true),
     };
     if result.is_ok() {
         state.engine.record_launch(&id, usage::now());
     }
     result
+}
+
+/// Saves the choice and starts or stops the elevated indexer.
+fn save_drive_index(state: &AppState, enabled: bool) -> Result<(), String> {
+    let mut settings = state.settings.lock().map_err(|e| e.to_string())?;
+    settings.full_drive_index = enabled;
+    settings
+        .save(&state.settings_path)
+        .map_err(|e| e.to_string())?;
+    if enabled {
+        state.files.enable_drives();
+    } else {
+        state.files.disable_drives();
+    }
+    Ok(())
+}
+
+#[tauri::command]
+fn set_drive_index(enabled: bool, state: State<'_, AppState>) -> Result<Settings, String> {
+    save_drive_index(&state, enabled)?;
+    Ok(get_settings(state))
+}
+
+#[tauri::command(async)]
+fn index_status(state: State<'_, AppState>) -> files::Status {
+    state.files.status()
+}
+
+/// Folders searched without admin rights.
+fn user_folders(app: &tauri::App) -> Vec<PathBuf> {
+    let paths = app.path();
+    [
+        paths.desktop_dir(),
+        paths.document_dir(),
+        paths.download_dir(),
+        paths.picture_dir(),
+        paths.video_dir(),
+        paths.audio_dir(),
+    ]
+    .into_iter()
+    .filter_map(Result::ok)
+    .chain(std::env::var_os("OneDrive").map(PathBuf::from))
+    .collect()
+}
+
+/// The `--indexer` mode of the executable (runs elevated, no UI).
+pub fn run_indexer(user_sid: &str) -> i32 {
+    #[cfg(windows)]
+    return files::helper::run(user_sid);
+    #[cfg(not(windows))]
+    {
+        let _ = user_sid;
+        1
+    }
 }
 
 #[tauri::command]
@@ -114,11 +176,17 @@ pub fn run() {
 
             let apps = AppsProvider::new(cache_dir.join("icons"));
             apps.reindex();
+            let files = FileSearch::start(
+                user_folders(app),
+                app.path().app_local_data_dir()?.join("files-index.bin"),
+                settings.full_drive_index,
+            );
             let engine = Engine::new(
                 vec![
                     Box::new(CalcProvider),
                     Box::new(apps.clone()),
                     Box::new(SystemProvider),
+                    Box::new(FilesProvider(files.clone())),
                     Box::new(WebSearchProvider),
                 ],
                 usage::UsageStore::load(data_dir.join("usage.json")),
@@ -131,6 +199,7 @@ pub fn run() {
             app.manage(AppState {
                 engine,
                 apps,
+                files,
                 settings: Mutex::new(settings),
                 settings_path,
             });
@@ -149,7 +218,9 @@ pub fn run() {
             run_action,
             hide_launcher,
             get_settings,
-            set_hotkey
+            set_hotkey,
+            set_drive_index,
+            index_status
         ])
         .run(tauri::generate_context!())
         .expect("error while running Kit");

@@ -93,6 +93,50 @@ pub fn shell_open(target: &str) -> Result<(), String> {
     Err(format!("opening {target} is only supported on Windows"))
 }
 
+/// Starts a program elevated; Windows shows the UAC prompt first.
+#[cfg(windows)]
+pub fn run_as_admin(path: &str) -> Result<(), String> {
+    use windows::core::{w, HSTRING};
+    use windows::Win32::UI::Shell::ShellExecuteW;
+    use windows::Win32::UI::WindowsAndMessaging::SW_SHOWNORMAL;
+
+    let _com = super::ComGuard::new();
+    let path_w = HSTRING::from(path);
+    let result = unsafe { ShellExecuteW(None, w!("runas"), &path_w, None, None, SW_SHOWNORMAL) };
+    if result.0 as isize > 32 {
+        Ok(())
+    } else {
+        Err(format!("did not run {path} as administrator"))
+    }
+}
+
+#[cfg(not(windows))]
+pub fn run_as_admin(path: &str) -> Result<(), String> {
+    Err(format!(
+        "running {path} elevated is only supported on Windows"
+    ))
+}
+
+/// Opens Explorer with the file selected.
+#[cfg(windows)]
+pub fn reveal(path: &str) -> Result<(), String> {
+    use std::os::windows::process::CommandExt;
+    // Windows paths cannot contain quotes, so this cannot be broken out of.
+    if path.contains('"') {
+        return Err("not a valid path".into());
+    }
+    std::process::Command::new("explorer.exe")
+        .raw_arg(format!("/select,\"{path}\""))
+        .spawn()
+        .map(|_| ())
+        .map_err(|e| e.to_string())
+}
+
+#[cfg(not(windows))]
+pub fn reveal(path: &str) -> Result<(), String> {
+    Err(format!("revealing {path} is only supported on Windows"))
+}
+
 #[cfg(windows)]
 pub fn run_system(command: SystemCommand) -> Result<(), String> {
     use std::os::windows::process::CommandExt;

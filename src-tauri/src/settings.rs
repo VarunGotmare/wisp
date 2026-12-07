@@ -1,0 +1,66 @@
+//! User settings, stored as `settings.json` in the app config directory.
+
+use serde::{Deserialize, Serialize};
+use std::path::{Path, PathBuf};
+
+pub const DEFAULT_HOTKEY: &str = "Alt+Space";
+
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase", default)]
+pub struct Settings {
+    /// Global shortcut that toggles the launcher, in the global-shortcut
+    /// plugin's syntax, e.g. `Alt+Space`, `Ctrl+Shift+K`.
+    pub hotkey: String,
+    /// Maximum number of results shown.
+    pub max_results: usize,
+}
+
+impl Default for Settings {
+    fn default() -> Self {
+        Self {
+            hotkey: DEFAULT_HOTKEY.into(),
+            max_results: 8,
+        }
+    }
+}
+
+impl Settings {
+    pub fn load(path: &Path) -> Self {
+        std::fs::read(path)
+            .ok()
+            .and_then(|b| serde_json::from_slice(&b).ok())
+            .unwrap_or_default()
+    }
+
+    pub fn save(&self, path: &Path) -> std::io::Result<()> {
+        if let Some(dir) = path.parent() {
+            std::fs::create_dir_all(dir)?;
+        }
+        std::fs::write(path, serde_json::to_vec_pretty(self)?)
+    }
+}
+
+pub fn path_in(dir: PathBuf) -> PathBuf {
+    dir.join("settings.json")
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn round_trips_and_fills_defaults() {
+        let dir = tempfile::tempdir().unwrap();
+        let path = path_in(dir.path().to_path_buf());
+        assert_eq!(Settings::load(&path), Settings::default());
+
+        std::fs::write(&path, br#"{"hotkey":"Ctrl+Shift+K"}"#).unwrap();
+        let s = Settings::load(&path);
+        assert_eq!(s.hotkey, "Ctrl+Shift+K");
+        assert_eq!(s.max_results, 8);
+
+        let changed = Settings { max_results: 5, ..s };
+        changed.save(&path).unwrap();
+        assert_eq!(Settings::load(&path), changed);
+    }
+}

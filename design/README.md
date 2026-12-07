@@ -1,31 +1,32 @@
-# Kit launcher design
+# Kit launcher design · pxl
 
-- `tokens.css`: the source of truth for every colour, type, radius, spacing, shadow, blur and motion value. Dark is the default. Set `data-theme="light"` on `<html>` to force light; with no attribute it follows the OS.
-- `mockup.html`: a static, self-contained mockup of six states (idle, grouped results, calculator, action panel, clipboard history, footer). Open it in a browser and use the Dark/Light toggle. Its tokens are a copy of `tokens.css`, so edit `tokens.css` first and copy the change across.
+- `pxl-language.md`: the design language taken from brainy.pxlvzn.in, with every token traced to the site's CSS, plus the do / don't rules. Read this first.
+- `tokens.css`: the source of truth for colour, type, radius, spacing, shadow, blur, texture and motion. Dark is the language and the default. `data-theme="light"` on `<html>` switches to a light variant that Kit derived (the site has no light mode); it does not follow the OS on its own.
+- `mockup.html`: a static, self-contained mockup of six states (idle, grouped results, calculator, action panel, clipboard history, footer). Use the DARK / LIGHT tabs at the top. Its `<style>` starts with a verbatim copy of `tokens.css`, so edit `tokens.css` first and copy the change across.
 
 ## Layout
 
 | Part | Size |
 |---|---|
-| Launcher card | 750 wide, radius 16, 1px border, blur 40 + saturate 160% |
-| Search bar | 60 high, 20 left padding, 20px glyph, 22px query text |
-| Result row | 44 high, 12 side padding, radius 8, icon tile 28 (radius 6, 16px glyph) |
-| Group label | 28 high, mono caps 10.5px, 6px category dot |
-| List padding | 8 all round; show at most 8 rows, then scroll |
-| Footer | 38 high; status on the left, up to 4 key hints on the right |
-| Action panel | 300 wide, rows 34, radius 12, anchored 10px from the right and 8px above the footer |
+| Launcher card | 750 wide, radius 0, 1px `--kit-line` border, blur 18, near-black gradient, grain overlay |
+| Search bar | 56 high, 20 left padding, 9px pulsing green mark, query in JetBrains Mono 300 20px, 10×22 block caret |
+| Result row | 40 high, 20 left / 16 right padding, 24px bordered icon well with a 16px pixel glyph |
+| Group label | 28 high, `// LABEL` in mono 10px caps `.2em`, zero-padded count on the right |
+| List padding | 6 top and bottom, rows run edge to edge; at most 8 rows, then scroll |
+| Footer | 34 high; status on the left, up to 4 hints on the right separated by ` · ` |
+| Action panel | 300 wide, padding 5, rows ~30 (mono 11.5px, padding 7/9), anchored 12px from the right and 8px above the footer |
 | Split view | list 42% / preview 58%, body 400 high |
-| Key cap | 20 high, min 20 wide, radius 4, mono 11px |
+| Key cap | 18 high, min 18 wide, radius 0, 1px `--kit-line-faint` border, no fill, mono 9.5px |
 
-- The window is frameless and transparent. Size the Tauri window to the card plus about 32px on each side so the shadow isn't clipped. Place it about 22% down the active monitor, centred horizontally.
-- The card grows downward only; the search bar never moves. Idle state is the bar alone, with no list or footer.
-- Turn blur off and use `--kit-bg-card-solid` when Windows "Transparency effects" is off, or on battery saver.
+- The window is frameless and transparent. Size the Tauri window to the card plus about 48px on each side so the 90px shadow isn't clipped. Place it about 22% down the active monitor, centred.
+- The card grows downward only; the search bar never moves. Idle is the bar alone.
+- Turn blur off and use `--kit-bg-card-solid` when Windows "Transparency effects" is off, or on battery saver. Drop the grain too.
 
 ## Colour rules
 
-- One accent (`--kit-accent`, blue) for focus: caret, selected-row bar, match underline, active key hint, selected action.
-- Category colours (`--kit-cat-*`) appear only on icon tiles, group dots and swatches. Never use them for text or backgrounds bigger than a tile.
-- Selection is a neutral fill (`--kit-bg-selected`) plus the 3px accent bar, not a blue block.
+- One accent, `--kit-accent` (#39ff6a), for anything live, on or focused: caret, brand mark, selected-row edge, matched letters, `//` before labels, `›` on the selected action, toast edge, open-panel key cap. It glows in dark and doesn't in light.
+- Category colours (`--kit-cat-*`, from the site's topic palette) appear only on pixel glyphs, 7–8px squares and swatches. Never as text or as a large fill.
+- Selection is the faint neutral fill (`--kit-bg-selected`) plus a 1px green edge. The only filled block is an inverted chip (breadcrumb), as on the site's active tab.
 
 ## Keyboard
 
@@ -42,26 +43,41 @@
 | `Backspace` on empty query | | | Back to root |
 | `PageUp` `PageDown` / `Home` `End` | Jump through the list | | |
 
-- Losing focus hides the launcher. Re-opening restores the last query, selected all, so typing replaces it.
-- Selection moves are instant (no slide). Panels use `--kit-dur-base` with the spring curve. Respect `prefers-reduced-motion`.
+- Losing focus hides the launcher. Re-opening restores the last query, selected all.
+- Selection moves are instant. The action panel scales in over `--kit-dur-fast` (160ms) with `--kit-ease`. Group labels scramble in over `--kit-dur-scramble` (420ms) the first time a group appears, not on every keystroke. All motion is off under `prefers-reduced-motion`.
 - Group headers are not selectable; arrow keys skip them.
 
 ## Mapping to React
 
-Import `tokens.css` once at the app root. Build these on a headless, accessible base rather than hand-rolled divs: **cmdk** for the list (filtering, grouping, keyboard nav, `aria-activedescendant`) and **Radix UI** (Popover for the action panel, plus its primitives elsewhere). Style them with the tokens, through Tailwind theme values that point at the CSS variables or through CSS modules.
+Import `tokens.css` once at the app root. Build on a headless, accessible base rather than hand-rolled divs: **cmdk** for the list (filtering, grouping, keyboard nav, `aria-activedescendant`) and **Radix UI** (Popover for the action panel). Style with the tokens, through Tailwind theme values that point at the CSS variables or through CSS modules. Set `borderRadius` to `0` in the Tailwind theme so nothing rounds by accident.
 
 | Component | Mockup class | Notes |
 |---|---|---|
-| `<LauncherShell>` | `.launcher` | The card. Owns theme, blur fallback, window resize to content height. |
-| `<SearchBar>` | `.search` | Input, leading glyph, optional `<Breadcrumb>` and trailing slot (filter `<Select>`). |
+| `<LauncherShell>` | `.launcher` | The card. Owns theme, blur and grain fallback, window resize to content height. |
+| `<SearchBar>` | `.search` | `<BrandMark>`, input with `<BlockCaret>`, optional `<Breadcrumb>` and trailing slot (`<Select>`, result count). |
+| `<BrandMark>` | `.brand-mark`, `.mark` | 9px (7px in footer) green square, pulsing. |
+| `<BlockCaret>` | `.caret` | Draw over a transparent native caret (`caret-color: transparent`), positioned at the selection end. |
 | `<ResultList>` | `.list` | `Command.List`; renders groups from a provider registry. |
-| `<ResultGroup>` | `.group-label` | `Command.Group` with `category` prop → dot colour. |
-| `<ResultRow>` | `.row` | `Command.Item`; props: `icon`, `title`, `subtitle`, `category`, `matches` (ranges to underline), `accessory`. |
-| `<IconTile>` | `.tile` | `category` sets `--c`; accepts an SVG or real app icon. |
-| `<CalculatorResult>` | `.calc` | Shown above the list when the query parses as maths. Owns the spark effect. |
-| `<ActionPanel>` | `.action-panel` | Radix Popover anchored to the footer hint; contains its own small cmdk list. |
-| `<SplitView>` | `.split` | List + `<PreviewPane>` + `<MetadataList>` for clipboard, files, etc. |
-| `<Footer>` | `.footer` | `status` slot on the left, `hints: {label, keys[]}[]` on the right. First hint is primary. |
-| `<Kbd>` | `kbd` | Single key cap; `<Keys>` renders a combo. |
+| `<ResultGroup>` | `.group-label` | `Command.Group`; heading uses `<Scramble>`; zero-padded count. |
+| `<ResultRow>` | `.row` | `Command.Item`; props: `icon`, `title`, `subtitle`, `category`, `matches` (ranges wrapped in `<mark>`), `typeCode`, `quickKey`. |
+| `<PixelIcon>` | `.well.px` | Takes an 8×8 bitmap (`string[8]`, `#` = on) and renders `<rect>`s with `shape-rendering: crispEdges`. Bitmaps are in the mockup's script (`G`). Falls back to the real app icon for installed apps. |
+| `<Scramble>` | `[data-scramble]` | Decodes text from `--kit-scramble-glyphs` left to right. |
+| `<CalculatorResult>` | `.calc` | Shown above the list when the query parses as maths; count-up and pixel sparks. |
+| `<ActionPanel>` | `.action-panel` | Radix Popover anchored to the footer hint; its own small cmdk list; `›` on the selected item. |
+| `<SplitView>` | `.split` | List + `<PreviewPane>` (ligatures off) + `<MetadataList>` (`.meta-table`). |
+| `<Footer>` | `.footer` | `status` slot left, `hints: {label, keys[]}[]` right. First hint is primary. |
+| `<Toast>` | `.toast` | Inline in the footer status slot, green left edge. |
+| `<Kbd>` | `kbd` | One square key cap; `<Keys>` renders a combo. |
 
-Every result source (apps, files, commands, clipboard) should return the same `ResultItem` shape with a `category` and a list of `actions`. The first action is the Enter action, the second is Ctrl+Enter, and the rest appear only in the action panel.
+Every result source (apps, files, commands, clipboard) returns the same `ResultItem` shape with a `category`, a four-letter `typeCode` and a list of `actions`. The first action is Enter, the second is Ctrl+Enter, the rest live in the action panel.
+
+## Fonts and licences
+
+| Font | Weights used | Licence | How to ship |
+|---|---|---|---|
+| JetBrains Mono | 300, 400, 500 | SIL Open Font License 1.1 | `@fontsource/jetbrains-mono` (npm), bundled with the app; no network at runtime |
+| Inter Tight | 400, 500 | SIL Open Font License 1.1 | `@fontsource/inter-tight` (npm), bundled |
+
+Both are free to bundle and redistribute inside the app; keep the OFL text with the font files (Fontsource packages include it). The mockup loads the same packages from jsDelivr. Fallbacks are Cascadia Mono and Segoe UI Variable, which ship with Windows 11.
+
+Pixel glyphs are original 8×8 drawings made for Kit; no icon set is used.

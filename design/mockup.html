@@ -3,84 +3,106 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Kit — launcher mockup</title>
+<title>Kit — launcher mockup · pxl</title>
+<!-- Fonts: JetBrains Mono + Inter Tight (both SIL OFL 1.1), via Fontsource on jsDelivr.
+     The app bundles the same files locally; see design/README.md. -->
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/jetbrains-mono@5/300.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/jetbrains-mono@5/400.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/jetbrains-mono@5/500.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/inter-tight@5/400.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/inter-tight@5/500.css">
 <style>
-/* ---- Inlined from design/tokens.css (source of truth) ---- */
+/* ---- Inlined from design/tokens.css (source of truth) — keep identical ---- */
 /* ==========================================================================
-   Kit — design tokens
+   Kit — design tokens · pxl design language
    Source of truth for colour, type, radius, spacing, shadow, blur, motion.
-   Dark is the default. Light applies with [data-theme="light"] on <html>,
-   or automatically via prefers-color-scheme when no data-theme is set.
+   Values marked [site] are copied from brainy.pxlvzn.in (base.css, style.css,
+   views.css, app.js). Values marked [kit] are launcher additions in the same
+   spirit. See design/pxl-language.md for the rules.
+
+   Dark is the language. The site has no light mode, so the light variant
+   below is derived [kit] and only applies with data-theme="light" on <html>.
+   It does not follow the OS on its own.
    ========================================================================== */
 
 :root {
   color-scheme: dark;
 
   /* ---- Type ------------------------------------------------------------ */
-  --kit-font-sans: "Segoe UI Variable Text", "Segoe UI Variable", "Segoe UI",
-    "Inter", system-ui, -apple-system, sans-serif;
-  --kit-font-display: "Segoe UI Variable Display", "Segoe UI Variable",
-    "Segoe UI", "Inter", system-ui, sans-serif;
-  --kit-font-mono: "Cascadia Mono", "Cascadia Code", "JetBrains Mono",
-    ui-monospace, Consolas, monospace;
+  /* [site] JetBrains Mono for all chrome; Inter Tight for content text.     */
+  --kit-font-mono: "JetBrains Mono", "Cascadia Mono", ui-monospace, Consolas, monospace;
+  --kit-font-sans: "Inter Tight", "Segoe UI Variable Text", "Segoe UI", system-ui, sans-serif;
 
-  --kit-text-query: 400 22px/28px var(--kit-font-display);   /* search input */
-  --kit-text-title: 500 14px/20px var(--kit-font-sans);      /* row title */
-  --kit-text-body: 400 13px/18px var(--kit-font-sans);       /* subtitles, body */
-  --kit-text-small: 400 12px/16px var(--kit-font-sans);
-  --kit-text-label: 600 10.5px/14px var(--kit-font-mono);    /* MONO CAPS labels */
-  --kit-text-kbd: 500 11px/1 var(--kit-font-mono);           /* key caps */
-  --kit-text-result: 600 40px/44px var(--kit-font-display);  /* calculator */
-  --kit-label-tracking: 0.08em;
+  --kit-text-query: 300 20px/28px var(--kit-font-mono);      /* [kit] search input */
+  --kit-text-title: 400 14px/20px var(--kit-font-sans);      /* [site] .pal li .t */
+  --kit-text-body: 400 13px/18px var(--kit-font-sans);       /* [site] .results li */
+  --kit-text-small: 400 12px/16px var(--kit-font-sans);      /* [site] .rs-w, .pk-s */
+  --kit-text-label: 400 10px/14px var(--kit-font-mono);      /* [site] .md h2, .vnav a */
+  --kit-text-code: 400 11px/14px var(--kit-font-mono);       /* [site] .legend li, .p-meta */
+  --kit-text-kbd: 400 9.5px/1 var(--kit-font-mono);          /* [site] .ctx kbd */
+  --kit-text-result: 500 40px/44px var(--kit-font-sans);     /* [site] h1 / .tile b weight */
+  --kit-text-stat: 300 20px/1 var(--kit-font-mono);          /* [site] .stat-v */
 
-  /* ---- Surface (dark) -------------------------------------------------- */
-  --kit-bg-card: rgba(20, 21, 25, 0.80);       /* launcher card, over blur */
-  --kit-bg-card-solid: #141519;                /* fallback when blur is off */
-  --kit-bg-elevated: rgba(34, 36, 42, 0.92);   /* action panel, popovers */
-  --kit-bg-inset: rgba(255, 255, 255, 0.035);  /* preview pane, inputs */
-  --kit-bg-hover: rgba(255, 255, 255, 0.045);
-  --kit-bg-selected: rgba(255, 255, 255, 0.075);
-  --kit-bg-kbd: rgba(255, 255, 255, 0.07);
+  --kit-track-label: 0.2em;    /* [site] caps labels, tabs, dock headers */
+  --kit-track-hint: 0.14em;    /* [site] buttons, kbd hints */
+  --kit-track-code: 0.08em;    /* [site] counts, coords, type codes */
+  --kit-track-title: -0.015em; /* [site] .p-title */
 
-  --kit-border: rgba(255, 255, 255, 0.08);
-  --kit-border-strong: rgba(255, 255, 255, 0.14);
-  --kit-divider: rgba(255, 255, 255, 0.06);
+  /* ---- Surface (dark) [site] ------------------------------------------ */
+  --kit-bg: #050505;                                   /* base.css --bg */
+  --kit-bg-card: linear-gradient(180deg, rgba(14, 14, 14, 0.97), rgba(6, 6, 6, 0.99)); /* .pal */
+  --kit-bg-card-solid: #0b0b0b;                        /* .card, .menu-mv */
+  --kit-bg-elevated: linear-gradient(180deg, rgba(16, 16, 16, 0.96), rgba(7, 7, 7, 0.98)); /* .ctx */
+  --kit-bg-glass: rgba(10, 10, 10, 0.72);              /* base.css --glass */
+  --kit-bg-inset: rgba(255, 255, 255, 0.04);           /* .md pre */
+  --kit-bg-field: rgba(255, 255, 255, 0.03);           /* inputs */
+  --kit-bg-hover: rgba(255, 255, 255, 0.025);          /* .list li:hover */
+  --kit-bg-selected: rgba(255, 255, 255, 0.06);        /* .results li.active, .pal li.on */
+  --kit-bg-menu-hover: rgba(255, 255, 255, 0.07);      /* .ctx button:hover */
 
-  --kit-fg: #ECEDF0;
-  --kit-fg-muted: #9A9DA6;
-  --kit-fg-subtle: #686B74;
-  --kit-fg-placeholder: #5A5D66;
+  --kit-line: rgba(242, 242, 242, 0.1);                /* --line: every border */
+  --kit-line-faint: rgba(242, 242, 242, 0.14);         /* --faint: kbd borders */
+  --kit-line-hover: rgba(242, 242, 242, 0.4);          /* border on hover/focus */
 
-  /* ---- Accent (one blue) ---------------------------------------------- */
-  --kit-accent: #4C8DFF;
-  --kit-accent-hover: #6AA1FF;
-  --kit-accent-soft: rgba(76, 141, 255, 0.16);
-  --kit-accent-fg: #FFFFFF;
-  --kit-focus-ring: 0 0 0 2px rgba(76, 141, 255, 0.55);
+  --kit-fg: #f2f2f2;                                   /* --fg */
+  --kit-fg-body: rgba(242, 242, 242, 0.86);            /* .md */
+  --kit-fg-muted: rgba(242, 242, 242, 0.5);            /* --dim */
+  --kit-fg-subtle: rgba(242, 242, 242, 0.3);           /* .dock-n, .build, placeholder */
+  --kit-fg-on-fg: #050505;                             /* text on inverted chips */
 
-  /* ---- Category colours (icons, dots, group labels only) --------------- */
-  --kit-cat-app: #5EE0C1;        /* Applications — mint */
-  --kit-cat-file: #F5B84B;       /* Files — amber */
-  --kit-cat-command: #B194FF;    /* Commands — violet */
-  --kit-cat-clipboard: #FF85B0;  /* Clipboard — pink */
-  --kit-cat-calc: #8BE36B;       /* Calculator — lime */
-  --kit-cat-web: #6FC3FF;        /* Web search — sky */
-  --kit-cat-system: #FF8A65;     /* System / power — coral */
-  --kit-cat-tint: 0.14;          /* alpha for icon tile backgrounds */
+  /* ---- Accent: one neon green [site] ---------------------------------- */
+  --kit-accent: #39ff6a;                               /* --accent */
+  --kit-accent-soft: rgba(57, 255, 106, 0.08);         /* .st-chips button.on */
+  --kit-accent-select: rgba(57, 255, 106, 0.28);       /* ::selection */
+  --kit-accent-glow: 0 0 12px var(--kit-accent);       /* .panel::before */
+  --kit-focus-ring: 1px solid var(--kit-accent);       /* :focus-visible outline */
+  --kit-focus-offset: 2px;
 
-  /* ---- Status --------------------------------------------------------- */
-  --kit-success: #5FD38A;
-  --kit-warning: #F5B84B;
-  --kit-danger: #FF6B6B;
+  /* ---- Category colours [site] app.js PALETTE --------------------------
+     Only on 7-8px squares, pixel glyphs and swatches, with a glow.
+     Never as text colour or as a fill bigger than a glyph.               */
+  --kit-cat-app: #22e4ff;        /* productivity cyan */
+  --kit-cat-file: #ffe14d;       /* business yellow */
+  --kit-cat-command: #a77bff;    /* learning violet */
+  --kit-cat-clipboard: #ff4fd8;  /* design pink */
+  --kit-cat-calc: #ffa94d;       /* life orange */
+  --kit-cat-web: #4d6bff;        /* ai blue */
+  --kit-cat-system: #a0a4ab;     /* misc grey */
+  --kit-cat-glow: 10px;          /* .legend li .sq box-shadow blur */
 
-  /* ---- Radius ---------------------------------------------------------- */
-  --kit-radius-xs: 4px;   /* key caps */
-  --kit-radius-sm: 6px;   /* icon tiles, chips */
-  --kit-radius-md: 8px;   /* rows */
-  --kit-radius-lg: 12px;  /* action panel, preview pane */
-  --kit-radius-xl: 16px;  /* launcher card */
+  /* ---- Status [site] -------------------------------------------------- */
+  --kit-success: #39ff6a;        /* accent doubles as success */
+  --kit-warning: #ffb44d;        /* search.html #state.off */
+  --kit-danger: #ff5f6d;         /* .m-err, danger buttons */
+  --kit-danger-menu: #ff6b78;    /* .ctx button.danger */
+  --kit-danger-soft: rgba(255, 95, 109, 0.12);
 
-  /* ---- Spacing (4px grid) --------------------------------------------- */
+  /* ---- Radius [site] -------------------------------------------------- */
+  /* Everything is square. The only round thing on the site is a 1px ring
+     marker (.sq.ring). Do not add radius.                                   */
+  --kit-radius: 0;
+
+  /* ---- Spacing (4px grid) [kit], site paddings noted in pxl-language.md - */
   --kit-space-1: 4px;
   --kit-space-2: 8px;
   --kit-space-3: 12px;
@@ -89,112 +111,87 @@
   --kit-space-6: 24px;
   --kit-space-8: 32px;
 
-  /* ---- Layout ---------------------------------------------------------- */
+  /* ---- Layout [kit] --------------------------------------------------- */
   --kit-launcher-width: 750px;
-  --kit-search-height: 60px;
-  --kit-row-height: 44px;
+  --kit-search-height: 56px;
+  --kit-row-height: 40px;
   --kit-group-header-height: 28px;
-  --kit-footer-height: 38px;
-  --kit-icon-size: 28px;
+  --kit-footer-height: 34px;
+  --kit-icon-well: 24px;         /* 1px-bordered square holding a 16px pixel glyph */
+  --kit-pixel: 2px;              /* one glyph pixel: 8x8 grid at 2px = 16px */
+  --kit-marker: 8px;             /* category square (.sq) */
   --kit-list-max-rows: 8;
   --kit-action-panel-width: 300px;
-  --kit-preview-split: 42%;      /* list column width in split views */
+  --kit-preview-split: 42%;
 
-  /* ---- Shadow & blur --------------------------------------------------- */
-  --kit-blur-card: 40px;
-  --kit-saturate-card: 160%;
-  --kit-shadow-card:
-    0 0 0 1px rgba(0, 0, 0, 0.5),
-    0 24px 64px -12px rgba(0, 0, 0, 0.65),
-    0 8px 20px -8px rgba(0, 0, 0, 0.5);
-  --kit-shadow-popover:
-    0 0 0 1px rgba(0, 0, 0, 0.4),
-    0 16px 40px -8px rgba(0, 0, 0, 0.6);
-  --kit-inner-highlight: inset 0 1px 0 rgba(255, 255, 255, 0.06);
+  /* ---- Shadow, blur, texture [site] ----------------------------------- */
+  --kit-blur-card: 18px;                                   /* .panel */
+  --kit-blur-popover: 14px;                                /* .ctx */
+  --kit-shadow-card: 0 0 0 1px rgba(0, 0, 0, 0.6), 0 30px 90px rgba(0, 0, 0, 0.7);  /* .modal-card + .pal */
+  --kit-shadow-popover: 0 18px 50px rgba(0, 0, 0, 0.65);   /* .ctx */
+  --kit-grain-opacity: 0.06;                               /* .grain */
+  --kit-grain: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
 
-  /* ---- Motion ---------------------------------------------------------- */
-  --kit-ease-out: cubic-bezier(0.2, 0.8, 0.2, 1);
-  --kit-ease-spring: cubic-bezier(0.34, 1.56, 0.64, 1);
-  --kit-dur-fast: 90ms;    /* selection move */
-  --kit-dur-base: 160ms;   /* panel open */
-  --kit-dur-slow: 240ms;   /* window show */
+  /* ---- Motion [site] -------------------------------------------------- */
+  --kit-ease: cubic-bezier(0.16, 1, 0.3, 1);   /* --ease, used for everything */
+  --kit-dur-fast: 160ms;     /* .ctx-in: menus, action panel */
+  --kit-dur-base: 200ms;     /* hover colour/border transitions */
+  --kit-dur-slow: 350ms;     /* .toast */
+  --kit-dur-scramble: 420ms; /* label decode (app.js scrambled) */
+  --kit-dur-pulse: 2.4s;     /* brand-mark pulse */
+  --kit-scramble-glyphs: "!<>-_\\/[]{}=+*^?#01ABCDEFXYZ"; /* app.js GLYPHS, for JS */
 }
 
-/* ---- Light variant ------------------------------------------------------ */
+/* ---- Light variant [kit, derived — not on the site] ---------------------
+   Inverts the site's two neutrals. Green fails contrast on light, so the
+   accent becomes a darker green for lines and text, and loses its glow.   */
 :root[data-theme="light"] {
   color-scheme: light;
 
-  --kit-bg-card: rgba(250, 250, 252, 0.82);
-  --kit-bg-card-solid: #F7F7F9;
-  --kit-bg-elevated: rgba(255, 255, 255, 0.96);
-  --kit-bg-inset: rgba(0, 0, 0, 0.03);
-  --kit-bg-hover: rgba(0, 0, 0, 0.035);
-  --kit-bg-selected: rgba(0, 0, 0, 0.06);
-  --kit-bg-kbd: rgba(0, 0, 0, 0.06);
+  --kit-bg: #f2f2f2;
+  --kit-bg-card: linear-gradient(180deg, rgba(250, 250, 248, 0.97), rgba(242, 242, 240, 0.99));
+  --kit-bg-card-solid: #f7f7f5;
+  --kit-bg-elevated: linear-gradient(180deg, rgba(255, 255, 255, 0.98), rgba(246, 246, 244, 0.99));
+  --kit-bg-glass: rgba(246, 246, 244, 0.78);
+  --kit-bg-inset: rgba(5, 5, 5, 0.035);
+  --kit-bg-field: rgba(5, 5, 5, 0.03);
+  --kit-bg-hover: rgba(5, 5, 5, 0.03);
+  --kit-bg-selected: rgba(5, 5, 5, 0.06);
+  --kit-bg-menu-hover: rgba(5, 5, 5, 0.06);
 
-  --kit-border: rgba(0, 0, 0, 0.08);
-  --kit-border-strong: rgba(0, 0, 0, 0.14);
-  --kit-divider: rgba(0, 0, 0, 0.06);
+  --kit-line: rgba(5, 5, 5, 0.12);
+  --kit-line-faint: rgba(5, 5, 5, 0.18);
+  --kit-line-hover: rgba(5, 5, 5, 0.45);
 
-  --kit-fg: #17181C;
-  --kit-fg-muted: #5F626B;
-  --kit-fg-subtle: #8C8F98;
-  --kit-fg-placeholder: #A0A3AB;
+  --kit-fg: #050505;
+  --kit-fg-body: rgba(5, 5, 5, 0.84);
+  --kit-fg-muted: rgba(5, 5, 5, 0.56);
+  --kit-fg-subtle: rgba(5, 5, 5, 0.38);
+  --kit-fg-on-fg: #f2f2f2;
 
-  --kit-accent: #2F6FEB;
-  --kit-accent-hover: #255FD0;
-  --kit-accent-soft: rgba(47, 111, 235, 0.12);
-  --kit-focus-ring: 0 0 0 2px rgba(47, 111, 235, 0.45);
+  --kit-accent: #00a83a;
+  --kit-accent-soft: rgba(0, 168, 58, 0.1);
+  --kit-accent-select: rgba(0, 168, 58, 0.22);
+  --kit-accent-glow: 0 0 0 transparent;
 
-  /* Darker category hues so they hold contrast on white */
-  --kit-cat-app: #10A585;
-  --kit-cat-file: #C9850F;
-  --kit-cat-command: #7A57E8;
-  --kit-cat-clipboard: #E0457E;
-  --kit-cat-calc: #4C9F2E;
-  --kit-cat-web: #1E8FD6;
-  --kit-cat-system: #E0603A;
-  --kit-cat-tint: 0.12;
+  --kit-cat-app: #0099b8;
+  --kit-cat-file: #b89400;
+  --kit-cat-command: #7a4dff;
+  --kit-cat-clipboard: #d61fae;
+  --kit-cat-calc: #d97400;
+  --kit-cat-web: #2a46e0;
+  --kit-cat-system: #6b6f76;
+  --kit-cat-glow: 0px;
 
-  --kit-shadow-card:
-    0 0 0 1px rgba(0, 0, 0, 0.08),
-    0 24px 64px -12px rgba(0, 0, 0, 0.22),
-    0 8px 20px -8px rgba(0, 0, 0, 0.12);
-  --kit-shadow-popover:
-    0 0 0 1px rgba(0, 0, 0, 0.08),
-    0 16px 40px -8px rgba(0, 0, 0, 0.18);
-  --kit-inner-highlight: inset 0 1px 0 rgba(255, 255, 255, 0.7);
-}
+  --kit-success: #00a83a;
+  --kit-warning: #c77a00;
+  --kit-danger: #d92e3e;
+  --kit-danger-menu: #d92e3e;
+  --kit-danger-soft: rgba(217, 46, 62, 0.1);
 
-@media (prefers-color-scheme: light) {
-  :root:not([data-theme]) {
-    color-scheme: light;
-    --kit-bg-card: rgba(250, 250, 252, 0.82);
-    --kit-bg-card-solid: #F7F7F9;
-    --kit-bg-elevated: rgba(255, 255, 255, 0.96);
-    --kit-bg-inset: rgba(0, 0, 0, 0.03);
-    --kit-bg-hover: rgba(0, 0, 0, 0.035);
-    --kit-bg-selected: rgba(0, 0, 0, 0.06);
-    --kit-bg-kbd: rgba(0, 0, 0, 0.06);
-    --kit-border: rgba(0, 0, 0, 0.08);
-    --kit-border-strong: rgba(0, 0, 0, 0.14);
-    --kit-divider: rgba(0, 0, 0, 0.06);
-    --kit-fg: #17181C;
-    --kit-fg-muted: #5F626B;
-    --kit-fg-subtle: #8C8F98;
-    --kit-fg-placeholder: #A0A3AB;
-    --kit-accent: #2F6FEB;
-    --kit-accent-hover: #255FD0;
-    --kit-accent-soft: rgba(47, 111, 235, 0.12);
-    --kit-cat-app: #10A585;
-    --kit-cat-file: #C9850F;
-    --kit-cat-command: #7A57E8;
-    --kit-cat-clipboard: #E0457E;
-    --kit-cat-calc: #4C9F2E;
-    --kit-cat-web: #1E8FD6;
-    --kit-cat-system: #E0603A;
-    --kit-cat-tint: 0.12;
-  }
+  --kit-shadow-card: 0 0 0 1px rgba(5, 5, 5, 0.08), 0 30px 90px rgba(5, 5, 5, 0.18);
+  --kit-shadow-popover: 0 18px 50px rgba(5, 5, 5, 0.16);
+  --kit-grain-opacity: 0.04;
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -202,151 +199,175 @@
     --kit-dur-fast: 0ms;
     --kit-dur-base: 0ms;
     --kit-dur-slow: 0ms;
+    --kit-dur-scramble: 0ms;
+    --kit-dur-pulse: 0s;
   }
 }
 
 
 /* ==========================================================================
-   Mockup page chrome (not part of the app)
+   Mockup page chrome (not part of the app) — mirrors the site's page shell
    ========================================================================== */
 * { box-sizing: border-box; margin: 0; padding: 0; }
-html, body { background: #0B0C0E; }
-:root[data-theme="light"] body { background: #DCDEE3; }
+html, body { background: var(--kit-bg); }
 body {
-  font: var(--kit-text-body);
-  color: var(--kit-fg);
-  -webkit-font-smoothing: antialiased;
-  /* faux desktop: quiet dot grid, no gradient wash */
-  background-image: radial-gradient(rgba(255,255,255,0.07) 1px, transparent 1px);
-  background-size: 18px 18px;
+  font: var(--kit-text-body); color: var(--kit-fg); -webkit-font-smoothing: antialiased;
+  /* faux desktop: faint square grid, like graph paper under the site's canvas */
+  background-image:
+    linear-gradient(var(--kit-line) 1px, transparent 1px),
+    linear-gradient(90deg, var(--kit-line) 1px, transparent 1px);
+  background-size: 48px 48px; background-position: -1px -1px;
 }
-:root[data-theme="light"] body {
-  background-image: radial-gradient(rgba(0,0,0,0.09) 1px, transparent 1px);
+::selection { background: var(--kit-accent-select); color: var(--kit-fg); }
+.grain {
+  position: fixed; inset: -50%; pointer-events: none; z-index: 50; opacity: var(--kit-grain-opacity);
+  background-image: var(--kit-grain); animation: grain 1.2s steps(6) infinite;
 }
-.page { max-width: 830px; margin: 0 auto; padding: 48px 40px 96px; }
-.page-head { display: flex; align-items: flex-end; justify-content: space-between; margin-bottom: 40px; }
-.page-head h1 { font: 600 26px/1.1 var(--kit-font-display); letter-spacing: -0.01em; }
-.page-head p { color: var(--kit-fg-muted); margin-top: 6px; max-width: 520px; }
-.mono-label {
-  font: var(--kit-text-label); letter-spacing: var(--kit-label-tracking);
-  text-transform: uppercase; color: var(--kit-fg-subtle);
+@keyframes grain {
+  0% { transform: translate(0, 0); } 20% { transform: translate(-3%, 2%); }
+  40% { transform: translate(2%, -3%); } 60% { transform: translate(-2%, -1%); }
+  80% { transform: translate(3%, 3%); } 100% { transform: translate(0, 0); }
 }
-.theme-toggle {
-  display: inline-flex; padding: 3px; gap: 2px; border-radius: 8px;
-  background: var(--kit-bg-card); border: 1px solid var(--kit-border);
-}
-.theme-toggle button {
-  font: var(--kit-text-label); letter-spacing: var(--kit-label-tracking); text-transform: uppercase;
-  color: var(--kit-fg-muted); background: none; border: 0; padding: 6px 10px; border-radius: 6px; cursor: pointer;
-}
-.theme-toggle button[aria-pressed="true"] { background: var(--kit-bg-selected); color: var(--kit-fg); }
+.vignette { position: fixed; inset: 0; pointer-events: none; z-index: 49;
+  background: radial-gradient(ellipse at 50% 45%, transparent 45%, rgba(0,0,0,.75) 100%); }
+:root[data-theme="light"] .vignette { display: none; }
+:root[data-theme="light"] body { background-image: linear-gradient(rgba(5,5,5,.05) 1px, transparent 1px), linear-gradient(90deg, rgba(5,5,5,.05) 1px, transparent 1px); }
 
-.state { margin-bottom: 64px; }
-.state-head { display: flex; align-items: baseline; gap: 12px; margin-bottom: 14px; }
-.state-head .num { color: var(--kit-accent); }
-.state-head h2 { font: 600 15px/1.3 var(--kit-font-sans); }
-.state-head .spec { margin-left: auto; }
-.state-note { color: var(--kit-fg-muted); font: var(--kit-text-small); margin-top: 12px; max-width: 620px; }
+.page { max-width: 830px; margin: 0 auto; padding: 40px 40px 96px; position: relative; }
+.page-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 24px; margin-bottom: 56px; }
+.brand { display: flex; align-items: center; gap: 10px; }
+.brand-mark, .mark {
+  width: 9px; height: 9px; flex: none; background: var(--kit-accent);
+  box-shadow: 0 0 14px var(--kit-accent);
+  animation: pulse var(--kit-dur-pulse) ease-in-out infinite;
+}
+:root[data-theme="light"] .brand-mark, :root[data-theme="light"] .mark { box-shadow: none; }
+@keyframes pulse { 50% { opacity: .35; box-shadow: 0 0 4px var(--kit-accent); } }
+.brand-name { font: 500 12px/1 var(--kit-font-mono); letter-spacing: .22em; }
+.brand-sub { font: 400 11px/1 var(--kit-font-mono); color: var(--kit-fg-muted); }
+.page-head h1 { font: 500 36px/1.1 var(--kit-font-sans); letter-spacing: -.02em; margin: 28px 0 10px; }
+.page-head p { color: var(--kit-fg-muted); max-width: 520px; line-height: 1.55; }
+.label { font: var(--kit-text-label); letter-spacing: var(--kit-track-label); text-transform: uppercase; color: var(--kit-fg-muted); }
+.vnav { display: flex; gap: 2px; padding: 3px; background: var(--kit-bg-glass); border: 1px solid var(--kit-line); backdrop-filter: blur(10px); }
+.vnav button { font: 400 10px/1 var(--kit-font-mono); letter-spacing: .2em; color: var(--kit-fg-muted);
+  background: none; border: 0; padding: 7px 12px; cursor: pointer; transition: color var(--kit-dur-base), background var(--kit-dur-base); }
+.vnav button:hover { color: var(--kit-fg); }
+.vnav button[aria-pressed="true"] { color: var(--kit-fg-on-fg); background: var(--kit-fg); }
+.vnav-note { font: 400 9.5px/1.5 var(--kit-font-mono); letter-spacing: var(--kit-track-code); color: var(--kit-fg-subtle); margin-top: 8px; text-align: right; }
+
+.state { margin-bottom: 72px; }
+.state-head { display: flex; align-items: baseline; gap: 12px; margin-bottom: 16px; padding-bottom: 10px; border-bottom: 1px solid var(--kit-line); }
+.state-head h2 { font: 400 11px/1 var(--kit-font-mono); letter-spacing: var(--kit-track-label); text-transform: uppercase; }
+.state-head h2::before { content: "// "; color: var(--kit-accent); }
+.state-head .num { color: var(--kit-fg-muted); }
+.state-head .spec { margin-left: auto; font: 400 10px/1 var(--kit-font-mono); letter-spacing: var(--kit-track-code); color: var(--kit-fg-subtle); }
+.state-note { color: var(--kit-fg-muted); font: var(--kit-text-small); line-height: 1.55; margin-top: 14px; max-width: 640px; }
+.state-note kbd { vertical-align: 1px; }
 
 /* ==========================================================================
    Launcher components
    ========================================================================== */
 .launcher {
-  position: relative;
-  width: var(--kit-launcher-width);
-  border-radius: var(--kit-radius-xl);
+  position: relative; width: var(--kit-launcher-width);
+  border-radius: var(--kit-radius);
   background: var(--kit-bg-card);
-  backdrop-filter: blur(var(--kit-blur-card)) saturate(var(--kit-saturate-card));
-  -webkit-backdrop-filter: blur(var(--kit-blur-card)) saturate(var(--kit-saturate-card));
-  border: 1px solid var(--kit-border);
-  box-shadow: var(--kit-shadow-card), var(--kit-inner-highlight);
+  backdrop-filter: blur(var(--kit-blur-card)); -webkit-backdrop-filter: blur(var(--kit-blur-card));
+  border: 1px solid var(--kit-line);
+  box-shadow: var(--kit-shadow-card);
   overflow: hidden;
+  animation: rise var(--kit-dur-slow) var(--kit-ease) both;
 }
+/* card grain: same noise as the site, inside the card */
+.launcher::after {
+  content: ""; position: absolute; inset: 0; pointer-events: none;
+  background-image: var(--kit-grain); opacity: calc(var(--kit-grain-opacity) * .7); mix-blend-mode: overlay;
+}
+@keyframes rise { from { opacity: 0; transform: translateY(8px); } }
 
 /* --- Search bar --- */
 .search {
-  height: var(--kit-search-height);
-  display: flex; align-items: center; gap: var(--kit-space-3);
+  height: var(--kit-search-height); display: flex; align-items: center; gap: 14px;
   padding: 0 var(--kit-space-4) 0 var(--kit-space-5);
 }
-.launcher.has-body .search { border-bottom: 1px solid var(--kit-divider); }
-.search .glyph { width: 20px; height: 20px; color: var(--kit-fg-muted); flex: none; }
+.launcher.has-body .search { border-bottom: 1px solid var(--kit-line); }
 .search .query { font: var(--kit-text-query); color: var(--kit-fg); flex: 1; white-space: nowrap; display: flex; align-items: center; min-width: 0; }
-.search .placeholder { color: var(--kit-fg-placeholder); }
+.search .placeholder { color: var(--kit-fg-subtle); }
+.search .prompt { font: 400 10px/1 var(--kit-font-mono); color: var(--kit-fg-muted); border: 1px solid var(--kit-line-faint); padding: 3px 6px; flex: none; }
+/* [kit] block caret: one solid accent cell, hard blink (steps), retro terminal */
 .caret {
-  display: inline-block; width: 2px; height: 26px; margin-left: 1px;
-  background: var(--kit-accent); border-radius: 1px;
-  animation: blink 1.1s steps(1) infinite;
+  display: inline-block; width: 10px; height: 22px; margin-left: 2px; flex: none;
+  background: var(--kit-accent); box-shadow: 0 0 10px color-mix(in srgb, var(--kit-accent) 60%, transparent);
+  animation: blink 1.06s steps(1) infinite;
 }
+:root[data-theme="light"] .caret { box-shadow: none; }
+.caret.lead { margin: 0 6px 0 0; }
 @keyframes blink { 50% { opacity: 0; } }
 .search .trail { display: flex; align-items: center; gap: var(--kit-space-2); flex: none; }
 
-.breadcrumb {
-  display: inline-flex; align-items: center; gap: 6px; flex: none;
-  height: 28px; padding: 0 10px 0 6px; border-radius: var(--kit-radius-sm);
-  background: var(--kit-bg-inset); border: 1px solid var(--kit-border);
-  font: var(--kit-text-title); color: var(--kit-fg);
+.crumb {
+  display: inline-flex; align-items: center; gap: 8px; flex: none;
+  font: 400 10px/1 var(--kit-font-mono); letter-spacing: var(--kit-track-hint); text-transform: uppercase;
+  color: var(--kit-fg-on-fg); background: var(--kit-fg); padding: 7px 10px;
 }
-.breadcrumb .back { width: 16px; height: 16px; color: var(--kit-fg-muted); }
-.breadcrumb .dot { width: 8px; height: 8px; border-radius: 2px; background: var(--kit-cat-clipboard); }
-.search.compact .query { font: 400 17px/24px var(--kit-font-sans); }
-.search.compact .caret { height: 20px; }
+.crumb .back { opacity: .55; }
+.search.compact .query { font: 300 15px/22px var(--kit-font-mono); }
+.search.compact .caret { height: 18px; width: 8px; }
 
 .select {
-  display: inline-flex; align-items: center; gap: 6px; height: 28px; padding: 0 8px 0 10px;
-  border-radius: var(--kit-radius-sm); border: 1px solid var(--kit-border);
-  font: var(--kit-text-small); color: var(--kit-fg-muted);
+  display: inline-flex; align-items: center; gap: 8px; padding: 7px 10px;
+  border: 1px solid var(--kit-line); background: var(--kit-bg-field);
+  font: 400 10px/1 var(--kit-font-mono); letter-spacing: var(--kit-track-hint); color: var(--kit-fg-muted); text-transform: uppercase;
 }
-.select svg { width: 12px; height: 12px; }
+.tri { width: 0; height: 0; border-left: 4px solid transparent; border-right: 4px solid transparent; border-top: 5px solid currentColor; } /* [site] .caret */
 
-/* --- Key caps --- */
-kbd, .kbd {
+/* --- Key caps [site] .ctx kbd / .help-grid kbd: square, 1px, no fill --- */
+kbd {
   display: inline-flex; align-items: center; justify-content: center;
-  min-width: 20px; height: 20px; padding: 0 5px;
-  font: var(--kit-text-kbd); color: var(--kit-fg-muted);
-  background: var(--kit-bg-kbd); border-radius: var(--kit-radius-xs);
-  box-shadow: inset 0 -1px 0 rgba(0,0,0,0.25);
+  min-width: 18px; height: 18px; padding: 0 5px;
+  font: var(--kit-text-kbd); letter-spacing: .04em; color: var(--kit-fg-muted);
+  border: 1px solid var(--kit-line-faint); border-radius: var(--kit-radius); background: none;
 }
-:root[data-theme="light"] kbd { box-shadow: inset 0 -1px 0 rgba(0,0,0,0.08); }
 .keys { display: inline-flex; gap: 3px; }
 
 /* --- Result list --- */
-.list { padding: var(--kit-space-2); }
+.list { padding: 6px 0; }
 .group-label {
-  height: var(--kit-group-header-height); display: flex; align-items: center; gap: 8px;
-  padding: 0 var(--kit-space-3); margin-top: 2px;
+  height: var(--kit-group-header-height); display: flex; align-items: center; gap: 0;
+  padding: 0 var(--kit-space-5); margin-top: 4px;
+  font: var(--kit-text-label); letter-spacing: var(--kit-track-label); text-transform: uppercase; color: var(--kit-fg-muted);
 }
-.group-label::before {
-  content: ""; width: 6px; height: 6px; border-radius: 2px; background: var(--c, var(--kit-fg-subtle));
-}
-.group-label .count { margin-left: auto; }
+.group-label::before { content: "// "; white-space: pre; color: var(--kit-accent); }
+.group-label .count { margin-left: auto; color: var(--kit-fg-subtle); letter-spacing: var(--kit-track-code); }
 
 .row {
-  position: relative;
-  height: var(--kit-row-height); display: flex; align-items: center; gap: var(--kit-space-3);
-  padding: 0 var(--kit-space-3); border-radius: var(--kit-radius-md);
+  position: relative; height: var(--kit-row-height);
+  display: flex; align-items: center; gap: var(--kit-space-3);
+  padding: 0 var(--kit-space-4) 0 var(--kit-space-5);
 }
 .row.selected { background: var(--kit-bg-selected); }
 .row.selected::before {
-  content: ""; position: absolute; left: 0; top: 11px; bottom: 11px; width: 3px;
-  border-radius: 0 3px 3px 0; background: var(--kit-accent);
+  content: ""; position: absolute; left: 0; top: 0; bottom: 0; width: 1px;
+  background: var(--kit-accent); box-shadow: var(--kit-accent-glow);
 }
-.tile {
-  width: var(--kit-icon-size); height: var(--kit-icon-size); flex: none;
-  display: grid; place-items: center; border-radius: var(--kit-radius-sm);
-  color: var(--c);
-  background: color-mix(in srgb, var(--c) calc(var(--kit-cat-tint) * 100%), transparent);
-  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--c) 22%, transparent);
+.well {
+  width: var(--kit-icon-well); height: var(--kit-icon-well); flex: none;
+  display: grid; place-items: center; color: var(--c);
+  border: 1px solid var(--kit-line);
 }
-.tile svg { width: 16px; height: 16px; }
-.row .text { flex: 1; min-width: 0; display: flex; align-items: baseline; gap: 10px; }
+.row.selected .well { border-color: color-mix(in srgb, var(--c) 45%, transparent); }
+.px svg { display: block; width: 16px; height: 16px; shape-rendering: crispEdges;
+  filter: drop-shadow(0 0 calc(var(--kit-cat-glow) * .4) color-mix(in srgb, currentColor 55%, transparent)); }
+.row .text { flex: 1; min-width: 0; display: flex; align-items: baseline; gap: 12px; }
 .row .title { font: var(--kit-text-title); color: var(--kit-fg); white-space: nowrap; }
-.row .title b { font-weight: 600; color: var(--kit-fg); text-decoration: underline; text-decoration-color: var(--kit-accent); text-decoration-thickness: 2px; text-underline-offset: 4px; }
-.row .sub { font: var(--kit-text-small); color: var(--kit-fg-subtle); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.row .meta { flex: none; display: flex; align-items: center; gap: 6px; color: var(--kit-fg-subtle); font: var(--kit-text-small); }
-.row .meta .hint { color: var(--kit-fg-muted); }
-.row:not(.selected) .meta .when-selected { display: none; }
-.row.selected .meta .when-idle { display: none; }
+.row .title mark { background: none; color: var(--kit-accent); } /* [site] search.html mark */
+.row .sub { font: var(--kit-text-small); color: var(--kit-fg-muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.row .meta { flex: none; display: flex; align-items: center; gap: 10px; font: 400 9.5px/1 var(--kit-font-mono); letter-spacing: var(--kit-track-code); color: var(--kit-fg-subtle); text-transform: uppercase; }
+.row .meta .code { min-width: 34px; text-align: right; }
+.row .meta .hint { color: var(--kit-fg); letter-spacing: var(--kit-track-hint); }
+.row:not(.selected) .when-selected { display: none; }
+.row.selected .when-idle { display: none; }
+
+.sq { width: var(--kit-marker); height: var(--kit-marker); flex: none; display: inline-block; background: var(--c); box-shadow: 0 0 var(--kit-cat-glow) var(--c); }
 
 .c-app { --c: var(--kit-cat-app); }
 .c-file { --c: var(--kit-cat-file); }
@@ -356,404 +377,365 @@ kbd, .kbd {
 .c-web { --c: var(--kit-cat-web); }
 .c-sys { --c: var(--kit-cat-system); }
 
-/* --- Footer --- */
+/* --- Footer [site] .pal-f --- */
 .footer {
   height: var(--kit-footer-height); display: flex; align-items: center; gap: var(--kit-space-4);
-  padding: 0 var(--kit-space-3) 0 var(--kit-space-4);
-  border-top: 1px solid var(--kit-divider);
-  background: color-mix(in srgb, var(--kit-bg-inset) 100%, transparent);
-  font: var(--kit-text-small); color: var(--kit-fg-muted);
+  padding: 0 var(--kit-space-4) 0 var(--kit-space-5);
+  border-top: 1px solid var(--kit-line);
+  font: 400 9.5px/1 var(--kit-font-mono); letter-spacing: var(--kit-track-hint); text-transform: uppercase; color: var(--kit-fg-muted);
 }
-.footer .brand { display: flex; align-items: center; gap: 8px; color: var(--kit-fg-subtle); }
-.footer .status { color: var(--kit-fg-subtle); }
+.footer .status { display: flex; align-items: center; gap: 10px; color: var(--kit-fg-subtle); letter-spacing: var(--kit-track-code); }
+.footer .mark { width: 7px; height: 7px; }
 .footer .spacer { flex: 1; }
 .footer .hint { display: inline-flex; align-items: center; gap: 7px; }
 .footer .hint.primary { color: var(--kit-fg); }
-.footer .sep { width: 1px; height: 14px; background: var(--kit-divider); }
-.logo { width: 16px; height: 16px; display: grid; grid-template-columns: repeat(2, 6px); gap: 2px; place-content: center; }
-.logo i { width: 6px; height: 6px; border-radius: 1.5px; background: var(--kit-fg-subtle); }
-.logo i:first-child { background: var(--kit-accent); }
+.footer .dot { color: var(--kit-fg-subtle); }
 
 /* --- Calculator --- */
 .calc {
-  margin: var(--kit-space-2) var(--kit-space-2) 0;
-  display: grid; grid-template-columns: 1fr 48px 1fr; align-items: center;
-  height: 128px; border-radius: var(--kit-radius-lg);
-  background: var(--kit-bg-selected); position: relative; overflow: hidden;
+  display: grid; grid-template-columns: 1fr 56px 1fr; align-items: center;
+  height: 128px; position: relative; border-bottom: 1px solid var(--kit-line);
+  background: var(--kit-bg-selected);
 }
-.calc::before {
-  content: ""; position: absolute; left: 0; top: 30px; bottom: 30px; width: 3px; border-radius: 0 3px 3px 0; background: var(--kit-accent);
-}
-.calc .side { display: flex; flex-direction: column; align-items: center; gap: 10px; }
-.calc .expr { font: 500 26px/32px var(--kit-font-mono); color: var(--kit-fg-muted); }
-.calc .value { font: var(--kit-text-result); color: var(--kit-fg); font-variant-numeric: tabular-nums; position: relative; }
-.calc .arrow { width: 22px; height: 22px; color: var(--kit-fg-subtle); justify-self: center; }
-.calc .chip { display: inline-flex; align-items: center; gap: 6px; }
-.calc .chip::before { content: ""; width: 6px; height: 6px; border-radius: 2px; background: var(--kit-cat-calc); }
-/* playful: tiny dot-matrix sparkle around the answer */
-.spark { position: absolute; inset: -14px -22px; pointer-events: none; }
-.spark i {
-  position: absolute; width: 3px; height: 3px; border-radius: 1px; background: var(--kit-cat-calc);
-  opacity: 0; animation: pop 2.6s var(--kit-ease-out) infinite;
-}
-.spark i:nth-child(1) { left: 0; top: 30%; animation-delay: .0s; }
-.spark i:nth-child(2) { right: 0; top: 20%; animation-delay: .15s; background: var(--kit-accent); }
-.spark i:nth-child(3) { left: 18%; top: 0; animation-delay: .3s; }
-.spark i:nth-child(4) { right: 14%; bottom: 0; animation-delay: .1s; background: var(--kit-accent); }
-.spark i:nth-child(5) { left: 8%; bottom: 8%; animation-delay: .25s; }
-.spark i:nth-child(6) { right: 4%; top: 64%; animation-delay: .4s; }
-@keyframes pop {
-  0% { opacity: 0; transform: scale(.4); }
-  12% { opacity: 1; transform: scale(1.4); }
-  40%, 100% { opacity: 0; transform: scale(.6) translateY(-6px); }
-}
-.toast {
-  display: inline-flex; align-items: center; gap: 6px; color: var(--kit-success);
-  font: var(--kit-text-small);
-}
-.toast::before { content: ""; width: 6px; height: 6px; border-radius: 50%; background: var(--kit-success); box-shadow: 0 0 8px var(--kit-success); }
+.calc::before { content: ""; position: absolute; left: 0; top: 0; bottom: 0; width: 1px; background: var(--kit-accent); box-shadow: var(--kit-accent-glow); }
+.calc .side { display: flex; flex-direction: column; align-items: center; gap: 12px; }
+.calc .expr { font: 300 24px/32px var(--kit-font-mono); color: var(--kit-fg-muted); }
+.calc .value { font: var(--kit-text-result); letter-spacing: -.02em; color: var(--kit-fg); font-variant-numeric: tabular-nums; position: relative; }
+.calc .arrow { font: 300 18px/1 var(--kit-font-mono); color: var(--kit-fg-subtle); justify-self: center; }
+.calc .tag { display: inline-flex; align-items: center; gap: 8px; }
+.calc .tag .sq { width: 7px; height: 7px; }
+/* [kit] pixel burst: square sparks, hard steps, like the site's signals on the graph */
+.spark { position: absolute; inset: -16px -26px; pointer-events: none; }
+.spark i { position: absolute; width: 4px; height: 4px; background: var(--kit-accent); box-shadow: 0 0 8px var(--kit-accent); opacity: 0;
+  animation: pop 2.4s steps(5) infinite; }
+.spark i:nth-child(1) { left: 0; top: 30%; }
+.spark i:nth-child(2) { right: 0; top: 18%; animation-delay: .12s; background: var(--kit-cat-calc); box-shadow: 0 0 8px var(--kit-cat-calc); }
+.spark i:nth-child(3) { left: 20%; top: 0; animation-delay: .24s; }
+.spark i:nth-child(4) { right: 14%; bottom: 0; animation-delay: .08s; background: var(--kit-cat-calc); box-shadow: 0 0 8px var(--kit-cat-calc); }
+.spark i:nth-child(5) { left: 6%; bottom: 10%; animation-delay: .2s; }
+.spark i:nth-child(6) { right: 3%; top: 62%; animation-delay: .32s; }
+@keyframes pop { 0% { opacity: 0; transform: scale(.5); } 10% { opacity: 1; transform: scale(1.5); } 35%, 100% { opacity: 0; transform: scale(.5) translateY(-8px); } }
+:root[data-theme="light"] .spark i { box-shadow: none; }
+/* [site] .toast: border-left 1px accent */
+.toast { display: inline-flex; align-items: center; gap: 8px; color: var(--kit-fg); padding: 4px 8px 4px 9px; border: 1px solid var(--kit-line); border-left-color: var(--kit-accent); letter-spacing: var(--kit-track-hint); }
+.toast::before { content: "●"; color: var(--kit-accent); font-size: 8px; }
 
-/* --- Action panel --- */
-.scrim .list { opacity: .5; filter: saturate(.7); }
+/* --- Action panel [site] .ctx --- */
+.scrim .list, .scrim .search { opacity: .4; }
 .action-panel {
-  position: absolute; right: 10px; bottom: calc(var(--kit-footer-height) + 8px);
-  width: var(--kit-action-panel-width);
+  position: absolute; right: 12px; bottom: calc(var(--kit-footer-height) + 8px); z-index: 2;
+  width: var(--kit-action-panel-width); padding: 5px;
   background: var(--kit-bg-elevated);
-  backdrop-filter: blur(24px); -webkit-backdrop-filter: blur(24px);
-  border: 1px solid var(--kit-border-strong); border-radius: var(--kit-radius-lg);
-  box-shadow: var(--kit-shadow-popover), var(--kit-inner-highlight);
-  overflow: hidden; transform-origin: bottom right;
-  animation: panel-in var(--kit-dur-base) var(--kit-ease-spring) both;
+  backdrop-filter: blur(var(--kit-blur-popover)); -webkit-backdrop-filter: blur(var(--kit-blur-popover));
+  border: 1px solid var(--kit-line-faint);
+  box-shadow: var(--kit-shadow-popover);
+  transform-origin: bottom right;
+  animation: ctx-in var(--kit-dur-fast) var(--kit-ease) both;
 }
-@keyframes panel-in { from { opacity: 0; transform: translateY(6px) scale(.97); } }
-.action-panel .ap-head { display: flex; align-items: center; gap: 8px; padding: 10px 12px 6px; }
-.action-panel .ap-list { padding: 0 6px 6px; }
-.action-panel .act {
-  position: relative; height: 34px; display: flex; align-items: center; gap: 10px; padding: 0 8px; border-radius: 6px;
-  font: var(--kit-text-body); color: var(--kit-fg);
+@keyframes ctx-in { from { opacity: 0; transform: scale(.96) translateY(4px); } }
+.ap-head {
+  display: flex; align-items: center; gap: 8px; padding: 7px 9px 8px; margin-bottom: 3px;
+  font: 400 9.5px/1 var(--kit-font-mono); letter-spacing: .16em; text-transform: uppercase; color: var(--kit-fg-muted);
+  border-bottom: 1px solid var(--kit-line);
 }
-.action-panel .act svg { width: 15px; height: 15px; color: var(--kit-fg-muted); flex: none; }
-.action-panel .act .keys { margin-left: auto; }
-.action-panel .act.selected { background: var(--kit-accent-soft); }
-.action-panel .act.selected svg { color: var(--kit-accent); }
-.action-panel .act.danger, .action-panel .act.danger svg { color: var(--kit-danger); }
-.action-panel .ap-div { height: 1px; background: var(--kit-divider); margin: 4px 6px; }
-.action-panel .ap-search {
-  height: 38px; display: flex; align-items: center; padding: 0 12px; gap: 8px;
-  border-top: 1px solid var(--kit-divider); color: var(--kit-fg-placeholder);
+.ap-head .sq { width: 7px; height: 7px; }
+.act {
+  display: flex; align-items: center; justify-content: space-between; gap: 14px;
+  padding: 7px 9px; font: 400 11.5px/16px var(--kit-font-mono); color: var(--kit-fg);
 }
-.action-panel .ap-search svg { width: 14px; height: 14px; }
-.footer .hint.active kbd { background: var(--kit-accent-soft); color: var(--kit-accent); }
+.act > span:first-child::before { content: "\00a0\00a0"; white-space: pre; }
+.act.selected { background: var(--kit-bg-menu-hover); }
+.act.selected > span:first-child::before { content: "› "; color: var(--kit-accent); }
+.act.danger { color: var(--kit-danger-menu); }
+.act.danger.selected { background: var(--kit-danger-soft); }
+.ap-sep { height: 1px; background: var(--kit-line); margin: 4px 2px; }
+.ap-search { display: flex; align-items: center; gap: 8px; margin-top: 3px; padding: 9px 9px 5px; border-top: 1px solid var(--kit-line);
+  font: 300 11.5px/16px var(--kit-font-mono); color: var(--kit-fg-subtle); }
+.ap-search .caret { width: 6px; height: 13px; }
+.footer .hint.active kbd { color: var(--kit-fg-on-fg); background: var(--kit-accent); border-color: var(--kit-accent); }
 
 /* --- Split view (clipboard) --- */
 .split { display: grid; grid-template-columns: var(--kit-preview-split) 1fr; height: 400px; }
-.split .list { border-right: 1px solid var(--kit-divider); overflow: hidden; }
-.split .row .sub { display: none; }
-.split .row .title { overflow: hidden; text-overflow: ellipsis; font-weight: 400; }
-.split .row.selected .title { font-weight: 500; }
-.swatch { width: 12px; height: 12px; border-radius: 3px; box-shadow: inset 0 0 0 1px rgba(255,255,255,.15); }
-.preview { display: flex; flex-direction: column; min-width: 0; }
+.split .list { border-right: 1px solid var(--kit-line); overflow: hidden; }
+.split .row { padding-left: var(--kit-space-4); }
+.split .group-label { padding-left: var(--kit-space-4); }
+.split .row .title { overflow: hidden; text-overflow: ellipsis; font-family: var(--kit-font-mono); font-size: 12px; }
+.swatch { width: 10px; height: 10px; display: block; }
+.preview { display: flex; flex-direction: column; min-width: 0; padding: 14px 16px; gap: 14px; }
 .preview .pane {
-  flex: 1; margin: var(--kit-space-3); border-radius: var(--kit-radius-lg);
-  background: var(--kit-bg-inset); border: 1px solid var(--kit-divider);
-  padding: var(--kit-space-4); overflow: hidden;
-  font: 400 12.5px/20px var(--kit-font-mono); color: var(--kit-fg);
-  white-space: pre;
+  flex: 1; background: var(--kit-bg-inset); border: 1px solid var(--kit-line);
+  padding: 12px 14px; overflow: hidden;
+  font: 400 12px/19px var(--kit-font-mono); color: var(--kit-fg-body); white-space: pre;
+  font-variant-ligatures: none; /* clipboard shows exactly what was copied */
 }
-.pane .k { color: var(--kit-cat-command); }
+.pane .k { color: var(--kit-cat-clipboard); }
 .pane .s { color: var(--kit-cat-app); }
 .pane .n { color: var(--kit-cat-file); }
 .pane .cm { color: var(--kit-fg-subtle); }
-.meta-table { padding: 0 var(--kit-space-4) var(--kit-space-3); display: grid; grid-template-columns: 110px 1fr; row-gap: 8px; }
-.meta-table dd { font: var(--kit-text-small); color: var(--kit-fg-muted); display: flex; align-items: center; gap: 6px; }
+/* [site] .p-meta */
+.meta-table { display: grid; grid-template-columns: auto 1fr; gap: 7px 18px; padding: 12px 0; border-top: 1px solid var(--kit-line); border-bottom: 1px solid var(--kit-line);
+  font: var(--kit-text-code); }
+.meta-table dt { color: var(--kit-fg-muted); letter-spacing: .12em; text-transform: uppercase; }
+.meta-table dd { display: flex; align-items: center; gap: 8px; color: var(--kit-fg); }
+.meta-table .sq { width: 7px; height: 7px; }
 
 /* --- Footer anatomy --- */
-.anatomy { position: relative; }
-.anatomy .launcher { border-radius: var(--kit-radius-lg); }
-.callouts { display: flex; justify-content: space-between; margin-top: 12px; padding: 0 16px; }
-.callouts span { display: flex; flex-direction: column; gap: 4px; max-width: 220px; }
-.callouts span em { font-style: normal; color: var(--kit-fg-muted); font: var(--kit-text-small); }
+.callouts { display: grid; grid-template-columns: 1fr 1fr; margin-top: 14px; }
+.callouts span { display: flex; flex-direction: column; gap: 6px; max-width: 280px; }
+.callouts span:last-child { justify-self: end; text-align: right; align-items: flex-end; }
+.callouts em { font-style: normal; color: var(--kit-fg-muted); font: var(--kit-text-small); line-height: 1.5; }
 
-.tokens-strip { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 18px; }
-.tokens-strip .sw { display: flex; align-items: center; gap: 8px; padding: 6px 10px 6px 6px; border-radius: 8px; background: var(--kit-bg-card); border: 1px solid var(--kit-border); }
-.tokens-strip .sw i { width: 18px; height: 18px; border-radius: 4px; background: var(--c); }
+/* [site] me.html .tiles: 1px gap grid on --line */
+.tiles { display: grid; grid-template-columns: repeat(4, 1fr); gap: 1px; background: var(--kit-line); border: 1px solid var(--kit-line); margin-top: 28px; }
+.tiles > div { background: var(--kit-bg); padding: 14px 14px 12px; display: flex; flex-direction: column; gap: 12px; }
+.tiles .sw { display: flex; align-items: center; gap: 10px; }
+.tiles .sw b { font: 400 10.5px/1 var(--kit-font-mono); letter-spacing: var(--kit-track-code); color: var(--kit-fg); font-weight: 400; }
+.tiles .sw .sq { width: 10px; height: 10px; }
+.glyphs { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 12px; }
+.glyphs .well { --c: var(--kit-fg-muted); }
+
+@media (prefers-reduced-motion: reduce) {
+  .grain, .brand-mark, .mark, .caret, .spark i { animation: none; }
+  .caret { opacity: 1; }
+}
 </style>
 </head>
 <body>
-
-<!-- Icon sprite -->
-<svg width="0" height="0" style="position:absolute" aria-hidden="true">
-  <defs>
-    <symbol id="i-search" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="8.5" cy="8.5" r="5.75"/><path d="m13 13 4.25 4.25"/></symbol>
-    <symbol id="i-globe" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><circle cx="8" cy="8" r="6.25"/><path d="M1.75 8h12.5M8 1.75c1.9 2 2.6 4.1 2.6 6.25S9.9 12.25 8 14.25C6.1 12.25 5.4 10.15 5.4 8S6.1 3.75 8 1.75Z"/></symbol>
-    <symbol id="i-monitor" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"><rect x="1.75" y="2.5" width="12.5" height="8.5" rx="1.5"/><path d="M5.5 13.75h5M8 11v2.75"/></symbol>
-    <symbol id="i-file" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"><path d="M4 1.75h5.25L12.5 5v9.25H4z"/><path d="M9 1.75V5.25h3.5"/></symbol>
-    <symbol id="i-box" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"><path d="m8 1.75 5.75 3v6.5L8 14.25l-5.75-3v-6.5z"/><path d="M2.25 4.75 8 7.75l5.75-3M8 7.75v6.5"/></symbol>
-    <symbol id="i-cmd" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="m3 4.5 3.5 3.5L3 11.5M8.5 12h4.5"/></symbol>
-    <symbol id="i-pipette" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="m9.5 4.5 2 2M2.5 13.5l1-3 6-6 2 2-6 6zM10.5 3.5l1-1a1.4 1.4 0 0 1 2 2l-1 1"/></symbol>
-    <symbol id="i-bookmark" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"><path d="M4 2h8v12l-4-3-4 3z"/></symbol>
-    <symbol id="i-clip" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"><rect x="3" y="2.75" width="10" height="11.5" rx="1.5"/><path d="M6 2.75V2h4v.75"/><path d="M5.5 7h5M5.5 10h3.5" stroke-linecap="round"/></symbol>
-    <symbol id="i-text" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"><path d="M3 4h10M3 8h10M3 12h6"/></symbol>
-    <symbol id="i-link" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"><path d="M6.75 9.25 9.25 6.75M7 4.5l1.25-1.25a2.5 2.5 0 0 1 3.5 3.5L10.5 8M9 11.5l-1.25 1.25a2.5 2.5 0 0 1-3.5-3.5L5.5 8"/></symbol>
-    <symbol id="i-image" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"><rect x="2" y="2.75" width="12" height="10.5" rx="1.5"/><circle cx="5.75" cy="6.25" r="1.1"/><path d="m2.5 12 3.75-3.5 2.5 2.25 2-1.75L14 11.5"/></symbol>
-    <symbol id="i-code" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M5.5 4.5 2 8l3.5 3.5M10.5 4.5 14 8l-3.5 3.5"/></symbol>
-    <symbol id="i-calc" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"><rect x="2.75" y="1.75" width="10.5" height="12.5" rx="1.5"/><path d="M5.5 5h5M5.5 8.5h.01M8 8.5h.01M10.5 8.5h.01M5.5 11h.01M8 11h.01M10.5 11h.01"/></symbol>
-    <symbol id="i-arrow" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12h15M14 6.5l5.5 5.5-5.5 5.5"/></symbol>
-    <symbol id="i-open" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M9.5 2.5h4v4M13.5 2.5 8 8M12 9.5v3a1 1 0 0 1-1 1H3.5a1 1 0 0 1-1-1V5a1 1 0 0 1 1-1h3"/></symbol>
-    <symbol id="i-shield" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"><path d="M8 1.75 13 3.5V8c0 3-2.25 5.25-5 6.25C5.25 13.25 3 11 3 8V3.5z"/></symbol>
-    <symbol id="i-folder" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"><path d="M1.75 4a1 1 0 0 1 1-1h3.5l1.5 1.75h5.5a1 1 0 0 1 1 1V12a1 1 0 0 1-1 1H2.75a1 1 0 0 1-1-1z"/></symbol>
-    <symbol id="i-copy" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"><rect x="5" y="5" width="8.5" height="8.5" rx="1.5"/><path d="M11 5V3.5a1 1 0 0 0-1-1H3.5a1 1 0 0 0-1 1V10a1 1 0 0 0 1 1H5"/></symbol>
-    <symbol id="i-pin" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M8 10.5v4M4.5 10.5h7L10.25 8V3.5l1-1.5h-6.5l1 1.5V8z"/></symbol>
-    <symbol id="i-trash" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M2.75 4.25h10.5M6.25 4.25V2.75h3.5v1.5M4.25 4.25l.6 9a1 1 0 0 0 1 .95h4.3a1 1 0 0 0 1-.95l.6-9"/></symbol>
-    <symbol id="i-back" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M10 3.5 5.5 8l4.5 4.5"/></symbol>
-    <symbol id="i-chev" viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="m3 4.5 3 3 3-3"/></symbol>
-    <symbol id="i-paste" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M10.5 2.75h1.25a1 1 0 0 1 1 1v9.5a1 1 0 0 1-1 1h-7.5a1 1 0 0 1-1-1v-9.5a1 1 0 0 1 1-1H5.5"/><rect x="5.5" y="1.75" width="5" height="2.5" rx=".75"/></symbol>
-  </defs>
-</svg>
+<div class="vignette"></div>
+<div class="grain"></div>
 
 <main class="page">
   <header class="page-head">
     <div>
-      <span class="mono-label">Kit · Launcher · Design v0.1</span>
-      <h1 style="margin-top:8px">Launcher mockup</h1>
-      <p>One floating card on <kbd>Alt</kbd> <kbd>Space</kbd>. 750px wide, dark by default, one blue accent, colour-coded result types.</p>
+      <div class="brand"><span class="brand-mark"></span><span class="brand-name" data-scramble>KIT</span><span class="brand-sub">/ launcher · pxl v0.2</span></div>
+      <h1>Launcher mockup</h1>
+      <p>One square card on <kbd>ALT</kbd> <kbd>SPACE</kbd>. Near-black, hairline borders, one neon green for focus, monospace caps for everything that isn't content.</p>
     </div>
-    <div class="theme-toggle" role="group" aria-label="Theme">
-      <button aria-pressed="true" data-t="dark">Dark</button>
-      <button aria-pressed="false" data-t="light">Light</button>
+    <div>
+      <nav class="vnav" role="group" aria-label="Theme">
+        <button aria-pressed="true" data-t="dark">DARK</button>
+        <button aria-pressed="false" data-t="light">LIGHT</button>
+      </nav>
+      <div class="vnav-note">light = derived, not on site</div>
     </div>
   </header>
 
   <!-- ============================== 01 IDLE ============================== -->
   <section class="state">
-    <div class="state-head">
-      <span class="mono-label num">01</span><h2>Idle</h2>
-      <span class="mono-label spec">750 × 60 · radius 16</span>
-    </div>
+    <div class="state-head"><span class="label num">01</span><h2 data-scramble>Idle</h2><span class="spec">750 × 56 · radius 0</span></div>
     <div class="launcher">
       <div class="search">
-        <svg class="glyph"><use href="#i-search"/></svg>
-        <div class="query"><span class="caret" style="margin-left:0;margin-right:2px"></span><span class="placeholder">Search apps, files and commands</span></div>
-        <div class="trail"><span class="logo"><i></i><i></i><i></i><i></i></span></div>
+        <span class="brand-mark"></span>
+        <div class="query"><span class="caret lead"></span><span class="placeholder">search apps, files, commands</span></div>
+        <div class="trail"><kbd>ALT</kbd><kbd>SPACE</kbd></div>
       </div>
     </div>
-    <p class="state-note">Just the bar. No footer, no list, so it never feels heavy. The card grows downward when results arrive; its top edge stays put.</p>
+    <p class="state-note">Just the bar: the pulsing green square (the site's brand mark), a block caret and a lowercase placeholder. No list, no footer. The card grows downward when results arrive; its top edge never moves.</p>
   </section>
 
   <!-- ============================== 02 RESULTS ============================== -->
   <section class="state">
-    <div class="state-head">
-      <span class="mono-label num">02</span><h2>Typing "chr" — grouped results</h2>
-      <span class="mono-label spec">row 44 · group label 28</span>
-    </div>
+    <div class="state-head"><span class="label num">02</span><h2 data-scramble>Typing "chr"</h2><span class="spec">row 40 · group 28</span></div>
     <div class="launcher has-body">
       <div class="search">
-        <svg class="glyph"><use href="#i-search"/></svg>
+        <span class="brand-mark"></span>
         <div class="query">chr<span class="caret"></span></div>
+        <div class="trail"><span class="prompt">06</span></div>
       </div>
       <div class="list">
-        <div class="group-label mono-label c-app" style="--c:var(--kit-cat-app)">Applications<span class="count">2</span></div>
+        <div class="group-label"><span data-scramble>APPLICATIONS</span><span class="count">02</span></div>
         <div class="row selected c-app">
-          <span class="tile"><svg><use href="#i-globe"/></svg></span>
-          <span class="text"><span class="title"><b>Chr</b>ome</span><span class="sub">Web browser</span></span>
-          <span class="meta"><span class="hint when-selected">Open</span><kbd class="when-selected">↵</kbd></span>
+          <span class="well px" data-g="globe"></span>
+          <span class="text"><span class="title"><mark>Chr</mark>ome</span><span class="sub">Web browser</span></span>
+          <span class="meta"><span class="hint when-selected">OPEN</span><kbd class="when-selected">↵</kbd><span class="code when-idle">APP</span></span>
         </div>
         <div class="row c-app">
-          <span class="tile"><svg><use href="#i-monitor"/></svg></span>
-          <span class="text"><span class="title"><b>Chr</b>ome Remote Desktop</span><span class="sub">Remote access</span></span>
-          <span class="meta"><span class="when-idle">Alt 2</span></span>
+          <span class="well px" data-g="monitor"></span>
+          <span class="text"><span class="title"><mark>Chr</mark>ome Remote Desktop</span><span class="sub">Remote access</span></span>
+          <span class="meta"><span class="when-idle">ALT 2</span><span class="code">APP</span></span>
         </div>
 
-        <div class="group-label mono-label" style="--c:var(--kit-cat-file)">Files<span class="count">2</span></div>
+        <div class="group-label"><span data-scramble>FILES</span><span class="count">02</span></div>
         <div class="row c-file">
-          <span class="tile"><svg><use href="#i-box"/></svg></span>
-          <span class="text"><span class="title"><b>chr</b>ome_installer.exe</span><span class="sub">Downloads · 1.4 MB · yesterday</span></span>
-          <span class="meta"><span class="when-idle">Alt 3</span></span>
+          <span class="well px" data-g="box"></span>
+          <span class="text"><span class="title"><mark>chr</mark>ome_installer.exe</span><span class="sub">Downloads · 1.4 MB · yesterday</span></span>
+          <span class="meta"><span>ALT 3</span><span class="code">EXE</span></span>
         </div>
         <div class="row c-file">
-          <span class="tile"><svg><use href="#i-file"/></svg></span>
-          <span class="text"><span class="title"><b>chr</b>oma-palette.json</span><span class="sub">Documents\Design\tokens</span></span>
-          <span class="meta"><span class="when-idle">Alt 4</span></span>
+          <span class="well px" data-g="file"></span>
+          <span class="text"><span class="title"><mark>chr</mark>oma-palette.json</span><span class="sub">Documents\Design\tokens</span></span>
+          <span class="meta"><span>ALT 4</span><span class="code">FILE</span></span>
         </div>
 
-        <div class="group-label mono-label" style="--c:var(--kit-cat-command)">Commands<span class="count">2</span></div>
+        <div class="group-label"><span data-scramble>COMMANDS</span><span class="count">02</span></div>
         <div class="row c-cmd">
-          <span class="tile"><svg><use href="#i-bookmark"/></svg></span>
-          <span class="text"><span class="title">Search <b>Chr</b>ome Bookmarks</span><span class="sub">Browser</span></span>
-          <span class="meta"><span class="when-idle">Alt 5</span></span>
+          <span class="well px" data-g="bookmark"></span>
+          <span class="text"><span class="title">Search <mark>Chr</mark>ome bookmarks</span><span class="sub">Browser</span></span>
+          <span class="meta"><span>ALT 5</span><span class="code">CMD</span></span>
         </div>
         <div class="row c-cmd">
-          <span class="tile"><svg><use href="#i-pipette"/></svg></span>
-          <span class="text"><span class="title">Pick a Colour (<b>chr</b>oma)</span><span class="sub">Colour picker</span></span>
-          <span class="meta"><span class="when-idle">Alt 6</span></span>
+          <span class="well px" data-g="pipette"></span>
+          <span class="text"><span class="title">Pick a colour (<mark>chr</mark>oma)</span><span class="sub">Colour picker</span></span>
+          <span class="meta"><span>ALT 6</span><span class="code">CMD</span></span>
         </div>
       </div>
       <div class="footer">
-        <span class="brand"><span class="logo"><i></i><i></i><i></i><i></i></span><span class="status">6 results</span></span>
+        <span class="status"><span class="mark"></span>06 RESULTS · 0.012S</span>
         <span class="spacer"></span>
-        <span class="hint primary">Open <kbd>↵</kbd></span>
-        <span class="sep"></span>
-        <span class="hint">Actions <span class="keys"><kbd>Ctrl</kbd><kbd>K</kbd></span></span>
+        <span class="hint primary">OPEN <kbd>↵</kbd></span>
+        <span class="dot">·</span>
+        <span class="hint">ACTIONS <span class="keys"><kbd>CTRL</kbd><kbd>K</kbd></span></span>
       </div>
     </div>
-    <p class="state-note">Match characters get a thin accent underline, not a highlight block. The selected row carries a 3px accent bar and is the only row that shows its Enter hint; others show their <kbd>Alt</kbd>+number quick key.</p>
+    <p class="state-note">Matched letters turn green (the site's <code>mark</code> style), no underline, no block. The selected row gets the faint fill plus a 1px green edge with glow, and is the only row that shows its Enter hint; the others show their <kbd>ALT</kbd> number and a four-letter type code, like the site's LNK / NOTE / TOOL codes. Group labels decode from random glyphs on first show.</p>
   </section>
 
   <!-- ============================== 03 CALCULATOR ============================== -->
   <section class="state">
-    <div class="state-head">
-      <span class="mono-label num">03</span><h2>Inline calculator</h2>
-      <span class="mono-label spec">result block 128 high</span>
-    </div>
+    <div class="state-head"><span class="label num">03</span><h2 data-scramble>Inline calculator</h2><span class="spec">result block 128</span></div>
     <div class="launcher has-body">
       <div class="search">
-        <svg class="glyph"><use href="#i-search"/></svg>
+        <span class="brand-mark"></span>
         <div class="query">12*8 =<span class="caret"></span></div>
       </div>
       <div class="calc">
         <div class="side">
           <span class="expr">12 × 8</span>
-          <span class="mono-label">Expression</span>
+          <span class="label">EXPRESSION</span>
         </div>
-        <svg class="arrow"><use href="#i-arrow"/></svg>
+        <span class="arrow">→</span>
         <div class="side">
-          <span class="value">96<span class="spark"><i></i><i></i><i></i><i></i><i></i><i></i></span></span>
-          <span class="mono-label chip">Ninety-six</span>
+          <span class="value"><span data-count="96">96</span><span class="spark"><i></i><i></i><i></i><i></i><i></i><i></i></span></span>
+          <span class="label tag c-calc"><span class="sq"></span>NINETY-SIX</span>
         </div>
       </div>
       <div class="list">
-        <div class="group-label mono-label" style="--c:var(--kit-cat-calc)">Also</div>
+        <div class="group-label"><span data-scramble>ALSO</span></div>
         <div class="row c-calc">
-          <span class="tile"><svg><use href="#i-copy"/></svg></span>
+          <span class="well px" data-g="copy"></span>
           <span class="text"><span class="title">Copy as hex</span><span class="sub">0x60</span></span>
+          <span class="meta"><span class="code">CALC</span></span>
         </div>
         <div class="row c-web">
-          <span class="tile"><svg><use href="#i-globe"/></svg></span>
+          <span class="well px" data-g="globe"></span>
           <span class="text"><span class="title">Search the web for "12*8 ="</span></span>
+          <span class="meta"><span class="code">WEB</span></span>
         </div>
       </div>
       <div class="footer">
-        <span class="brand"><span class="logo"><i></i><i></i><i></i><i></i></span><span class="toast">Copied 96</span></span>
+        <span class="status"><span class="toast">COPIED 96</span></span>
         <span class="spacer"></span>
-        <span class="hint primary">Copy answer <kbd>↵</kbd></span>
-        <span class="sep"></span>
-        <span class="hint">Paste <span class="keys"><kbd>Ctrl</kbd><kbd>↵</kbd></span></span>
+        <span class="hint primary">COPY ANSWER <kbd>↵</kbd></span>
+        <span class="dot">·</span>
+        <span class="hint">PASTE <span class="keys"><kbd>CTRL</kbd><kbd>↵</kbd></span></span>
       </div>
     </div>
-    <p class="state-note">Any query that parses as maths shows the answer block above normal results. Enter copies; the footer flashes a green "Copied 96" and a few dot-matrix sparks pop off the number (the one playful moment).</p>
+    <p class="state-note">Maths shows an answer block above the results. The number counts up from 00 (the site's stat counters do the same), then a few square pixel sparks pop off it in hard steps. Enter copies; the footer shows a toast with the site's green left edge.</p>
   </section>
 
   <!-- ============================== 04 ACTION PANEL ============================== -->
   <section class="state">
-    <div class="state-head">
-      <span class="mono-label num">04</span><h2>Action panel (Ctrl+K)</h2>
-      <span class="mono-label spec">panel 300 wide · row 34</span>
-    </div>
+    <div class="state-head"><span class="label num">04</span><h2 data-scramble>Action panel · Ctrl K</h2><span class="spec">panel 300 · row 30</span></div>
     <div class="launcher has-body scrim">
       <div class="search">
-        <svg class="glyph"><use href="#i-search"/></svg>
+        <span class="brand-mark"></span>
         <div class="query">chr</div>
       </div>
       <div class="list">
-        <div class="group-label mono-label" style="--c:var(--kit-cat-app)">Applications<span class="count">2</span></div>
+        <div class="group-label"><span>APPLICATIONS</span><span class="count">02</span></div>
         <div class="row selected c-app">
-          <span class="tile"><svg><use href="#i-globe"/></svg></span>
-          <span class="text"><span class="title"><b>Chr</b>ome</span><span class="sub">Web browser</span></span>
+          <span class="well px" data-g="globe"></span>
+          <span class="text"><span class="title"><mark>Chr</mark>ome</span><span class="sub">Web browser</span></span>
         </div>
         <div class="row c-app">
-          <span class="tile"><svg><use href="#i-monitor"/></svg></span>
-          <span class="text"><span class="title"><b>Chr</b>ome Remote Desktop</span><span class="sub">Remote access</span></span>
+          <span class="well px" data-g="monitor"></span>
+          <span class="text"><span class="title"><mark>Chr</mark>ome Remote Desktop</span><span class="sub">Remote access</span></span>
         </div>
-        <div class="group-label mono-label" style="--c:var(--kit-cat-file)">Files<span class="count">2</span></div>
+        <div class="group-label"><span>FILES</span><span class="count">02</span></div>
         <div class="row c-file">
-          <span class="tile"><svg><use href="#i-box"/></svg></span>
-          <span class="text"><span class="title"><b>chr</b>ome_installer.exe</span><span class="sub">Downloads</span></span>
+          <span class="well px" data-g="box"></span>
+          <span class="text"><span class="title"><mark>chr</mark>ome_installer.exe</span><span class="sub">Downloads</span></span>
         </div>
         <div class="row c-file">
-          <span class="tile"><svg><use href="#i-file"/></svg></span>
-          <span class="text"><span class="title"><b>chr</b>oma-palette.json</span><span class="sub">Documents\Design\tokens</span></span>
+          <span class="well px" data-g="file"></span>
+          <span class="text"><span class="title"><mark>chr</mark>oma-palette.json</span><span class="sub">Documents\Design\tokens</span></span>
         </div>
-        <div class="group-label mono-label" style="--c:var(--kit-cat-command)">Commands<span class="count">2</span></div>
+        <div class="group-label"><span>COMMANDS</span><span class="count">02</span></div>
         <div class="row c-cmd">
-          <span class="tile"><svg><use href="#i-bookmark"/></svg></span>
-          <span class="text"><span class="title">Search <b>Chr</b>ome Bookmarks</span></span>
+          <span class="well px" data-g="bookmark"></span>
+          <span class="text"><span class="title">Search <mark>Chr</mark>ome bookmarks</span></span>
         </div>
         <div class="row c-cmd">
-          <span class="tile"><svg><use href="#i-pipette"/></svg></span>
-          <span class="text"><span class="title">Pick a Colour (<b>chr</b>oma)</span></span>
+          <span class="well px" data-g="pipette"></span>
+          <span class="text"><span class="title">Pick a colour (<mark>chr</mark>oma)</span></span>
         </div>
       </div>
 
       <div class="action-panel" role="menu">
-        <div class="ap-head"><span class="mono-label">Chrome</span></div>
-        <div class="ap-list">
-          <div class="act selected"><svg><use href="#i-open"/></svg>Open<span class="keys"><kbd>↵</kbd></span></div>
-          <div class="act"><svg><use href="#i-shield"/></svg>Run as administrator<span class="keys"><kbd>Ctrl</kbd><kbd>⇧</kbd><kbd>↵</kbd></span></div>
-          <div class="act"><svg><use href="#i-folder"/></svg>Open file location<span class="keys"><kbd>Ctrl</kbd><kbd>O</kbd></span></div>
-          <div class="act"><svg><use href="#i-copy"/></svg>Copy path<span class="keys"><kbd>Ctrl</kbd><kbd>C</kbd></span></div>
-          <div class="act"><svg><use href="#i-pin"/></svg>Pin to top<span class="keys"><kbd>Ctrl</kbd><kbd>P</kbd></span></div>
-          <div class="ap-div"></div>
-          <div class="act danger"><svg><use href="#i-trash"/></svg>Uninstall…</div>
-        </div>
-        <div class="ap-search"><svg><use href="#i-search"/></svg>Search actions<span class="caret" style="height:14px"></span></div>
+        <div class="ap-head c-app"><span class="sq"></span>CHROME</div>
+        <div class="act selected"><span>Open</span><kbd>↵</kbd></div>
+        <div class="act"><span>Run as administrator</span><span class="keys"><kbd>CTRL</kbd><kbd>⇧</kbd><kbd>↵</kbd></span></div>
+        <div class="act"><span>Open file location</span><span class="keys"><kbd>CTRL</kbd><kbd>O</kbd></span></div>
+        <div class="act"><span>Copy path</span><span class="keys"><kbd>CTRL</kbd><kbd>C</kbd></span></div>
+        <div class="act"><span>Pin to top</span><span class="keys"><kbd>CTRL</kbd><kbd>P</kbd></span></div>
+        <div class="ap-sep"></div>
+        <div class="act danger"><span>Uninstall…</span></div>
+        <div class="ap-search"><span class="caret"></span>filter actions</div>
       </div>
 
       <div class="footer">
-        <span class="brand"><span class="logo"><i></i><i></i><i></i><i></i></span><span class="status">6 results</span></span>
+        <span class="status"><span class="mark"></span>06 RESULTS</span>
         <span class="spacer"></span>
-        <span class="hint primary">Open <kbd>↵</kbd></span>
-        <span class="sep"></span>
-        <span class="hint active">Actions <span class="keys"><kbd>Ctrl</kbd><kbd>K</kbd></span></span>
+        <span class="hint primary">OPEN <kbd>↵</kbd></span>
+        <span class="dot">·</span>
+        <span class="hint active">ACTIONS <span class="keys"><kbd>CTRL</kbd><kbd>K</kbd></span></span>
       </div>
     </div>
-    <p class="state-note">Anchored bottom-right above the footer, springs up from the Actions hint. The list behind dims to 50%. Typing goes to the panel's own filter; <kbd>Esc</kbd> closes only the panel.</p>
+    <p class="state-note">This is the site's right-click menu, nearly unchanged: mono 11.5px rows, a caps header with a rule under it, square key caps on the right, a green <code>›</code> on the selected row, red text for destructive actions. It scales up from the Actions hint in 160ms. The list behind drops to 40%.</p>
   </section>
 
   <!-- ============================== 05 CLIPBOARD ============================== -->
   <section class="state">
-    <div class="state-head">
-      <span class="mono-label num">05</span><h2>Clipboard history</h2>
-      <span class="mono-label spec">split 42 / 58 · body 400</span>
-    </div>
+    <div class="state-head"><span class="label num">05</span><h2 data-scramble>Clipboard history</h2><span class="spec">split 42 / 58 · body 400</span></div>
     <div class="launcher has-body">
       <div class="search compact">
-        <span class="breadcrumb"><svg class="back"><use href="#i-back"/></svg><span class="dot"></span>Clipboard</span>
-        <div class="query"><span class="caret" style="margin-left:0;margin-right:2px"></span><span class="placeholder">Search what you copied</span></div>
-        <div class="trail"><span class="select">All types <svg><use href="#i-chev"/></svg></span></div>
+        <span class="crumb"><span class="back">‹</span>CLIPBOARD</span>
+        <div class="query"><span class="caret lead"></span><span class="placeholder">search what you copied</span></div>
+        <div class="trail"><span class="select">ALL TYPES <span class="tri"></span></span></div>
       </div>
       <div class="split">
         <div class="list">
-          <div class="group-label mono-label" style="--c:var(--kit-cat-clipboard)">Today</div>
+          <div class="group-label"><span data-scramble>TODAY</span><span class="count">04</span></div>
           <div class="row selected c-cmd">
-            <span class="tile"><svg><use href="#i-code"/></svg></span>
+            <span class="well px" data-g="code"></span>
             <span class="text"><span class="title">const hotkey = register(…</span></span>
-            <span class="meta">2m</span>
+            <span class="meta">2M</span>
           </div>
           <div class="row c-web">
-            <span class="tile"><svg><use href="#i-link"/></svg></span>
-            <span class="text"><span class="title">v2.tauri.app/plugin/global-shortcut</span></span>
-            <span class="meta">14m</span>
+            <span class="well px" data-g="link"></span>
+            <span class="text"><span class="title">v2.tauri.app/plugin/global-…</span></span>
+            <span class="meta">14M</span>
           </div>
           <div class="row c-file">
-            <span class="tile"><span class="swatch" style="background:#4C8DFF"></span></span>
-            <span class="text"><span class="title">#4C8DFF</span></span>
-            <span class="meta">31m</span>
+            <span class="well"><span class="swatch" style="background:#39ff6a"></span></span>
+            <span class="text"><span class="title">#39FF6A</span></span>
+            <span class="meta">31M</span>
           </div>
           <div class="row c-clip">
-            <span class="tile"><svg><use href="#i-image"/></svg></span>
+            <span class="well px" data-g="image"></span>
             <span class="text"><span class="title">Screenshot 1280 × 720</span></span>
-            <span class="meta">1h</span>
+            <span class="meta">1H</span>
           </div>
-          <div class="group-label mono-label">Yesterday</div>
+          <div class="group-label"><span data-scramble>YESTERDAY</span><span class="count">02</span></div>
           <div class="row c-app">
-            <span class="tile"><svg><use href="#i-text"/></svg></span>
+            <span class="well px" data-g="text"></span>
             <span class="text"><span class="title">Meeting moved to Thursday 3pm</span></span>
-            <span class="meta">Mon</span>
+            <span class="meta">MON</span>
           </div>
           <div class="row c-app">
-            <span class="tile"><svg><use href="#i-text"/></svg></span>
+            <span class="well px" data-g="text"></span>
             <span class="text"><span class="title">npm create tauri-app@latest</span></span>
-            <span class="meta">Mon</span>
+            <span class="meta">MON</span>
           </div>
         </div>
         <div class="preview">
@@ -768,73 +750,128 @@ kbd, .kbd {
   }
 );</div>
           <dl class="meta-table">
-            <dt class="mono-label">Source</dt><dd>Visual Studio Code</dd>
-            <dt class="mono-label">Copied</dt><dd>2 minutes ago</dd>
-            <dt class="mono-label">Type</dt><dd><span class="swatch" style="background:var(--kit-cat-command);width:8px;height:8px;border-radius:2px;box-shadow:none"></span>Code · TypeScript</dd>
-            <dt class="mono-label">Size</dt><dd>214 characters · 10 lines</dd>
+            <dt>SOURCE</dt><dd>Visual Studio Code</dd>
+            <dt>COPIED</dt><dd>2 minutes ago</dd>
+            <dt>TYPE</dt><dd class="c-cmd"><span class="sq"></span>Code · TypeScript</dd>
+            <dt>SIZE</dt><dd>214 chars · 10 lines</dd>
           </dl>
         </div>
       </div>
       <div class="footer">
-        <span class="brand"><span class="logo"><i></i><i></i><i></i><i></i></span><span class="status">128 items · kept 30 days</span></span>
+        <span class="status"><span class="mark"></span>128 ITEMS · KEPT 30 DAYS</span>
         <span class="spacer"></span>
-        <span class="hint primary">Paste <kbd>↵</kbd></span>
-        <span class="sep"></span>
-        <span class="hint">Copy <span class="keys"><kbd>Ctrl</kbd><kbd>C</kbd></span></span>
-        <span class="sep"></span>
-        <span class="hint">Actions <span class="keys"><kbd>Ctrl</kbd><kbd>K</kbd></span></span>
+        <span class="hint primary">PASTE <kbd>↵</kbd></span>
+        <span class="dot">·</span>
+        <span class="hint">COPY <span class="keys"><kbd>CTRL</kbd><kbd>C</kbd></span></span>
+        <span class="dot">·</span>
+        <span class="hint">ACTIONS <span class="keys"><kbd>CTRL</kbd><kbd>K</kbd></span></span>
       </div>
     </div>
-    <p class="state-note">A command view replaces the results area. The breadcrumb chip shows where you are; <kbd>Esc</kbd> or <kbd>Backspace</kbd> on an empty query goes back to root. Icons are tinted by content type, not by app.</p>
+    <p class="state-note">A command view replaces the results. The breadcrumb is an inverted chip, the same as the site's active view tab. <kbd>ESC</kbd> or <kbd>BACKSPACE</kbd> on an empty query goes back to root. The metadata block is the site's note-panel table: dim caps keys, values on the right, a rule above and below.</p>
   </section>
 
   <!-- ============================== 06 FOOTER ============================== -->
   <section class="state">
-    <div class="state-head">
-      <span class="mono-label num">06</span><h2>Footer hint bar</h2>
-      <span class="mono-label spec">38 high · kbd 20 · radius 4</span>
-    </div>
-    <div class="anatomy">
-      <div class="launcher">
-        <div class="footer" style="border-top:0">
-          <span class="brand"><span class="logo"><i></i><i></i><i></i><i></i></span><span class="status">6 results</span></span>
-          <span class="spacer"></span>
-          <span class="hint primary">Open <kbd>↵</kbd></span>
-          <span class="sep"></span>
-          <span class="hint">Actions <span class="keys"><kbd>Ctrl</kbd><kbd>K</kbd></span></span>
-          <span class="sep"></span>
-          <span class="hint">Move <span class="keys"><kbd>↑</kbd><kbd>↓</kbd></span></span>
-          <span class="sep"></span>
-          <span class="hint">Close <kbd>Esc</kbd></span>
-        </div>
-      </div>
-      <div class="callouts">
-        <span><b class="mono-label">Left · status</b><em>Logo mark plus one line of context: result count, "Copied 96", errors.</em></span>
-        <span style="text-align:right;align-items:flex-end"><b class="mono-label">Right · hints</b><em>Primary action first in full-strength text, then secondary hints. Max four.</em></span>
+    <div class="state-head"><span class="label num">06</span><h2 data-scramble>Footer hint bar</h2><span class="spec">34 high · kbd 18 · radius 0</span></div>
+    <div class="launcher">
+      <div class="footer" style="border-top:0">
+        <span class="status"><span class="mark"></span>06 RESULTS · 0.012S</span>
+        <span class="spacer"></span>
+        <span class="hint primary">OPEN <kbd>↵</kbd></span>
+        <span class="dot">·</span>
+        <span class="hint">ACTIONS <span class="keys"><kbd>CTRL</kbd><kbd>K</kbd></span></span>
+        <span class="dot">·</span>
+        <span class="hint">MOVE <span class="keys"><kbd>↑</kbd><kbd>↓</kbd></span></span>
+        <span class="dot">·</span>
+        <span class="hint">CLOSE <kbd>ESC</kbd></span>
       </div>
     </div>
-    <div class="tokens-strip">
-      <span class="sw"><i style="--c:var(--kit-accent)"></i><span class="mono-label">Accent</span></span>
-      <span class="sw"><i style="--c:var(--kit-cat-app)"></i><span class="mono-label">App</span></span>
-      <span class="sw"><i style="--c:var(--kit-cat-file)"></i><span class="mono-label">File</span></span>
-      <span class="sw"><i style="--c:var(--kit-cat-command)"></i><span class="mono-label">Command</span></span>
-      <span class="sw"><i style="--c:var(--kit-cat-clipboard)"></i><span class="mono-label">Clipboard</span></span>
-      <span class="sw"><i style="--c:var(--kit-cat-calc)"></i><span class="mono-label">Calc</span></span>
-      <span class="sw"><i style="--c:var(--kit-cat-web)"></i><span class="mono-label">Web</span></span>
-      <span class="sw"><i style="--c:var(--kit-cat-system)"></i><span class="mono-label">System</span></span>
+    <div class="callouts">
+      <span><b class="label">Left · status</b><em>The pulsing mark plus one line of context in faint mono: zero-padded count and timing, "COPIED 96", errors in red.</em></span>
+      <span><b class="label">Right · hints</b><em>Primary action first at full strength, then secondary hints, separated by a faint middle dot. Four at most.</em></span>
     </div>
+
+    <div class="tiles">
+      <div><span class="label">Accent</span><span class="sw"><span class="sq" style="--c:var(--kit-accent)"></span><b>#39FF6A</b></span></div>
+      <div><span class="label">App</span><span class="sw c-app"><span class="sq"></span><b>#22E4FF</b></span></div>
+      <div><span class="label">File</span><span class="sw c-file"><span class="sq"></span><b>#FFE14D</b></span></div>
+      <div><span class="label">Command</span><span class="sw c-cmd"><span class="sq"></span><b>#A77BFF</b></span></div>
+      <div><span class="label">Clipboard</span><span class="sw c-clip"><span class="sq"></span><b>#FF4FD8</b></span></div>
+      <div><span class="label">Calc</span><span class="sw c-calc"><span class="sq"></span><b>#FFA94D</b></span></div>
+      <div><span class="label">Web</span><span class="sw c-web"><span class="sq"></span><b>#4D6BFF</b></span></div>
+      <div><span class="label">System</span><span class="sw c-sys"><span class="sq"></span><b>#A0A4AB</b></span></div>
+    </div>
+    <div class="glyphs" id="glyphs"></div>
+    <p class="state-note">Dark-theme hex values shown; light uses the darker hues in tokens.css. Pixel glyphs: 8 × 8 grid, 2px per pixel, one colour, drawn with <code>shape-rendering: crispEdges</code>. Real app icons replace the glyph for installed apps.</p>
   </section>
 </main>
 
 <script>
-  document.querySelectorAll('.theme-toggle button').forEach(function (b) {
-    b.addEventListener('click', function () {
-      document.documentElement.setAttribute('data-theme', b.dataset.t);
-      document.querySelectorAll('.theme-toggle button').forEach(function (x) {
-        x.setAttribute('aria-pressed', String(x === b));
-      });
+(function () {
+  // ---- Pixel glyphs: 8x8 bitmaps, '#' = on. Shared with the React <PixelIcon>. ----
+  var G = {
+    globe:    ["..####..", ".#.##.#.", "#..##..#", "########", "#..##..#", "#..##..#", ".#.##.#.", "..####.."],
+    monitor:  ["########", "#......#", "#......#", "#......#", "########", "...##...", "..####..", "........"],
+    box:      ["..####..", ".#....#.", "########", "#..##..#", "#..##..#", "#......#", "#......#", "########"],
+    file:     ["#####...", "#...#...", "#...####", "#......#", "#.####.#", "#......#", "#.###..#", "########"],
+    bookmark: [".######.", ".#....#.", ".#....#.", ".#....#.", ".#....#.", ".#.##.#.", ".##..##.", ".#....#."],
+    pipette:  ["......##", ".....###", "....###.", "...#.#..", "..#.#...", ".#.#....", "#.#.....", "##......"],
+    copy:     ["..######", "..#....#", "######.#", "#....#.#", "#....#.#", "#....###", "#....#..", "######.."],
+    code:     ["........", "..#..#..", ".#..#.#.", "#...#..#", "#..#...#", ".#.#..#.", "..#..#..", "........"],
+    link:     [".....##.", "....#..#", "...#.#.#", "..#.#.#.", ".#.#.#..", "#.#.#...", "#..#....", ".##....."],
+    image:    ["########", "#......#", "#.##...#", "#.##...#", "#....#.#", "#..#####", "#.######", "########"],
+    text:     ["########", "........", "######..", "........", "#######.", "........", "####....", "........"],
+    calc:     ["########", "#......#", "#.####.#", "#......#", "#.#.#..#", "#......#", "#.#.#..#", "########"]
+  };
+  function svg(rows) {
+    var r = "";
+    rows.forEach(function (row, y) {
+      for (var x = 0; x < 8; x++) if (row[x] === "#") r += '<rect x="' + x + '" y="' + y + '" width="1" height="1"/>';
+    });
+    return '<svg viewBox="0 0 8 8" fill="currentColor" aria-hidden="true">' + r + "</svg>";
+  }
+  document.querySelectorAll(".px[data-g]").forEach(function (el) { el.innerHTML = svg(G[el.dataset.g]); });
+  var gl = document.getElementById("glyphs");
+  Object.keys(G).forEach(function (k) {
+    var s = document.createElement("span"); s.className = "well px"; s.title = k; s.innerHTML = svg(G[k]); gl.appendChild(s);
+  });
+
+  // ---- Scramble-in (app.js GLYPHS, ~420ms) and count-up (stat counters) ----
+  var GLYPHS = "!<>-_\\/[]{}=+*^?#01ABCDEFXYZ";
+  var reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
+  function scramble(el, dur) {
+    if (reduce) return;
+    var text = el.dataset.text || (el.dataset.text = el.textContent), t0 = performance.now();
+    (function tick(now) {
+      var p = Math.min(1, (now - t0) / dur), out = "";
+      for (var i = 0; i < text.length; i++) out += (i < text.length * p || text[i] === " ") ? text[i] : GLYPHS[(Math.random() * GLYPHS.length) | 0];
+      el.textContent = out;
+      if (p < 1) requestAnimationFrame(tick); else el.textContent = text;
+    })(t0);
+  }
+  function count(el) {
+    var to = +el.dataset.count, t0 = performance.now();
+    if (reduce) return;
+    (function tick(now) {
+      var p = Math.min(1, (now - t0) / 700), e = 1 - Math.pow(1 - p, 3);
+      el.textContent = String(Math.round(to * e)).padStart(2, "0");
+      if (p < 1) requestAnimationFrame(tick);
+    })(t0);
+  }
+  function play() {
+    document.querySelectorAll("[data-scramble]").forEach(function (el) { scramble(el, el.closest(".page-head") ? 700 : 420); });
+    document.querySelectorAll("[data-count]").forEach(count);
+  }
+  play();
+
+  document.querySelectorAll(".vnav button").forEach(function (b) {
+    b.addEventListener("click", function () {
+      document.documentElement.setAttribute("data-theme", b.dataset.t);
+      document.querySelectorAll(".vnav button").forEach(function (x) { x.setAttribute("aria-pressed", String(x === b)); });
+      play();
     });
   });
+})();
 </script>
 </body>
 </html>

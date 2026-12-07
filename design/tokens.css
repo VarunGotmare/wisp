@@ -118,6 +118,34 @@
   --kit-grain-opacity: 0.06;                               /* .grain */
   --kit-grain: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
 
+  /* ---- Glass layer [kit] ----------------------------------------------
+     "pxl with a bit of glass": the card is a translucent near-black sheet
+     over the wallpaper (Windows Acrylic feel). Square, hairline, one accent
+     stay. The grain above doubles as the acrylic noise. See pxl-language.md
+     "Glass layer". With data-glass="off" (Windows transparency effects off,
+     battery saver) the same tokens fall back to solid surfaces.           */
+  --kit-glass-surface: rgba(8, 8, 9, 0.64);            /* launcher card */
+  --kit-glass-surface-raised: rgba(14, 14, 15, 0.8);   /* action panel, menus */
+  --kit-glass-blur: 32px;                              /* card backdrop blur */
+  --kit-glass-blur-raised: 20px;                       /* popover over the card */
+  --kit-glass-saturate: 1.15;                          /* lets wallpaper hue in a little */
+  --kit-glass-tint: linear-gradient(180deg, rgba(255, 255, 255, 0.035), rgba(255, 255, 255, 0) 38%); /* top sheen */
+  --kit-glass-edge: rgba(242, 242, 242, 0.13);         /* outer 1px border */
+  --kit-glass-highlight: inset 0 1px 0 rgba(255, 255, 255, 0.08), inset 0 0 0 1px rgba(255, 255, 255, 0.02); /* inner top light + inner hairline */
+  --kit-glass-shadow: 0 0 0 1px rgba(0, 0, 0, 0.45), 0 24px 70px rgba(0, 0, 0, 0.55);
+  --kit-glass-divider: rgba(242, 242, 242, 0.08);      /* rules inside the card */
+  --kit-glass-field: rgba(255, 255, 255, 0.04);        /* chips, scope token, buttons */
+  --kit-glass-hover: rgba(255, 255, 255, 0.035);
+  --kit-glass-selected: rgba(255, 255, 255, 0.075);    /* selected row fill */
+  --kit-glass-grain: 0.05;                             /* grain inside the card */
+
+  /* ---- Glass-layer components [kit] ------------------------------------ */
+  --kit-chips-height: 40px;      /* filter / scope chip row under the search bar */
+  --kit-chip-height: 24px;
+  --kit-scope-height: 26px;      /* scope token inside the search field */
+  --kit-empty-height: 288px;     /* empty-state body */
+  --kit-ring-pixel: 3px;         /* one dot of the dithered empty-state rings */
+
   /* ---- Motion [site] -------------------------------------------------- */
   --kit-ease: cubic-bezier(0.16, 1, 0.3, 1);   /* --ease, used for everything */
   --kit-dur-fast: 160ms;     /* .ctx-in: menus, action panel */
@@ -178,6 +206,33 @@
   --kit-shadow-card: 0 0 0 1px rgba(5, 5, 5, 0.08), 0 30px 90px rgba(5, 5, 5, 0.18);
   --kit-shadow-popover: 0 18px 50px rgba(5, 5, 5, 0.16);
   --kit-grain-opacity: 0.04;
+
+  --kit-glass-surface: rgba(250, 250, 248, 0.66);
+  --kit-glass-surface-raised: rgba(255, 255, 255, 0.82);
+  --kit-glass-saturate: 1.2;
+  --kit-glass-tint: linear-gradient(180deg, rgba(255, 255, 255, 0.4), rgba(255, 255, 255, 0) 38%);
+  --kit-glass-edge: rgba(5, 5, 5, 0.12);
+  --kit-glass-highlight: inset 0 1px 0 rgba(255, 255, 255, 0.9), inset 0 0 0 1px rgba(255, 255, 255, 0.35);
+  --kit-glass-shadow: 0 0 0 1px rgba(5, 5, 5, 0.05), 0 24px 70px rgba(5, 5, 5, 0.2);
+  --kit-glass-divider: rgba(5, 5, 5, 0.09);
+  --kit-glass-field: rgba(255, 255, 255, 0.45);
+  --kit-glass-hover: rgba(5, 5, 5, 0.035);
+  --kit-glass-selected: rgba(5, 5, 5, 0.065);
+  --kit-glass-grain: 0.035;
+}
+
+/* ---- Glass off [kit] -----------------------------------------------------
+   Set data-glass="off" on <html> when Windows "Transparency effects" is off,
+   on battery saver, or when blur is unsupported. Solid card, no blur, no
+   sheen; works with either theme because it points at the theme tokens.  */
+:root[data-glass="off"] {
+  --kit-glass-surface: var(--kit-bg-card-solid);
+  --kit-glass-surface-raised: var(--kit-bg-card-solid);
+  --kit-glass-blur: 0px;
+  --kit-glass-blur-raised: 0px;
+  --kit-glass-saturate: 1;
+  --kit-glass-tint: none;
+  --kit-glass-grain: 0;
 }
 
 @media (prefers-reduced-motion: reduce) {

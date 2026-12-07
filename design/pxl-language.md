@@ -81,3 +81,54 @@ Spacing on the site isn't on a grid: buttons pad `7px 10px`, rows `8–9px 12–
 - **Pixel sparks** on the calculator answer: 4px squares in hard steps, green and the calc colour.
 - **Grain inside the card** at 70% of the page grain, blended with `overlay`.
 - **Light variant**: see `tokens.css`. Needs the owner's sign-off.
+- **Glass layer**, plus chips, scope token, count badges, row status labels, empty state and key-cap footer: see below.
+
+## Glass layer [kit]
+
+The owner's call for Kit: **"pxl with a bit of glass."** This is a Kit addition, not something on the site. The site only uses glass for small floating bars (`--glass`, `blur(10px)`). Kit makes the whole launcher card a translucent sheet over the Windows desktop, like Windows Acrylic. pxl stays the base. Glass is one quiet layer under it, not a second style.
+
+**What the layer is** (tokens `--kit-glass-*` in `tokens.css`):
+
+| Part | Dark | Light |
+|---|---|---|
+| Surface (card) | `rgba(8,8,9,.64)` | `rgba(250,250,248,.66)` |
+| Raised surface (action panel) | `rgba(14,14,15,.8)`, blur 20 | `rgba(255,255,255,.82)`, blur 20 |
+| Backdrop | `blur(32px) saturate(1.15)` | `blur(32px) saturate(1.2)` |
+| Top sheen | white `.035` → 0 over the top 38% | white `.4` → 0 |
+| Outer edge | 1px `rgba(242,242,242,.13)` | 1px `rgba(5,5,5,.12)` |
+| Inner highlight | `inset 0 1px 0 rgba(255,255,255,.08)` + inner hairline `.02` | `inset 0 1px 0 rgba(255,255,255,.9)` + `.35` |
+| Dividers inside the card | `rgba(242,242,242,.08)` | `rgba(5,5,5,.09)` |
+| Selected row | `rgba(255,255,255,.075)` + the 1px green edge | `rgba(5,5,5,.065)` + edge |
+| Noise | the site grain at `.05` (doubles as acrylic noise) | `.035` |
+
+`data-glass="off"` (Windows *Transparency effects* off, battery saver, or no backdrop-filter) swaps the same tokens to the solid card: no blur, no sheen, no noise.
+
+**Do**
+
+- Keep the card square (radius 0; 2px is the hard ceiling and only for the outer card if Windows clips it badly) with the 1px hairline. Glass is a fill, not a shape.
+- Let the wallpaper be the only colour. Any hue inside the card is the desktop showing through, softened by blur and the dark or light tint.
+- Keep text on the glass at the pxl contrast levels. The surface alpha (.64 / .66) is set so `--kit-fg-muted` still reads over a bright wallpaper. Check new surfaces on the BLOOM, PIXEL and PLAIN wallpapers in the mockup.
+- Use the raised surface for anything that floats over the card (action panel, menus) so the content behind stays shape, not text.
+- Use the inner highlight (one light line at the top inside edge) as the only "lit glass" cue.
+- Give dense content its own inset (`--kit-bg-inset`), like the clipboard preview, so code never sits straight on blurred colour.
+
+**Don't**
+
+- No rounded corners, pills or soft cards. No radius above 2px anywhere.
+- No colourful gradients, glows or tinted glass in the UI. The sheen is white at low alpha, nothing else.
+- No second accent pulled from the wallpaper. Green stays the only accent; category colours stay on 6–8px squares and glyphs.
+- No glass on glass on glass. Two levels at most: card, then raised panel.
+- No heavy drop shadows to fake depth. Use the glass shadow token and nothing larger.
+- Don't lower the surface alpha to "show more wallpaper". Readability wins.
+
+## Patterns from the references [kit]
+
+Taken from the owner's three inspiration shots and redrawn in pxl:
+
+- **Filter / scope chips** (`.chips`, 40 high): a row under the search bar. Square 24px chips, 1px line, mono 9.5px caps, a 6px category square. The on chip uses the site's `.st-chips button.on` style: `--kit-accent-soft` fill and a green border, with a green `✕` when it can be removed. `Tab` / `Shift+Tab` cycle them. Shown on open with an empty query and in scoped views; hidden once you type at root.
+- **Scope token** (`.scope`): typing `/` then a scope name (or `Tab` onto a chip) puts a bordered tag (`■ FILES`) in the field before the query. It is bordered, not inverted: inverted means "inside a view" (breadcrumb), bordered means "filtering". `Backspace` at the start of the query removes it.
+- **Count badges** (`.badge`): section heads keep `// LABEL` and add a square 15px badge with a zero-padded count right after the label.
+- **Row status labels** (`.state-lbl`): right-aligned mono caps. Green with `●` only for live states (`RUNNING`, `OPEN IN EXCEL`). Everything else is muted with a text glyph: `✓ PINNED`, `+ INSTALL`, `BROWSER ↗`. They replace the `ALT n` quick-key hint on that row.
+- **Collapsed bar**: the 56px bar alone, glass over the desktop, with a `/ SCOPE` hint and the hotkey on the right.
+- **Empty state** (`.empty`): concentric rings drawn on a 4px grid as 3px dots, checker-dithered and fading outward, faded out under the copy, breathing in four hard steps. An 8×8 glyph in a 44px well at 3px per pixel, one sans line saying what was searched and where, a muted hint line, and a bordered `CLEAR SEARCH  ESC` button. Never filled.
+- **Key-cap footer**: key first, then the word (`↵ OPEN  ↑↓ MOVE  CTRL K ACTIONS`). The primary hint is full strength with a brighter cap. Five hints at most.

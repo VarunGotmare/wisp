@@ -59,7 +59,10 @@ mod tests {
         assert_eq!(s.hotkey, "Ctrl+Shift+K");
         assert_eq!(s.max_results, 8);
 
-        let changed = Settings { max_results: 5, ..s };
+        let changed = Settings {
+            max_results: 5,
+            ..s
+        };
         changed.save(&path).unwrap();
         assert_eq!(Settings::load(&path), changed);
     }

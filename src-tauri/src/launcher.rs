@@ -53,7 +53,9 @@ pub fn replace_hotkey(app: &AppHandle, old: &str, new: &str) -> Result<(), Strin
         if let Some(old) = old_shortcut {
             let _ = gs.register(old);
         }
-        return Err(format!("could not register {new} (in use by another app?): {e}"));
+        return Err(format!(
+            "could not register {new} (in use by another app?): {e}"
+        ));
     }
     Ok(())
 }

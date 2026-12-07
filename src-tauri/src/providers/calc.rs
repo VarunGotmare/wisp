@@ -61,7 +61,11 @@ pub fn format_number(v: f64) -> String {
         return format!("{}", v as i64);
     }
     // 12 significant digits, trailing zeros trimmed.
-    let s = format!("{:.*}", 12usize.saturating_sub(v.abs().log10().max(0.0) as usize), v);
+    let s = format!(
+        "{:.*}",
+        12usize.saturating_sub(v.abs().log10().max(0.0) as usize),
+        v
+    );
     let s = if s.contains('.') {
         s.trim_end_matches('0').trim_end_matches('.').to_string()
     } else {
@@ -229,7 +233,10 @@ impl Parser {
         while matches!(self.peek(), Some(c) if c.is_alphanumeric()) {
             self.pos += 1;
         }
-        let name: String = self.chars[start..self.pos].iter().collect::<String>().to_lowercase();
+        let name: String = self.chars[start..self.pos]
+            .iter()
+            .collect::<String>()
+            .to_lowercase();
         match name.as_str() {
             "pi" | "π" => return Ok(std::f64::consts::PI),
             "e" => return Ok(std::f64::consts::E),
@@ -278,7 +285,11 @@ fn call(name: &str, args: &[f64]) -> Result<f64, CalcError> {
         "ceil" => one(f64::ceil),
         "round" => one(f64::round),
         "min" | "max" if !args.is_empty() => Ok(args.iter().copied().fold(
-            if name == "min" { f64::INFINITY } else { f64::NEG_INFINITY },
+            if name == "min" {
+                f64::INFINITY
+            } else {
+                f64::NEG_INFINITY
+            },
             if name == "min" { f64::min } else { f64::max },
         )),
         _ => Err(CalcError(format!("unknown function '{name}'"))),

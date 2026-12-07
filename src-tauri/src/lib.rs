@@ -34,7 +34,12 @@ pub struct AppState {
 
 #[tauri::command]
 fn search(query: String, state: State<'_, AppState>) -> Vec<ResultItem> {
-    let limit = state.settings.lock().map(|s| s.max_results).unwrap_or(8).clamp(1, 20);
+    let limit = state
+        .settings
+        .lock()
+        .map(|s| s.max_results)
+        .unwrap_or(8)
+        .clamp(1, 20);
     state.engine.search(&query, limit, usage::now())
 }
 
@@ -72,11 +77,17 @@ fn get_settings(state: State<'_, AppState>) -> Settings {
 
 /// Registers the new hotkey (keeping the old one if it fails) and saves it.
 #[tauri::command]
-fn set_hotkey(hotkey: String, app: AppHandle, state: State<'_, AppState>) -> Result<Settings, String> {
+fn set_hotkey(
+    hotkey: String,
+    app: AppHandle,
+    state: State<'_, AppState>,
+) -> Result<Settings, String> {
     let mut settings = state.settings.lock().map_err(|e| e.to_string())?;
     launcher::replace_hotkey(&app, &settings.hotkey, &hotkey)?;
     settings.hotkey = hotkey;
-    settings.save(&state.settings_path).map_err(|e| e.to_string())?;
+    settings
+        .save(&state.settings_path)
+        .map_err(|e| e.to_string())?;
     Ok(settings.clone())
 }
 

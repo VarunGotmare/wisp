@@ -89,7 +89,10 @@ impl UsageStore {
     /// Ids ordered by boost, best first.
     pub fn top(&self, n: usize, now: u64) -> Vec<String> {
         let data = self.lock();
-        let mut v: Vec<_> = data.iter().map(|(k, u)| (k.clone(), u.boost(now))).collect();
+        let mut v: Vec<_> = data
+            .iter()
+            .map(|(k, u)| (k.clone(), u.boost(now)))
+            .collect();
         v.sort_by(|a, b| b.1.cmp(&a.1).then_with(|| a.0.cmp(&b.0)));
         v.into_iter().take(n).map(|(k, _)| k).collect()
     }
@@ -123,13 +126,29 @@ mod tests {
     #[test]
     fn boost_grows_with_count_and_fades_with_age() {
         let now = 100 * DAY;
-        let once = Usage { count: 1, last: now };
-        let often = Usage { count: 20, last: now };
-        let stale = Usage { count: 20, last: now - 60 * DAY };
+        let once = Usage {
+            count: 1,
+            last: now,
+        };
+        let often = Usage {
+            count: 20,
+            last: now,
+        };
+        let stale = Usage {
+            count: 20,
+            last: now - 60 * DAY,
+        };
         assert!(often.boost(now) > once.boost(now));
         assert!(stale.boost(now) < often.boost(now));
         assert_eq!(Usage::default().boost(now), 0);
-        assert!(Usage { count: 10_000, last: now }.boost(now) <= 80);
+        assert!(
+            Usage {
+                count: 10_000,
+                last: now
+            }
+            .boost(now)
+                <= 80
+        );
     }
 
     #[test]

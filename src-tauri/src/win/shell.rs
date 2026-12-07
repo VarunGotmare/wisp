@@ -81,7 +81,10 @@ pub fn shell_open(target: &str) -> Result<(), String> {
     if result.0 as isize > 32 {
         Ok(())
     } else {
-        Err(format!("could not open {target} (code {})", result.0 as isize))
+        Err(format!(
+            "could not open {target} (code {})",
+            result.0 as isize
+        ))
     }
 }
 
@@ -150,8 +153,12 @@ mod tests {
 
     #[test]
     fn recognises_package_aumids() {
-        assert!(is_package_aumid("Microsoft.WindowsCalculator_8wekyb3d8bbwe!App"));
-        assert!(!is_package_aumid("{6D809377-6AF0-444B-8957-A3773F02200E}\\app.exe"));
+        assert!(is_package_aumid(
+            "Microsoft.WindowsCalculator_8wekyb3d8bbwe!App"
+        ));
+        assert!(!is_package_aumid(
+            "{6D809377-6AF0-444B-8957-A3773F02200E}\\app.exe"
+        ));
         assert!(!is_package_aumid("Chrome"));
     }
 }

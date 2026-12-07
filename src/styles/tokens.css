@@ -1,0 +1,34 @@
+/*
+ * Design tokens. Placeholder dark theme for milestone 1.
+ * The design pass delivers design/tokens.css; when it lands, replace this
+ * file (or import it here) and keep the --kit-* names, which app.css uses.
+ */
+:root {
+  --kit-font: "Segoe UI Variable Text", "Segoe UI", system-ui, sans-serif;
+  --kit-font-mono: "Cascadia Mono", Consolas, monospace;
+
+  --kit-bg: rgba(22, 24, 29, 0.96);
+  --kit-bg-raised: #1f222a;
+  --kit-bg-selected: #2a3142;
+  --kit-border: #2d3240;
+  --kit-divider: #262a34;
+
+  --kit-text: #e8eaf0;
+  --kit-text-muted: #8b91a1;
+  --kit-text-faint: #5d6373;
+
+  --kit-accent: #7aa2ff;
+  --kit-danger: #ff7a7a;
+  --kit-warning: #ffc46b;
+
+  --kit-radius-panel: 14px;
+  --kit-radius-row: 9px;
+  --kit-radius-small: 5px;
+
+  /* Must fit inside .kit-shell's padding: the window clips anything beyond. */
+  --kit-shadow: 0 6px 14px rgba(0, 0, 0, 0.4), 0 1px 3px rgba(0, 0, 0, 0.35);
+
+  --kit-search-height: 60px;
+  --kit-row-height: 52px;
+  --kit-icon-size: 32px;
+}

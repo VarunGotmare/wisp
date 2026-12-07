@@ -153,11 +153,15 @@ fn scan_all() -> Vec<AppEntry> {
     for (root, label) in start_menu_roots() {
         scan_shortcuts(&root, &root, &label, &mut all);
     }
-    all.extend(crate::win::shell::store_apps().into_iter().map(|(name, aumid)| AppEntry {
-        name,
-        target: format!("shell:AppsFolder\\{aumid}"),
-        location: "Microsoft Store app".into(),
-    }));
+    all.extend(
+        crate::win::shell::store_apps()
+            .into_iter()
+            .map(|(name, aumid)| AppEntry {
+                name,
+                target: format!("shell:AppsFolder\\{aumid}"),
+                location: "Microsoft Store app".into(),
+            }),
+    );
     dedupe(all)
 }
 
@@ -171,7 +175,10 @@ fn start_menu_roots() -> Vec<(PathBuf, String)> {
         roots.push((PathBuf::from(pd).join(&suffix), "Start Menu".to_string()));
     }
     if let Some(ad) = std::env::var_os("APPDATA") {
-        roots.push((PathBuf::from(ad).join(&suffix), "Start Menu (user)".to_string()));
+        roots.push((
+            PathBuf::from(ad).join(&suffix),
+            "Start Menu (user)".to_string(),
+        ));
     }
     roots
 }
@@ -226,9 +233,17 @@ pub fn scan_shortcuts(root: &Path, dir: &Path, label: &str, out: &mut Vec<AppEnt
 /// Shortcuts that are rarely what someone means to launch.
 pub fn is_noise(name: &str) -> bool {
     let n = name.to_lowercase();
-    ["uninstall", "readme", "read me", "release notes", "license", "documentation", "website"]
-        .iter()
-        .any(|w| n.contains(w))
+    [
+        "uninstall",
+        "readme",
+        "read me",
+        "release notes",
+        "license",
+        "documentation",
+        "website",
+    ]
+    .iter()
+    .any(|w| n.contains(w))
 }
 
 /// Removes duplicate names, keeping the first (shortcuts are scanned before
@@ -301,7 +316,10 @@ mod tests {
     #[cfg(windows)]
     fn scans_real_machine() {
         let found = scan_all();
-        let store = found.iter().filter(|e| e.target.starts_with("shell:")).count();
+        let store = found
+            .iter()
+            .filter(|e| e.target.starts_with("shell:"))
+            .count();
         println!("{} apps ({} Store)", found.len(), store);
         for e in found.iter().take(5) {
             println!("  {} | {} | {}", e.name, e.location, e.target);
@@ -313,10 +331,17 @@ mod tests {
             .iter()
             .filter(|e| !e.target.starts_with("shell:"))
             .take(3)
-            .chain(found.iter().filter(|e| e.target.starts_with("shell:")).take(3))
+            .chain(
+                found
+                    .iter()
+                    .filter(|e| e.target.starts_with("shell:"))
+                    .take(3),
+            )
             .collect();
         crate::win::icons::cache_icons(
-            sample.iter().map(|e| (e.target.clone(), icon_path(dir.path(), &e.target))),
+            sample
+                .iter()
+                .map(|e| (e.target.clone(), icon_path(dir.path(), &e.target))),
         );
         let written = sample
             .iter()

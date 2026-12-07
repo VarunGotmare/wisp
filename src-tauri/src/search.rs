@@ -91,12 +91,16 @@ impl Engine {
 }
 
 fn to_item(c: Candidate) -> ResultItem {
-    let icon = c.icon_path.as_deref().and_then(|p| std::fs::read(p).ok()).map(|bytes| {
-        format!(
-            "data:image/png;base64,{}",
-            base64::engine::general_purpose::STANDARD.encode(bytes)
-        )
-    });
+    let icon = c
+        .icon_path
+        .as_deref()
+        .and_then(|p| std::fs::read(p).ok())
+        .map(|bytes| {
+            format!(
+                "data:image/png;base64,{}",
+                base64::engine::general_purpose::STANDARD.encode(bytes)
+            )
+        });
     ResultItem {
         id: c.id,
         title: c.title,

@@ -115,7 +115,11 @@ mod tests {
 
     #[test]
     fn destructive_commands_need_confirmation() {
-        for c in run("restart").iter().chain(&run("shut down")).chain(&run("recycle")) {
+        for c in run("restart")
+            .iter()
+            .chain(&run("shut down"))
+            .chain(&run("recycle"))
+        {
             if matches!(
                 c.action,
                 Action::System {

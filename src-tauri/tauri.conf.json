@@ -15,7 +15,7 @@
         "label": "main",
         "title": "Kit",
         "width": 750,
-        "height": 72,
+        "height": 58,
         "resizable": false,
         "decorations": false,
         "transparent": true,
@@ -28,7 +28,7 @@
       }
     ],
     "security": {
-      "csp": "default-src 'self'; img-src 'self' data:; style-src 'self' 'unsafe-inline'"
+      "csp": "default-src 'self'; img-src 'self' data:; font-src 'self'; style-src 'self' 'unsafe-inline'"
     }
   },
   "bundle": {

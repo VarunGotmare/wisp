@@ -46,7 +46,7 @@ export function SettingsPanel({ onClose }: Props) {
     <section className="kit-settings" aria-label="Settings">
       <header className="kit-settings__header">
         <h1>Settings</h1>
-        <button className="kit-button kit-button--ghost" onClick={onClose}>
+        <button className="kit-button" onClick={onClose}>
           Back <kbd>Esc</kbd>
         </button>
       </header>

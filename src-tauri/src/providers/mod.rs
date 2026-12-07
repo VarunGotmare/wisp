@@ -25,6 +25,17 @@ pub enum Action {
     OpenUrl { url: String },
 }
 
+/// What the user restricted the search to (the filter chips).
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub enum Scope {
+    #[default]
+    All,
+    Apps,
+    Files,
+    Commands,
+}
+
 /// Broad category, used by the UI to pick a fallback glyph and label.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
 #[serde(rename_all = "camelCase")]
@@ -64,11 +75,20 @@ pub struct QueryCtx<'a> {
 pub trait Provider: Send + Sync {
     /// Short identifier, for logs.
     fn name(&self) -> &'static str;
+    /// The scope this provider belongs to. `All` means it only takes part in
+    /// unscoped searches (calculator, web).
+    fn scope(&self) -> Scope {
+        Scope::All
+    }
     /// Return candidates for a (trimmed, non-empty) query.
     fn query(&self, query: &str, ctx: &QueryCtx) -> Vec<Candidate>;
     /// Candidates to offer for an empty query (e.g. frequently used apps).
     /// Called with the ids the user launches most, most frequent first.
     fn suggestions(&self, _frequent_ids: &[String]) -> Vec<Candidate> {
         Vec::new()
+    }
+    /// Everything worth listing when its scope is chosen with no query.
+    fn browse(&self, frequent_ids: &[String]) -> Vec<Candidate> {
+        self.suggestions(frequent_ids)
     }
 }

@@ -1,17 +1,29 @@
-import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
-import { Footer } from "./components/Footer";
-import { ResultList } from "./components/ResultList";
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
+import { CalculatorResult } from "./components/CalculatorResult";
+import { EmptyState } from "./components/EmptyState";
+import { FilterChips } from "./components/FilterChips";
+import { Footer, type Hint } from "./components/Footer";
+import { ResultList, toSections } from "./components/ResultList";
+import { enterLabel } from "./components/ResultRow";
 import { SearchBar } from "./components/SearchBar";
 import { SettingsPanel } from "./components/SettingsPanel";
 import { api, onLauncher } from "./lib/api";
-import type { ResultItem } from "./lib/types";
+import { nextScope, parseScopeToken, scopeRows } from "./lib/scopes";
+import type { ResultItem, Scope } from "./lib/types";
 
 type View = "search" | "settings";
 
 export default function App() {
   const [view, setView] = useState<View>("search");
   const [query, setQuery] = useState("");
-  const [results, setResults] = useState<ResultItem[]>([]);
+  const [scope, setScope] = useState<Scope>("all");
+  // Results are kept with the query they answer, so the empty state never
+  // flashes while a newer search is still running.
+  const [found, setFound] = useState<{ query: string; scope: Scope; items: ResultItem[] }>({
+    query: "",
+    scope: "all",
+    items: [],
+  });
   const [selected, setSelected] = useState(0);
   /** Id of a result awaiting a confirming second Enter. */
   const [confirmingId, setConfirmingId] = useState<string | null>(null);
@@ -20,25 +32,26 @@ export default function App() {
   const inputRef = useRef<HTMLInputElement>(null);
   const shellRef = useRef<HTMLDivElement>(null);
   const searchSeq = useRef(0);
+  const latest = useRef({ query, scope });
+  latest.current = { query, scope };
 
-  const runSearch = useCallback((q: string) => {
+  const runSearch = useCallback((q: string, s: Scope) => {
     // Drop responses that arrive after a newer query was sent.
     const seq = ++searchSeq.current;
-    api.search(q).then(
-      (items) => {
-        if (seq !== searchSeq.current) return;
-        setResults(items);
-        setSelected(0);
-      },
-      (e) => setError(String(e)),
-    );
+    const done = (items: ResultItem[]) => {
+      if (seq !== searchSeq.current) return;
+      setFound({ query: q, scope: s, items });
+    };
+    if (s === "all" && q.startsWith("/")) done(scopeRows(q));
+    else api.search(q, s).then(done, (e) => setError(String(e)));
   }, []);
 
   useEffect(() => {
     setConfirmingId(null);
     setError(null);
-    runSearch(query);
-  }, [query, runSearch]);
+    setSelected(0);
+    runSearch(query, scope);
+  }, [query, scope, runSearch]);
 
   // Backend events: window shown/hidden, tray "Settings…".
   useEffect(() => {
@@ -46,11 +59,12 @@ export default function App() {
       onLauncher("shown", () => {
         inputRef.current?.focus();
         inputRef.current?.select();
-        runSearch(inputRef.current?.value ?? "");
+        runSearch(latest.current.query, latest.current.scope);
       }),
       onLauncher("hidden", () => {
         setView("search");
         setQuery("");
+        setScope("all");
         setConfirmingId(null);
         setError(null);
       }),
@@ -59,8 +73,8 @@ export default function App() {
     return () => subs.forEach((p) => p.then((unlisten) => unlisten()));
   }, [runSearch]);
 
-  // Size the transparent window to the content so nothing invisible sits on
-  // top of other apps catching clicks.
+  // Size the window to the card: the native acrylic fills the whole window,
+  // so anything outside the card would show as a square halo.
   useLayoutEffect(() => {
     const el = shellRef.current;
     if (!el) return;
@@ -71,11 +85,44 @@ export default function App() {
     return () => ro.disconnect();
   }, []);
 
+  const sections = useMemo(
+    () => toSections(found.items, !found.query.trim() && found.scope === "all"),
+    [found],
+  );
+  /** Rows in on-screen order; `selected` indexes into this. */
+  const rows = useMemo(
+    () => [...found.items.filter((r) => r.kind === "calc"), ...sections.flatMap((s) => s.items)],
+    [found, sections],
+  );
+
+  const changeScope = useCallback((s: Scope) => {
+    setScope(s);
+    inputRef.current?.focus();
+  }, []);
+
+  const changeQuery = useCallback(
+    (text: string) => {
+      const token = scope === "all" ? parseScopeToken(text) : null;
+      if (token) {
+        setScope(token[0]);
+        setQuery(token[1]);
+      } else {
+        setQuery(text);
+      }
+    },
+    [scope],
+  );
+
   const run = useCallback(
     (index: number) => {
-      const item = results[index];
+      const item = rows[index];
       if (!item) return;
       setSelected(index);
+      if (item.action.type === "scope") {
+        setScope(item.action.scope);
+        setQuery("");
+        return;
+      }
       if (item.confirm && confirmingId !== item.id) {
         setConfirmingId(item.id);
         return;
@@ -83,8 +130,16 @@ export default function App() {
       setConfirmingId(null);
       api.runAction(item.id, item.action).catch((e) => setError(String(e)));
     },
-    [results, confirmingId],
+    [rows, confirmingId],
   );
+
+  const isEmpty =
+    rows.length === 0 && query.trim() !== "" && found.query === query && found.scope === scope;
+
+  const clear = useCallback(() => {
+    setQuery("");
+    inputRef.current?.focus();
+  }, []);
 
   const onKeyDown = useCallback(
     (e: KeyboardEvent) => {
@@ -92,28 +147,49 @@ export default function App() {
         e.preventDefault();
         if (confirmingId) setConfirmingId(null);
         else if (view === "settings") setView("search");
+        else if (query) setQuery("");
+        else if (scope !== "all") setScope("all");
         else api.hide();
         return;
       }
       if (view !== "search") return;
 
-      const count = results.length;
+      const count = rows.length;
       const move = (delta: number) => {
         e.preventDefault();
         setConfirmingId(null);
         if (count > 0) setSelected((s) => (s + delta + count) % count);
       };
-      if (e.key === "ArrowDown") move(1);
-      else if (e.key === "ArrowUp") move(-1);
-      else if (e.key === "Enter") {
+      const key = e.key.toLowerCase();
+      if (e.key === "ArrowDown" || (e.ctrlKey && key === "n")) move(1);
+      else if (e.key === "ArrowUp" || (e.ctrlKey && key === "p")) move(-1);
+      else if (e.key === "PageDown" || e.key === "PageUp") {
+        e.preventDefault();
+        const step = e.key === "PageDown" ? 7 : -7;
+        setSelected((s) => Math.max(0, Math.min(count - 1, s + step)));
+      } else if (e.key === "Tab") {
+        e.preventDefault();
+        // Autocomplete only when the selected command takes arguments;
+        // otherwise Tab walks the scope chips.
+        const completion = e.shiftKey ? undefined : rows[selected]?.completion;
+        if (completion) changeQuery(completion);
+        else if (isEmpty) setScope("all");
+        else setScope(nextScope(scope, e.shiftKey ? -1 : 1));
+      } else if (e.key === "Backspace" && scope !== "all" && !e.repeat) {
+        const el = inputRef.current;
+        if (el && el.selectionStart === 0 && el.selectionEnd === 0) {
+          e.preventDefault();
+          setScope("all");
+        }
+      } else if (e.key === "Enter") {
         e.preventDefault();
         run(selected);
-      } else if (e.ctrlKey && /^Digit[1-9]$/.test(e.code)) {
+      } else if (e.altKey && /^Digit[1-9]$/.test(e.code)) {
         e.preventDefault();
         run(Number(e.code.slice(5)) - 1);
       }
     },
-    [view, results.length, selected, confirmingId, run],
+    [view, query, scope, rows, selected, confirmingId, isEmpty, run, changeQuery],
   );
 
   useEffect(() => {
@@ -121,20 +197,58 @@ export default function App() {
     return () => window.removeEventListener("keydown", onKeyDown);
   }, [onKeyDown]);
 
-  const selectedItem = results[selected];
+  const selectedItem = rows[selected];
   const confirm = selectedItem && confirmingId === selectedItem.id ? selectedItem.confirm : null;
+  const calc = rows[0]?.kind === "calc" ? rows[0] : null;
+  const showChips = !query || scope !== "all";
+  const hasBody = rows.length > 0 || isEmpty || error !== null;
+
+  const hints: Hint[] = [];
+  if (selectedItem) hints.push({ keys: ["↵"], label: enterLabel(selectedItem) });
+  hints.push({ keys: ["↑", "↓"], label: "Move" });
+  hints.push({ keys: ["Tab"], label: selectedItem?.completion ? "Complete" : "Scope" });
+  hints.push({ keys: ["Esc"], label: query || scope !== "all" ? "Clear" : "Close" });
 
   return (
-    <div ref={shellRef} className="kit-shell">
-      <div className="kit-panel">
+    <div ref={shellRef}>
+      <div className="kit-card">
         {view === "settings" ? (
           <SettingsPanel onClose={() => setView("search")} />
         ) : (
           <>
-            <SearchBar ref={inputRef} value={query} onChange={setQuery} />
-            <ResultList results={results} selected={selected} onSelect={setSelected} onRun={run} />
-            {(results.length > 0 || error) && (
-              <Footer selected={selectedItem} confirm={confirm} error={error} />
+            <SearchBar ref={inputRef} value={query} scope={scope} onChange={changeQuery} />
+            {showChips && <FilterChips scope={scope} onChange={changeScope} />}
+            {calc && (
+              <CalculatorResult
+                item={calc}
+                query={found.query}
+                selected={selected === 0}
+                onHover={() => setSelected(0)}
+                onRun={() => run(0)}
+              />
+            )}
+            <ResultList
+              sections={sections}
+              selected={selected}
+              query={found.query}
+              onSelect={setSelected}
+              onRun={run}
+            />
+            {isEmpty && (
+              <EmptyState
+                query={query}
+                scope={scope}
+                onClear={clear}
+                onWiden={() => changeScope("all")}
+              />
+            )}
+            {hasBody && (
+              <Footer
+                status={`${String(rows.length).padStart(2, "0")} results`}
+                hints={hints}
+                confirm={confirm}
+                error={error}
+              />
             )}
           </>
         )}

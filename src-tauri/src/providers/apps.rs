@@ -3,7 +3,7 @@
 //! The index is built on a background thread at startup (and on demand via
 //! [`AppsProvider::reindex`]); queries read a snapshot behind an `RwLock`.
 
-use super::{Action, Candidate, Kind, Provider, QueryCtx};
+use super::{Action, Candidate, Kind, Provider, QueryCtx, Scope};
 use std::collections::HashSet;
 use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicBool, Ordering};
@@ -113,6 +113,23 @@ impl AppsProvider {
 impl Provider for AppsProvider {
     fn name(&self) -> &'static str {
         "apps"
+    }
+
+    fn scope(&self) -> Scope {
+        Scope::Apps
+    }
+
+    /// Frequently used first, then the rest alphabetically.
+    fn browse(&self, frequent_ids: &[String]) -> Vec<Candidate> {
+        let mut out = self.suggestions(frequent_ids);
+        let entries = self.entries.read().unwrap_or_else(|e| e.into_inner());
+        out.extend(
+            entries
+                .iter()
+                .filter(|e| !frequent_ids.contains(&e.id()))
+                .map(|e| self.to_candidate(e, 0)),
+        );
+        out
     }
 
     fn query(&self, query: &str, ctx: &QueryCtx) -> Vec<Candidate> {

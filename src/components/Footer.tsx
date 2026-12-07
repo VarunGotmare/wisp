@@ -1,50 +1,55 @@
-import type { ResultItem } from "../lib/types";
+export interface Hint {
+  keys: string[];
+  label: string;
+}
 
 interface Props {
-  selected: ResultItem | undefined;
+  status: string;
+  /** The first hint is the primary one. Five at most. */
+  hints: Hint[];
   /** Prompt shown while waiting for a second Enter on a destructive command. */
   confirm: string | null;
   error: string | null;
 }
 
-const ENTER_LABEL: Record<ResultItem["kind"], string> = {
-  app: "Open",
-  calc: "Copy",
-  system: "Run",
-  web: "Search",
-};
-
-export function Footer({ selected, confirm, error }: Props) {
-  let message: React.ReactNode;
-  if (error) {
-    message = <span className="kit-footer__error">{error}</span>;
-  } else if (confirm) {
-    message = (
-      <span className="kit-footer__confirm">
-        {confirm} <kbd>Enter</kbd> to confirm, <kbd>Esc</kbd> to cancel
-      </span>
+export function Footer({ status, hints, confirm, error }: Props) {
+  if (error || confirm) {
+    return (
+      <footer className="kit-footer">
+        <span className={`kit-footer__message ${error ? "is-error" : "is-confirm"}`}>
+          {error ?? confirm}
+        </span>
+        <span className="kit-footer__spacer" />
+        {confirm && !error && (
+          <>
+            <span className="kit-hint is-primary">
+              <kbd>↵</kbd> Confirm
+            </span>
+            <span className="kit-hint">
+              <kbd>Esc</kbd> Cancel
+            </span>
+          </>
+        )}
+      </footer>
     );
-  } else {
-    message = <span className="kit-footer__brand">Kit</span>;
   }
-
   return (
     <footer className="kit-footer">
-      {message}
-      {selected && !confirm && !error && (
-        <span className="kit-footer__hints">
-          <span>
-            {ENTER_LABEL[selected.kind]} <kbd>Enter</kbd>
+      <span className="kit-footer__status">
+        <span className="kit-mark is-small" />
+        {status}
+      </span>
+      <span className="kit-footer__spacer" />
+      {hints.slice(0, 5).map((h, i) => (
+        <span key={h.label} className={`kit-hint${i === 0 ? " is-primary" : ""}`}>
+          <span className="kit-keys">
+            {h.keys.map((k) => (
+              <kbd key={k}>{k}</kbd>
+            ))}
           </span>
-          <span>
-            Navigate <kbd>↑</kbd>
-            <kbd>↓</kbd>
-          </span>
-          <span>
-            Close <kbd>Esc</kbd>
-          </span>
+          {h.label}
         </span>
-      )}
+      ))}
     </footer>
   );
 }

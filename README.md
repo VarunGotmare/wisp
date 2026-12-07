@@ -23,10 +23,12 @@ Built with Tauri 2 (Rust), React and TypeScript (Vite).
 | Key | Action |
 | --- | --- |
 | Alt+Space | Show or hide Kit (you can change this in Settings) |
-| Up / Down | Move the selection |
+| Up / Down (or Ctrl+P / Ctrl+N) | Move the selection |
 | Enter | Run the selected result |
-| Ctrl+1 … Ctrl+9 | Run result 1 to 9 |
-| Esc | Cancel a confirmation, leave Settings, or hide Kit |
+| Alt+1 … Alt+9 | Run result 1 to 9 |
+| Tab / Shift+Tab | Complete a row that takes arguments, otherwise next / previous scope chip |
+| `/apps `, `/files `, `/commands ` | Search inside one scope (Backspace removes it) |
+| Esc | Cancel a confirmation, clear the query or scope, then hide Kit |
 
 Kit also hides when you click somewhere else. It lives in the system tray;
 right-click the tray icon for **Show Kit**, **Settings…** and **Quit Kit**.
@@ -83,8 +85,8 @@ when Kit opens if it is more than 10 minutes old.
 ```
 src/                       React UI
   App.tsx                  state, keyboard handling, window sizing
-  components/              SearchBar, ResultList, ResultRow, ResultIcon,
-                           Footer, SettingsPanel
+  components/              SearchBar, FilterChips, ResultList, ResultRow,
+                           EmptyState, Footer, SettingsPanel, …
   lib/api.ts               typed wrappers for Tauri commands and events
   lib/types.ts             mirrors the Rust result types
   styles/tokens.css        colours, sizes, fonts (--kit-* variables)
@@ -97,15 +99,21 @@ src-tauri/src/
   usage.rs                 launch-frequency store and ranking boost
   settings.rs              settings file
   providers/               apps, calc, system, web (the Provider trait)
-  win/                     Windows shell code: launching, Store apps, icons
+  win/                     Windows code: launching, Store apps, icons, acrylic
 ```
 
-### Restyling
+### Look
 
-All colours, radii and sizes are CSS variables in `src/styles/tokens.css`.
-To apply a new design, replace that file (or import `design/tokens.css` from
-it) and keep the `--kit-*` names. Component class names follow
-`kit-<component>__<part>`.
+The design lives in `design/` ("pxl with a bit of glass"); the app's
+`src/styles/tokens.css` is a copy of `design/tokens.css`, so edit the design
+file first. Kit follows the Windows light/dark setting live. The blur is native
+Windows acrylic (CSS cannot blur the desktop from WebView2), so the window is
+exactly the size of the card: no outer shadow, nothing painted outside it. With
+Windows transparency effects off, or on battery saver, the card turns solid.
+Fonts (JetBrains Mono, Inter Tight, SIL OFL 1.1) are bundled from Fontsource.
+
+In a debug build, `KIT_DEV_SHOW=1` shows the window at startup and keeps it
+open for visual checks.
 
 ### Adding a provider
 

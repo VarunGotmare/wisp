@@ -2,12 +2,13 @@
 import { invoke } from "@tauri-apps/api/core";
 import { listen, type UnlistenFn } from "@tauri-apps/api/event";
 import { getCurrentWindow, LogicalSize } from "@tauri-apps/api/window";
-import type { Action, ResultItem, Settings } from "./types";
+import type { Action, ResultItem, Scope, Settings } from "./types";
 
 export const WINDOW_WIDTH = 750;
 
 export const api = {
-  search: (query: string) => invoke<ResultItem[]>("search", { query }),
+  search: (query: string, scope: Scope) => invoke<ResultItem[]>("search", { query, scope }),
+  glassEnabled: () => invoke<boolean>("glass_enabled"),
   runAction: (id: string, action: Action) => invoke<void>("run_action", { id, action }),
   hide: () => invoke<void>("hide_launcher"),
   getSettings: () => invoke<Settings>("get_settings"),

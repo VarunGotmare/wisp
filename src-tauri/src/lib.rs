@@ -17,7 +17,9 @@ mod usage;
 mod win;
 
 use providers::apps::AppsProvider;
-use providers::{calc::CalcProvider, system::SystemProvider, web::WebSearchProvider, Action};
+use providers::{
+    calc::CalcProvider, system::SystemProvider, web::WebSearchProvider, Action, Scope,
+};
 use search::{Engine, ResultItem};
 use settings::Settings;
 use std::path::PathBuf;
@@ -32,15 +34,16 @@ pub struct AppState {
     settings_path: PathBuf,
 }
 
-#[tauri::command]
-fn search(query: String, state: State<'_, AppState>) -> Vec<ResultItem> {
+// `async` keeps searching off the UI thread.
+#[tauri::command(async)]
+fn search(query: String, scope: Scope, state: State<'_, AppState>) -> Vec<ResultItem> {
     let limit = state
         .settings
         .lock()
         .map(|s| s.max_results)
         .unwrap_or(8)
         .clamp(1, 20);
-    state.engine.search(&query, limit, usage::now())
+    state.engine.search(&query, scope, limit, usage::now())
 }
 
 #[tauri::command]
@@ -63,6 +66,11 @@ fn run_action(
         state.engine.record_launch(&id, usage::now());
     }
     result
+}
+
+#[tauri::command]
+fn glass_enabled() -> bool {
+    win::appearance::glass_enabled()
 }
 
 #[tauri::command]
@@ -128,10 +136,16 @@ pub fn run() {
             });
             launcher::setup_window(app.handle());
             launcher::setup_tray(app.handle())?;
+            // Debug builds only: show at startup and stay open, so the window
+            // can be checked without sending keystrokes.
+            if launcher::pinned() {
+                launcher::show(app.handle());
+            }
             Ok(())
         })
         .invoke_handler(tauri::generate_handler![
             search,
+            glass_enabled,
             run_action,
             hide_launcher,
             get_settings,

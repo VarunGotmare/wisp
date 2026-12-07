@@ -1,6 +1,7 @@
 //! Windows-specific glue. Each module has a no-op fallback on other targets
 //! so the pure logic (providers, ranking) still builds and tests anywhere.
 
+pub mod appearance;
 pub mod icons;
 pub mod shell;
 

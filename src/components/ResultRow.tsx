@@ -1,39 +1,58 @@
 import { memo } from "react";
 import type { ResultItem } from "../lib/types";
-import { ResultIcon } from "./ResultIcon";
+import { Highlight } from "./Highlight";
+import { describe, ResultIcon } from "./PixelIcon";
 
 interface Props {
   item: ResultItem;
   index: number;
   selected: boolean;
+  query: string;
   onHover: (index: number) => void;
   onRun: (index: number) => void;
 }
 
-const KIND_LABEL: Record<ResultItem["kind"], string> = {
-  app: "Application",
-  calc: "Calculator",
-  system: "Command",
-  web: "Web",
-};
+export function enterLabel(item: ResultItem): string {
+  switch (item.kind) {
+    case "app":
+      return "Open";
+    case "calc":
+      return "Copy";
+    case "system":
+      return "Run";
+    case "web":
+      return "Search";
+    case "scope":
+      return "Select";
+  }
+}
 
-export const ResultRow = memo(function ResultRow({ item, index, selected, onHover, onRun }: Props) {
+export const ResultRow = memo(function ResultRow({ item, index, selected, query, onHover, onRun }: Props) {
+  const { code } = describe(item);
   return (
     <li
       id={`kit-result-${index}`}
       role="option"
       aria-selected={selected}
-      className={`kit-row${selected ? " kit-row--selected" : ""}`}
+      className={`kit-row${selected ? " is-selected" : ""}`}
       onMouseMove={() => !selected && onHover(index)}
       onClick={() => onRun(index)}
     >
       <ResultIcon item={item} />
       <div className="kit-row__text">
-        <div className="kit-row__title">{item.title}</div>
-        <div className="kit-row__subtitle">{item.subtitle}</div>
+        <span className="kit-row__title">
+          <Highlight text={item.title} query={query} />
+        </span>
+        <span className="kit-row__sub">{item.subtitle}</span>
       </div>
-      <span className="kit-row__kind">{KIND_LABEL[item.kind]}</span>
-      {index < 9 && <kbd className="kit-row__shortcut">Ctrl {index + 1}</kbd>}
+      <span className="kit-row__meta">
+        {selected ? (
+          <span className="kit-row__hint">↵ {enterLabel(item)}</span>
+        ) : (
+          index < 9 && <span>Alt {index + 1}</span>
+        )}
+        <span className="kit-row__code">{code}</span>
+      </span>
     </li>
   );
 });

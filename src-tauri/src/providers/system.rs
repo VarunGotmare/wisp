@@ -1,6 +1,6 @@
 //! Built-in system commands (lock, sleep, restart, shut down, empty bin).
 
-use super::{Action, Candidate, Kind, Provider, QueryCtx};
+use super::{Action, Candidate, Kind, Provider, QueryCtx, Scope};
 use serde::{Deserialize, Serialize};
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
@@ -66,6 +66,14 @@ pub struct SystemProvider;
 impl Provider for SystemProvider {
     fn name(&self) -> &'static str {
         "system"
+    }
+
+    fn scope(&self) -> Scope {
+        Scope::Commands
+    }
+
+    fn browse(&self, _frequent_ids: &[String]) -> Vec<Candidate> {
+        COMMANDS.iter().map(|spec| candidate(spec, 0)).collect()
     }
 
     fn query(&self, query: &str, ctx: &QueryCtx) -> Vec<Candidate> {

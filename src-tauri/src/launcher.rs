@@ -1,5 +1,6 @@
 //! The launcher window: show/hide/positioning, global hotkey and tray icon.
 
+use crate::win::appearance;
 use crate::AppState;
 use std::time::Duration;
 use tauri::menu::{Menu, MenuItem, PredefinedMenuItem};
@@ -64,12 +65,19 @@ fn window(app: &AppHandle) -> Option<WebviewWindow> {
     app.get_webview_window(WINDOW)
 }
 
+/// `KIT_DEV_SHOW=1` in a debug build keeps the window up for visual checks.
+pub fn pinned() -> bool {
+    cfg!(debug_assertions) && std::env::var_os("KIT_DEV_SHOW").is_some()
+}
+
 pub fn setup_window(app: &AppHandle) {
     let Some(win) = window(app) else { return };
+    appearance::square_frame(&win);
+    appearance::apply_glass(&win);
     let handle = app.clone();
     win.on_window_event(move |event| match event {
         // Dismiss when the user clicks elsewhere.
-        WindowEvent::Focused(false) => hide(&handle),
+        WindowEvent::Focused(false) if !pinned() => hide(&handle),
         // Alt+F4 must not destroy the only window; Quit lives in the tray.
         WindowEvent::CloseRequested { api, .. } => {
             api.prevent_close();
@@ -90,6 +98,8 @@ pub fn toggle(app: &AppHandle) {
 pub fn show(app: &AppHandle) {
     let Some(win) = window(app) else { return };
     place_on_active_monitor(&win);
+    // Re-read each time: the transparency setting may have changed.
+    appearance::apply_glass(&win);
     let _ = win.show();
     let _ = win.unminimize();
     let _ = win.set_focus();

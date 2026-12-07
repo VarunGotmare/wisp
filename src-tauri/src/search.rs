@@ -1,7 +1,7 @@
 //! Runs every provider, merges and ranks their candidates.
 
 use crate::fuzzy::Fuzzy;
-use crate::providers::{Action, Candidate, Kind, Provider, QueryCtx};
+use crate::providers::{Action, Candidate, Kind, Provider, QueryCtx, Scope};
 use crate::usage::UsageStore;
 use base64::Engine as _;
 use serde::Serialize;
@@ -20,6 +20,9 @@ pub struct ResultItem {
     pub confirm: Option<String>,
 }
 
+/// Rows returned inside a scope.
+const SCOPED_LIMIT: usize = 30;
+
 pub struct Engine {
     providers: Vec<Box<dyn Provider>>,
     fuzzy: Fuzzy,
@@ -37,22 +40,34 @@ impl Engine {
         }
     }
 
-    pub fn search(&self, query: &str, limit: usize, now: u64) -> Vec<ResultItem> {
-        self.rank(query, limit, now)
+    pub fn search(&self, query: &str, scope: Scope, limit: usize, now: u64) -> Vec<ResultItem> {
+        self.rank(query, scope, limit, now)
             .into_iter()
             .map(to_item)
             .collect()
     }
 
     /// Ranked candidates without icon loading (separate so it is testable).
-    pub fn rank(&self, query: &str, limit: usize, now: u64) -> Vec<Candidate> {
+    pub fn rank(&self, query: &str, scope: Scope, limit: usize, now: u64) -> Vec<Candidate> {
         let query = query.trim();
+        let providers = || {
+            self.providers
+                .iter()
+                .filter(move |p| scope == Scope::All || p.scope() == scope)
+        };
+        // A scoped view scrolls, so it can hold more than the root list.
+        let limit = if scope == Scope::All {
+            limit
+        } else {
+            SCOPED_LIMIT.max(limit)
+        };
         if query.is_empty() {
             let frequent = self.usage.top(limit, now);
-            let mut out: Vec<Candidate> = self
-                .providers
-                .iter()
-                .flat_map(|p| p.suggestions(&frequent))
+            let mut out: Vec<Candidate> = providers()
+                .flat_map(|p| match scope {
+                    Scope::All => p.suggestions(&frequent),
+                    _ => p.browse(&frequent),
+                })
                 .collect();
             let pos = |id: &str| frequent.iter().position(|f| f == id).unwrap_or(usize::MAX);
             out.sort_by_key(|c| pos(&c.id));
@@ -61,11 +76,7 @@ impl Engine {
         }
 
         let ctx = QueryCtx { fuzzy: &self.fuzzy };
-        let mut out: Vec<Candidate> = self
-            .providers
-            .iter()
-            .flat_map(|p| p.query(query, &ctx))
-            .collect();
+        let mut out: Vec<Candidate> = providers().flat_map(|p| p.query(query, &ctx)).collect();
         // Only launched ids have usage, so this is a no-op for calc/web.
         for c in &mut out {
             c.score += self.usage.boost(&c.id, now);
@@ -150,16 +161,16 @@ mod tests {
     #[test]
     fn web_fallback_is_always_last() {
         let e = engine();
-        let r = e.rank("no", 3, 0);
+        let r = e.rank("no", Scope::All, 3, 0);
         assert_eq!(r.len(), 3);
         assert_eq!(r.last().unwrap().kind, Kind::Web);
-        let r = e.rank("qqqqq", 8, 0);
+        let r = e.rank("qqqqq", Scope::All, 8, 0);
         assert_eq!(titles(&r), ["Search Google for \u{201c}qqqqq\u{201d}"]);
     }
 
     #[test]
     fn calculator_result_comes_first() {
-        let r = engine().rank("2+2", 8, 0);
+        let r = engine().rank("2+2", Scope::All, 8, 0);
         assert_eq!(r[0].kind, Kind::Calc);
         assert_eq!(r[0].title, "4");
     }
@@ -167,22 +178,33 @@ mod tests {
     #[test]
     fn frequency_boost_changes_order() {
         let e = engine();
-        let before = e.rank("note", 8, 0);
+        let before = e.rank("note", Scope::All, 8, 0);
         assert_eq!(before[0].title, "Notepad");
         for _ in 0..5 {
             e.record_launch("app:notepad++", 0);
         }
-        let after = e.rank("note", 8, 0);
+        let after = e.rank("note", Scope::All, 8, 0);
         assert_eq!(after[0].title, "Notepad++");
     }
 
     #[test]
     fn empty_query_shows_frequent_apps() {
         let e = engine();
-        assert!(e.rank("", 8, 0).is_empty());
+        assert!(e.rank("", Scope::All, 8, 0).is_empty());
         e.record_launch("app:google chrome", 0);
         e.record_launch("web:google", 0); // not tracked
-        let r = e.rank("  ", 8, 0);
+        let r = e.rank("  ", Scope::All, 8, 0);
         assert_eq!(titles(&r), ["Google Chrome"]);
+    }
+
+    #[test]
+    fn scope_limits_providers() {
+        let e = engine();
+        let r = e.rank("lock", Scope::Commands, 8, 0);
+        assert!(r.iter().all(|c| c.kind == Kind::System) && !r.is_empty());
+        assert!(e.rank("qqqqq", Scope::Apps, 8, 0).is_empty());
+        let all_apps = e.rank("", Scope::Apps, 8, 0);
+        assert_eq!(all_apps.len(), 4);
+        assert!(all_apps.iter().all(|c| c.kind == Kind::App));
     }
 }

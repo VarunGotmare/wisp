@@ -1,7 +1,7 @@
 # Kit launcher design · pxl
 
 - `pxl-language.md`: the design language taken from brainy.pxlvzn.in, with every token traced to the site's CSS, plus the do / don't rules. Read this first.
-- `tokens.css`: the source of truth for colour, type, radius, spacing, shadow, blur, texture and motion. Dark is the language and the default. `data-theme="light"` on `<html>` switches to a light variant that Kit derived (the site has no light mode); it does not follow the OS on its own.
+- `tokens.css`: the source of truth for colour, type, radius, spacing, shadow, blur, texture and motion. Dark is the language and the default. `data-theme="light"` on `<html>` switches to a light variant that Kit derived (the site has no light mode). **Kit follows the Windows app theme:** on startup the app sets `data-theme` from `matchMedia("(prefers-color-scheme: light)")` (or Tauri `getCurrentWindow().theme()`) and updates it on the change event / `onThemeChanged`, so switching Windows between light and dark re-themes the launcher live. The mockup keeps manual DARK / LIGHT tabs for review only.
 - `mockup.html`: a static, self-contained mockup of six states (idle, grouped results, calculator, action panel, clipboard history, footer). Use the DARK / LIGHT tabs at the top. Its `<style>` starts with a verbatim copy of `tokens.css`, so edit `tokens.css` first and copy the change across.
 
 ## Layout

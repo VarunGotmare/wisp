@@ -6,7 +6,8 @@
    spirit. See design/pxl-language.md for the rules.
 
    Dark is the language. The site has no light mode, so the light variant
-   below is derived [kit] and only applies with data-theme="light" on <html>.
+   below is derived [kit] and applies with data-theme="light" on <html>;
+   the app sets that attribute from the Windows light/dark setting.
    It does not follow the OS on its own.
    ========================================================================== */
 

@@ -2,7 +2,13 @@ import { useEffect, useState } from "react";
 import { api } from "../lib/api";
 import { formatHotkey, hotkeyFromEvent } from "../lib/hotkey";
 import { describeIndex, useIndexStatus } from "../lib/indexStatus";
-import type { Settings } from "../lib/types";
+import type { FilesBackend, Settings } from "../lib/types";
+
+const BACKENDS: { id: FilesBackend; label: string }[] = [
+  { id: "auto", label: "Auto" },
+  { id: "everything", label: "Everything" },
+  { id: "kit", label: "Kit index" },
+];
 
 interface Props {
   onClose: () => void;
@@ -48,6 +54,22 @@ export function SettingsPanel({ onClose }: Props) {
   const setDrives = (enabled: boolean) =>
     api.setDriveIndex(enabled).then(setSettings, (e) => setStatus({ ok: false, text: String(e) }));
 
+  const setBackend = (backend: FilesBackend) =>
+    api.setFilesBackend(backend).then(setSettings, (e) => setStatus({ ok: false, text: String(e) }));
+
+  const getEverything = () =>
+    api
+      .runAction("files:everything", { type: "openUrl", url: "https://www.voidtools.com/" })
+      .catch((e) => setStatus({ ok: false, text: String(e) }));
+
+  /** Why Kit's own drive index would not be used, if it would not. */
+  const drivesUnused =
+    index && index.backend !== "Kit"
+      ? `Not used while ${index.backend} is active: it already searches your drives.`
+      : settings?.filesBackend === "everything"
+        ? "Not used with the Everything setting. Choose Auto or Kit index to use it."
+        : null;
+
   return (
     <section className="kit-settings" aria-label="Settings">
       <header className="kit-settings__header">
@@ -85,23 +107,65 @@ export function SettingsPanel({ onClose }: Props) {
 
       <div className="kit-settings__row">
         <div>
-          <div className="kit-settings__label">Search whole drives</div>
+          <div className="kit-settings__label">File search</div>
           <div className="kit-settings__hint">
-            Indexes every NTFS drive. Needs admin permission once per Windows session.
+            Auto uses Everything when it is there, else Kit’s own index.
           </div>
           {index && (
-            <div className="kit-settings__hint">{index.problem ?? describeIndex(index)}</div>
+            <div className="kit-settings__hint">
+              Now: {index.backend === "Kit" && "Kit index · "}
+              {describeIndex(index)}
+            </div>
+          )}
+          {index?.missing === "notInstalled" && (
+            <div className="kit-settings__hint">
+              Everything not found.{" "}
+              <button type="button" className="kit-link" onClick={getEverything}>
+                Get it from voidtools.com
+              </button>
+            </div>
+          )}
+          {index?.missing === "notRunning" && (
+            <div className="kit-settings__hint">Everything is installed but not running.</div>
           )}
         </div>
+        <div className="kit-settings__segments" role="radiogroup" aria-label="File search backend">
+          {BACKENDS.map((b) => {
+            const on = settings?.filesBackend === b.id;
+            return (
+              <button
+                key={b.id}
+                type="button"
+                role="radio"
+                aria-checked={on}
+                className={`kit-chip${on ? " is-on" : ""}`}
+                disabled={!settings}
+                onClick={() => setBackend(b.id)}
+              >
+                {b.label}
+              </button>
+            );
+          })}
+        </div>
+      </div>
+
+      <div className="kit-settings__row">
+        <div>
+          <div className="kit-settings__label">Search whole drives</div>
+          <div className="kit-settings__hint">
+            {drivesUnused ?? "Indexes every NTFS drive. Needs admin permission once per Windows session."}
+          </div>
+          {index?.problem && <div className="kit-settings__hint">{index.problem}</div>}
+        </div>
         <div className="kit-settings__control">
-          {settings?.fullDriveIndex && index?.problem && (
+          {!drivesUnused && settings?.fullDriveIndex && index?.problem && (
             <button className="kit-button" onClick={() => setDrives(true)}>
               Retry
             </button>
           )}
           <button
             className="kit-button"
-            disabled={!settings}
+            disabled={!settings || drivesUnused !== null}
             onClick={() => setDrives(!settings?.fullDriveIndex)}
           >
             {settings?.fullDriveIndex ? "Turn off" : "Turn on"}

@@ -8,7 +8,7 @@
 #[cfg(windows)]
 mod ipc;
 
-use super::backend::{Found, CANDIDATES};
+use super::backend::{Found, Pass, CANDIDATES};
 use std::time::{Duration, SystemTime, UNIX_EPOCH};
 
 const SORT_DATE_MODIFIED_DESCENDING: u32 = 14;
@@ -19,36 +19,97 @@ const REQUEST_DATE_MODIFIED: u32 = 0x40;
 const REQUEST: u32 = REQUEST_NAME | REQUEST_PATH | REQUEST_SIZE | REQUEST_DATE_MODIFIED;
 const ITEM_FOLDER: u32 = 0x01;
 
-/// Folders Kit never shows, excluded here so they do not fill the candidates.
-const NOISE: &str = r#"!path:"\node_modules\" !path:"\.git\" !path:"\$recycle.bin\" !path:"\appdata\local\" !path:"c:\windows\""#;
+/// Folders Kit never shows (see `matcher::is_noise_dir`), excluded here so
+/// they do not fill the candidates. Costs next to nothing at the end of a query.
+const NOISE: &str = concat!(
+    r#"!path:"\node_modules\" !path:"\.git\" !path:"\$recycle.bin\" "#,
+    r#"!path:"\system volume information\" !path:"c:\windows\" "#,
+    r#"!path:"\appdata\local\" !path:"\appdata\locallow\" "#,
+    r#"!<path:"\appdata\roaming\" path:"cache"> "#,
+    r#"!path:"\target\" !path:"\dist\" !path:"\__pycache__\" !path:"\.next\" "#,
+    r#"!path:"\.venv\" !path:"\.cargo\registry\" !path:"\.rustup\toolchains\""#,
+);
 
-/// Kit's keywords in Everything's search syntax: every word somewhere in the
-/// path, at least one in the name. Words are quoted so that `!`, `|`, `<`, `:`
-/// and spaces are taken literally.
-fn search_text(words: &[String], loose: bool) -> Option<String> {
-    let terms: Vec<String> = words
+/// A keyword that names a kind of file, and the extensions it stands for. Each
+/// extension contains the keyword's letters, so the matcher accepts it too.
+const KINDS: &[(&str, &str)] = &[
+    ("ppt", "ppt;pptx;pptm"),
+    ("doc", "doc;docx;docm"),
+    ("xls", "xls;xlsx;xlsm"),
+    ("jpg", "jpg;jpeg"),
+    ("pdf", "pdf"),
+    ("png", "png"),
+    ("txt", "txt"),
+    ("md", "md"),
+    ("csv", "csv"),
+    ("zip", "zip"),
+    ("mp3", "mp3"),
+    ("mp4", "mp4"),
+];
+
+/// One pass over Kit's keywords in Everything's search syntax, or `None` if the
+/// pass has nothing to add. `home` is the user's profile folder.
+///
+/// Name tests go first and `path:` last: Everything tests terms left to right,
+/// and building paths is what costs. Words are quoted so that `!`, `|`, `<`,
+/// `:` and spaces are taken literally.
+fn search_text(words: &[String], pass: Pass, home: Option<&str>) -> Option<String> {
+    let words: Vec<String> = words
         .iter()
         // No file name has these, and quotes do not stop `*` and `?`.
         .map(|w| w.replace(['"', '*', '?'], ""))
         .filter(|w| !w.is_empty())
-        .map(|w| {
-            if loose && w.chars().count() > 1 {
-                let spread: String = w.chars().map(|c| format!("{c}*")).collect();
-                format!("\"*{spread}\"")
-            } else {
-                format!("\"{w}\"")
-            }
-        })
         .collect();
-    let words = match terms.as_slice() {
-        [] => return None,
-        [one] => one.clone(),
+    if words.is_empty() {
+        return None;
+    }
+    let in_path = |skip: Option<usize>| -> Vec<String> {
+        words
+            .iter()
+            .enumerate()
+            .filter(|&(i, _)| Some(i) != skip)
+            .map(|(_, w)| format!("path:\"{w}\""))
+            .collect()
+    };
+    // Every word somewhere in the path, at least one in the name.
+    let exact = || match words.as_slice() {
+        [one] => format!("\"{one}\""),
         many => {
-            let anywhere: Vec<String> = many.iter().map(|t| format!("path:{t}")).collect();
-            format!("{} <{}>", anywhere.join(" "), many.join("|"))
+            let any: Vec<String> = many.iter().map(|w| format!("\"{w}\"")).collect();
+            format!("<{}> {}", any.join("|"), in_path(None).join(" "))
         }
     };
-    Some(format!("{words} {NOISE}"))
+    let terms = match pass {
+        Pass::Exact => exact(),
+        // The same among the user's own files, so that newer matches elsewhere
+        // cannot push them past the candidate cap.
+        Pass::Mine => format!("{} \"{}\\\"", exact(), home?.trim_end_matches('\\')),
+        // "ppt q3": only presentations, with "q3" anywhere in the path.
+        Pass::Extension => {
+            if words.len() < 2 {
+                return None;
+            }
+            let (at, extensions) = words.iter().enumerate().find_map(|(i, w)| {
+                let kind = KINDS.iter().find(|(k, _)| k == w)?;
+                Some((i, kind.1))
+            })?;
+            format!("ext:{extensions} {}", in_path(Some(at)).join(" "))
+        }
+        // "kit rd": the last word abbreviates a name that starts like it, the
+        // others are folders.
+        Pass::Loose => {
+            let (at, word) = words
+                .iter()
+                .enumerate()
+                .rev()
+                .find(|(_, w)| w.chars().count() > 1)?;
+            let first = word.chars().next()?;
+            let spread: String = word.chars().map(|c| format!("{c}*")).collect();
+            let name = format!("<startwith:\"{first}\" \"*{spread}\">");
+            [vec![name], in_path(Some(at))].concat().join(" ")
+        }
+    };
+    Some(format!("{terms} {NOISE}"))
 }
 
 /// An `EVERYTHING_IPC_QUERY2W`: seven `u32`s then the search, UTF-16.
@@ -178,7 +239,7 @@ pub use engine::Everything;
 
 #[cfg(windows)]
 mod engine {
-    use super::super::backend::{Engine, Found, Missing, CANDIDATES, TIMEOUT};
+    use super::super::backend::{Engine, Found, Missing, Pass, CANDIDATES, TIMEOUT};
     use super::{ipc, parse, search_text, Reply};
     use std::path::PathBuf;
     use std::time::Instant;
@@ -202,16 +263,42 @@ mod engine {
             ipc::find().is_some()
         }
 
+        fn passes(&self, words: &[String]) -> Vec<Pass> {
+            let home = home();
+            // The user's own files first: ties keep this order.
+            [Pass::Mine, Pass::Exact, Pass::Extension, Pass::Loose]
+                .into_iter()
+                .filter(|&pass| search_text(words, pass, home.as_deref()).is_some())
+                .collect()
+        }
+
         fn query(
             &self,
             words: &[String],
-            loose: bool,
+            pass: Pass,
             deadline: Instant,
         ) -> Result<Vec<Found>, String> {
-            match search_text(words, loose) {
+            match search_text(words, pass, home().as_deref()) {
                 Some(search) => Ok(run(&search, CANDIDATES, deadline)?.items),
                 None => Ok(Vec::new()),
             }
+        }
+
+        /// Only the client has the IPC window; the service alone cannot be
+        /// queried. `-startup` opens it in the tray, without a search window.
+        fn start(&self) -> bool {
+            let Some(Missing::NotRunning(exe)) = self.missing() else {
+                return false;
+            };
+            log::info!("starting {}", exe.display());
+            std::process::Command::new(exe)
+                .arg("-startup")
+                .stdin(std::process::Stdio::null())
+                .stdout(std::process::Stdio::null())
+                .stderr(std::process::Stdio::null())
+                .spawn()
+                .map_err(|e| log::warn!("could not start Everything: {e}"))
+                .is_ok()
         }
 
         fn count(&self) -> Option<usize> {
@@ -225,6 +312,10 @@ mod engine {
             }
             Some(installed().map_or(Missing::NotInstalled, Missing::NotRunning))
         }
+    }
+
+    fn home() -> Option<String> {
+        std::env::var("USERPROFILE").ok()
     }
 
     /// The usual install folders. A portable copy is only found while running.
@@ -251,41 +342,58 @@ mod tests {
         w.iter().map(|s| s.to_string()).collect()
     }
 
-    fn syntax(w: &[&str], loose: bool) -> String {
-        let text = search_text(&words(w), loose).unwrap();
+    fn syntax(w: &[&str], pass: Pass) -> String {
+        let text = search_text(&words(w), pass, Some("C:\\Users\\me")).unwrap();
         text.strip_suffix(NOISE).unwrap().trim_end().to_string()
     }
 
     #[test]
     fn one_word_matches_the_name() {
-        assert_eq!(syntax(&["report"], false), r#""report""#);
-        assert!(search_text(&words(&["report"]), false)
-            .unwrap()
-            .contains(r#"!path:"\node_modules\""#));
+        assert_eq!(syntax(&["report"], Pass::Exact), r#""report""#);
+        assert_eq!(
+            syntax(&["report"], Pass::Mine),
+            r#""report" "C:\Users\me\""#
+        );
+        for noise in [r"\node_modules\", r"\target\", r"\dist\", r"c:\windows\"] {
+            assert!(NOISE.contains(&format!("!path:\"{noise}\"")), "{noise}");
+        }
     }
 
     #[test]
-    fn several_words_all_match_the_path_and_one_the_name() {
+    fn several_words_test_the_name_before_the_path() {
         assert_eq!(
-            syntax(&["kit", "rd"], false),
-            r#"path:"kit" path:"rd" <"kit"|"rd">"#
+            syntax(&["kit", "rd"], Pass::Exact),
+            r#"<"kit"|"rd"> path:"kit" path:"rd""#
+        );
+        assert_eq!(
+            syntax(&["kit", "rd"], Pass::Loose),
+            r#"<startwith:"r" "*r*d*"> path:"kit""#
+        );
+        assert_eq!(
+            syntax(&["rd", "q"], Pass::Loose),
+            r#"<startwith:"r" "*r*d*"> path:"q""#
         );
     }
 
     #[test]
-    fn loose_words_only_keep_the_order() {
+    fn a_kind_of_file_becomes_an_extension_filter() {
         assert_eq!(
-            syntax(&["rd", "q"], true),
-            r#"path:"*r*d*" path:"q" <"*r*d*"|"q">"#
+            syntax(&["ppt", "q3"], Pass::Extension),
+            r#"ext:ppt;pptx;pptm path:"q3""#
         );
+        for alone in [&["ppt"][..], &["kit", "rd"]] {
+            assert_eq!(search_text(&words(alone), Pass::Extension, None), None);
+        }
     }
 
     #[test]
     fn operators_are_literal_and_wildcards_dropped() {
-        assert_eq!(syntax(&["!a|b"], false), r#""!a|b""#);
-        assert_eq!(syntax(&["ext:*.rs?"], false), r#""ext:.rs""#);
-        assert_eq!(syntax(&["\"x\""], false), r#""x""#);
-        assert_eq!(search_text(&words(&["*", "\""]), false), None);
+        assert_eq!(syntax(&["!a|b"], Pass::Exact), r#""!a|b""#);
+        assert_eq!(syntax(&["ext:*.rs?"], Pass::Exact), r#""ext:.rs""#);
+        assert_eq!(syntax(&["\"x\""], Pass::Exact), r#""x""#);
+        assert_eq!(search_text(&words(&["*", "\""]), Pass::Exact, None), None);
+        assert_eq!(search_text(&words(&["x"]), Pass::Loose, None), None);
+        assert_eq!(search_text(&words(&["x"]), Pass::Mine, None), None);
     }
 
     #[test]
@@ -368,7 +476,7 @@ mod tests {
     }
 
     /// Needs Everything running:
-    /// `cargo test queries_running_everything -- --ignored --nocapture`
+    /// `cargo test --release queries_running_everything -- --ignored --nocapture`
     #[test]
     #[ignore]
     #[cfg(windows)]
@@ -377,13 +485,35 @@ mod tests {
         let engine = Everything;
         assert!(engine.available(), "start Everything first");
         println!("{:?} entries indexed", engine.count());
-        for q in ["readme", "kit rd", "ppt q3"] {
+        for q in ["readme", "kit rd", "ppt q3", "notepad"] {
             let started = std::time::Instant::now();
-            let hits = backend::search(&engine, q, &[], 5).expect(q);
-            println!("{q:?}: {:?} in {:?}", hits, started.elapsed());
+            let found = backend::search(&engine, q, &[], 5).expect(q);
+            let took = started.elapsed();
+            println!("{q:?}: {took:?}, complete: {}", found.complete);
+            for hit in &found.hits {
+                println!("    {:>4}  {}", hit.score, hit.path);
+            }
+            if q == "notepad" {
+                assert!(found.hits.iter().any(|h| h.modified.is_some()));
+            }
         }
-        let hits = backend::search(&engine, "notepad", &[], 5).unwrap();
-        assert!(!hits.is_empty());
-        assert!(hits.iter().any(|h| h.modified.is_some()));
+    }
+
+    /// Needs Everything installed but its client closed (`Everything.exe -exit`):
+    /// `cargo test starts_closed_everything -- --ignored --nocapture`
+    #[test]
+    #[ignore]
+    #[cfg(windows)]
+    fn starts_closed_everything() {
+        use super::super::backend::Engine as _;
+        let engine = Everything;
+        assert!(!engine.available(), "close the Everything client first");
+        assert!(engine.start(), "Everything is not installed");
+        let started = std::time::Instant::now();
+        while engine.count().is_none() {
+            assert!(started.elapsed().as_secs() < 60, "never became ready");
+            std::thread::sleep(std::time::Duration::from_millis(100));
+        }
+        println!("ready after {:?}", started.elapsed());
     }
 }

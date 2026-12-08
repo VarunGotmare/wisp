@@ -6,7 +6,7 @@
 //! whole has not been run.
 #![cfg_attr(not(target_os = "macos"), allow(dead_code))]
 
-use super::backend::{Engine, Found, CANDIDATES};
+use super::backend::{Engine, Found, Pass, CANDIDATES};
 use std::io::BufRead;
 use std::process::{Command, Stdio};
 use std::sync::mpsc;
@@ -87,13 +87,8 @@ impl Engine for Spotlight {
         std::path::Path::new(MDFIND).is_file()
     }
 
-    fn query(
-        &self,
-        words: &[String],
-        loose: bool,
-        deadline: Instant,
-    ) -> Result<Vec<Found>, String> {
-        let Some(query) = metadata_query(words, loose) else {
+    fn query(&self, words: &[String], pass: Pass, deadline: Instant) -> Result<Vec<Found>, String> {
+        let Some(query) = metadata_query(words, pass == Pass::Loose) else {
             return Ok(Vec::new());
         };
         let mut command = Command::new(MDFIND);

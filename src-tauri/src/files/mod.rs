@@ -38,6 +38,8 @@ use std::time::{Duration, Instant};
 /// hung one cannot slow every keystroke.
 const MAX_FAILURES: u32 = 2;
 const BACK_OFF: Duration = Duration::from_secs(10);
+/// How long a just-started engine is given to open before Kit does without.
+const START_WAIT: Duration = Duration::from_secs(10);
 
 #[derive(Debug, Clone, Serialize)]
 #[serde(rename_all = "camelCase")]
@@ -49,6 +51,9 @@ pub struct Status {
     pub problem: Option<String>,
     /// "Everything", "Spotlight" or "Kit".
     pub backend: &'static str,
+    /// Why the wanted system engine is not used: "notInstalled" or
+    /// "notRunning".
+    pub missing: Option<&'static str>,
 }
 
 #[derive(Default)]
@@ -77,6 +82,8 @@ struct Shared {
     engine: Option<Box<dyn Engine>>,
     backend: RwLock<FilesBackend>,
     health: Mutex<Health>,
+    /// The engine has been started once; never again in this run.
+    started_engine: AtomicBool,
 }
 
 /// Cheap to clone: clones share the same index.
@@ -110,11 +117,45 @@ impl FileSearch {
             ..Default::default()
         }));
         this.watch_folders();
-        // No UAC prompt when the system engine already covers the drives.
-        if backend.runs_indexer(full_drive_index, this.engine_available()) {
-            this.enable_drives();
-        }
+        this.apply(backend, full_drive_index);
         this
+    }
+
+    /// Starts or stops Kit's indexer to suit `backend`. A closed system engine
+    /// is started first, and waited for, so it can make the indexer needless.
+    fn apply(&self, backend: FilesBackend, full_drive_index: bool) {
+        let start = backend != FilesBackend::Kit
+            && !self.engine_available()
+            && !self.0.started_engine.load(Ordering::SeqCst)
+            && self.0.engine.as_ref().is_some_and(|e| e.start());
+        if !start {
+            self.run_indexer_if_needed(backend, full_drive_index);
+            return;
+        }
+        self.0.started_engine.store(true, Ordering::SeqCst);
+        let this = self.clone();
+        let generation = self.0.generation.load(Ordering::SeqCst);
+        std::thread::spawn(move || {
+            let since = Instant::now();
+            while !this.engine_available() && since.elapsed() < START_WAIT {
+                std::thread::sleep(Duration::from_millis(100));
+            }
+            // Unless the user changed their mind meanwhile.
+            if this.is_current(generation) && *read(&this.0.backend) == backend {
+                this.run_indexer_if_needed(backend, full_drive_index);
+            }
+        });
+    }
+
+    fn run_indexer_if_needed(&self, backend: FilesBackend, full_drive_index: bool) {
+        // No UAC prompt when the system engine already covers the drives.
+        let run = backend.runs_indexer(full_drive_index, self.engine_available());
+        let running = self.0.wanted.load(Ordering::SeqCst);
+        if run && !running {
+            self.enable_drives();
+        } else if !run && running {
+            self.stop_drives(false);
+        }
     }
 
     fn engine_available(&self) -> bool {
@@ -136,13 +177,7 @@ impl FileSearch {
     pub fn set_backend(&self, backend: FilesBackend, full_drive_index: bool) {
         *write(&self.0.backend) = backend;
         *lock(&self.0.health) = Health::default();
-        let run = backend.runs_indexer(full_drive_index, self.engine_available());
-        let running = self.0.wanted.load(Ordering::SeqCst);
-        if run && !running {
-            self.enable_drives();
-        } else if !run && running {
-            self.stop_drives(false);
-        }
+        self.apply(backend, full_drive_index);
     }
 
     /// Turns whole-drive search on or off, as far as the backend needs Kit's
@@ -165,11 +200,17 @@ impl FileSearch {
 
     /// `opened` are the paths of files the user opens, most used first.
     pub fn search(&self, text: &str, opened: &[&str], limit: usize) -> Vec<Hit> {
+        // What the engine found, when Kit's index should add to it: it ran
+        // out of time, or found nothing.
+        let mut hits = Vec::new();
         if let Some(engine) = self.engine() {
             match backend::search(engine, text, opened, limit) {
-                Ok(hits) => {
+                Ok(found) => {
                     *lock(&self.0.health) = Health::default();
-                    return hits;
+                    if found.complete && !found.hits.is_empty() {
+                        return found.hits;
+                    }
+                    hits = found.hits;
                 }
                 Err(e) => {
                     log::warn!("{}: {e}", engine.name());
@@ -190,10 +231,11 @@ impl FileSearch {
             .map(str::to_lowercase)
             .collect();
         let favourites = &favourites;
-        let mut hits: Vec<Hit> = read(&self.0.volumes)
-            .values()
-            .flat_map(|v| matcher::search(&v.index, &query, favourites, limit))
-            .collect();
+        hits.extend(
+            read(&self.0.volumes)
+                .values()
+                .flat_map(|v| matcher::search(&v.index, &query, favourites, limit)),
+        );
         hits.extend(matcher::search(
             &read(&self.0.folders).index,
             &query,
@@ -224,6 +266,7 @@ impl FileSearch {
                     .unwrap_or_else(|| read(&self.0.folders).index.len()),
                 problem: None,
                 backend: engine.name(),
+                missing: None,
             };
         }
         let volumes = read(&self.0.volumes);
@@ -236,6 +279,10 @@ impl FileSearch {
             files,
             problem: lock(&self.0.problem).clone(),
             backend: "Kit",
+            missing: self.missing_engine().map(|m| match m {
+                Missing::NotInstalled => "notInstalled",
+                Missing::NotRunning(_) => "notRunning",
+            }),
         }
     }
 
@@ -662,6 +709,15 @@ mod tests {
             assert_eq!(first(&broken), own);
         }
         assert!(broken.engine().is_none(), "should be resting");
+
+        // A pass that runs out of time, or no match: Kit's index fills in.
+        for slow_loose in [true, false] {
+            let engine = Fake {
+                slow_loose,
+                ..Default::default()
+            };
+            assert_eq!(first(&service(engine, FilesBackend::Auto)), own);
+        }
     }
 
     /// The real pipe, security descriptor and handshake, in-process. Without

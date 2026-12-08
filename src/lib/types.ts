@@ -39,10 +39,14 @@ export interface ResultItem {
   completion?: string;
 }
 
+/** Which index searches files. */
+export type FilesBackend = "auto" | "everything" | "kit";
+
 export interface Settings {
   hotkey: string;
   maxResults: number;
   fullDriveIndex: boolean;
+  filesBackend: FilesBackend;
 }
 
 export interface IndexStatus {
@@ -51,4 +55,8 @@ export interface IndexStatus {
   indexing: boolean;
   files: number;
   problem: string | null;
+  /** The index answering now. */
+  backend: "Everything" | "Spotlight" | "Kit";
+  /** Why the wanted system engine is not used. */
+  missing: "notInstalled" | "notRunning" | null;
 }

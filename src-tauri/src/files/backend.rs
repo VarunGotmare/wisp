@@ -58,6 +58,19 @@ impl FilesBackend {
     }
 }
 
+/// One of the queries a search sends to an engine, all at the same time.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Pass {
+    /// `Exact`, among the user's own files only.
+    Mine,
+    /// The words as typed.
+    Exact,
+    /// A word such as "ppt" read as a kind of file.
+    Extension,
+    /// Abbreviations: only the characters in order.
+    Loose,
+}
+
 /// One candidate from an engine.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Found {
@@ -81,10 +94,20 @@ pub trait Engine: Send + Sync {
     fn name(&self) -> &'static str;
     /// Cheap enough to ask on every keystroke.
     fn available(&self) -> bool;
-    /// Entries where at least one of `words` (lower case) is in the name.
-    /// `loose` only asks for the characters in order, for abbreviations.
-    fn query(&self, words: &[String], loose: bool, deadline: Instant)
-        -> Result<Vec<Found>, String>;
+    /// The queries worth sending for `words` (lower case).
+    fn passes(&self, words: &[String]) -> Vec<Pass> {
+        if words.iter().any(|w| w.chars().count() > 1) {
+            vec![Pass::Exact, Pass::Loose]
+        } else {
+            vec![Pass::Exact]
+        }
+    }
+    /// Candidates for one pass over `words`.
+    fn query(&self, words: &[String], pass: Pass, deadline: Instant) -> Result<Vec<Found>, String>;
+    /// Starts the engine if it is installed but not running. Never installs.
+    fn start(&self) -> bool {
+        false
+    }
     /// How many entries the engine knows, if it can say cheaply.
     fn count(&self) -> Option<usize> {
         None
@@ -105,20 +128,53 @@ pub fn system_engine() -> Option<Box<dyn Engine>> {
     None
 }
 
-/// Best `limit` matches from `engine`. `opened` are paths the user opened
+pub struct Results {
+    pub hits: Vec<Hit>,
+    /// Every pass answered in time.
+    pub complete: bool,
+}
+
+/// Best `limit` matches from `engine`, keeping whatever passes answer before
+/// the deadline; an error only if none does. `opened` are paths the user opened
 /// before: they are ranked too, so the candidate cap cannot lose them.
 pub fn search(
     engine: &dyn Engine,
     text: &str,
     opened: &[&str],
     limit: usize,
-) -> Result<Vec<Hit>, String> {
+) -> Result<Results, String> {
     let words = Query::words(text);
     let Some(query) = Query::new(text) else {
-        return Ok(Vec::new());
+        return Ok(Results {
+            hits: Vec::new(),
+            complete: true,
+        });
     };
     let deadline = Instant::now() + TIMEOUT;
-    let mut found = engine.query(&words, false, deadline)?;
+    let answers: Vec<Result<Vec<Found>, String>> = std::thread::scope(|s| {
+        let words = &words;
+        let running: Vec<_> = engine
+            .passes(words)
+            .into_iter()
+            .map(|pass| s.spawn(move || engine.query(words, pass, deadline)))
+            .collect();
+        running
+            .into_iter()
+            .map(|t| t.join().unwrap_or_else(|_| Err("search failed".into())))
+            .collect()
+    });
+    let complete = answers.iter().all(Result::is_ok);
+    if !answers.is_empty() && answers.iter().all(Result::is_err) {
+        return Err(answers
+            .into_iter()
+            .find_map(Result::err)
+            .unwrap_or_default());
+    }
+    let mut found: Vec<Found> = answers
+        .into_iter()
+        .filter_map(Result::ok)
+        .flatten()
+        .collect();
     found.extend(opened.iter().map(|path| Found {
         path: path.to_string(),
         // Unknown without touching the disk; the caller looks.
@@ -126,16 +182,10 @@ pub fn search(
         size: None,
         modified: None,
     }));
-    let hits = rank(&found, &query, opened, limit);
-    // Too few: look again for abbreviations ("kit rd" → README.md). If that
-    // one fails, what we have is still right.
-    if hits.len() < limit && words.iter().any(|w| w.chars().count() > 1) {
-        if let Ok(more) = engine.query(&words, true, deadline) {
-            found.extend(more);
-            return Ok(rank(&found, &query, opened, limit));
-        }
-    }
-    Ok(hits)
+    Ok(Results {
+        hits: rank(&found, &query, opened, limit),
+        complete,
+    })
 }
 
 /// Runs Kit's matcher over the candidates by indexing just them. Ties keep the
@@ -205,8 +255,10 @@ pub mod tests {
         pub exact: Vec<&'static str>,
         pub loose: Vec<&'static str>,
         pub fails: bool,
+        /// Only the abbreviation pass fails.
+        pub slow_loose: bool,
         pub absent: bool,
-        pub passes: Mutex<Vec<bool>>,
+        pub passes: Mutex<Vec<Pass>>,
     }
 
     impl Engine for Fake {
@@ -216,9 +268,10 @@ pub mod tests {
         fn available(&self) -> bool {
             !self.absent
         }
-        fn query(&self, _: &[String], loose: bool, _: Instant) -> Result<Vec<Found>, String> {
-            self.passes.lock().unwrap().push(loose);
-            if self.fails {
+        fn query(&self, _: &[String], pass: Pass, _: Instant) -> Result<Vec<Found>, String> {
+            self.passes.lock().unwrap().push(pass);
+            let loose = pass == Pass::Loose;
+            if self.fails || (loose && self.slow_loose) {
                 return Err("timed out".into());
             }
             let list = if loose { &self.loose } else { &self.exact };
@@ -234,8 +287,8 @@ pub mod tests {
         }
     }
 
-    fn paths(hits: Vec<Hit>) -> Vec<String> {
-        hits.into_iter().map(|h| h.path).collect()
+    fn paths(found: Results) -> Vec<String> {
+        found.hits.into_iter().map(|h| h.path).collect()
     }
 
     #[test]
@@ -295,21 +348,50 @@ pub mod tests {
     }
 
     #[test]
-    fn looks_for_abbreviations_only_when_short_of_results() {
+    fn keeps_the_passes_that_answered() {
         let engine = Fake {
             loose: vec!["C:\\code\\kit\\README.md"],
             ..Default::default()
         };
-        let hits = search(&engine, "kit rd", &[], 1).unwrap();
-        assert_eq!(paths(hits), ["C:\\code\\kit\\README.md"]);
-        assert_eq!(*engine.passes.lock().unwrap(), [false, true]);
+        let found = search(&engine, "kit rd", &[], 5).unwrap();
+        assert!(found.complete);
+        assert_eq!(paths(found), ["C:\\code\\kit\\README.md"]);
+        assert_eq!(engine.passes.lock().unwrap().len(), 2);
 
         let engine = Fake {
             exact: vec!["C:\\a\\plan.txt"],
+            slow_loose: true,
             ..Default::default()
         };
-        search(&engine, "plan", &[], 1).unwrap();
-        assert_eq!(*engine.passes.lock().unwrap(), [false]);
+        let found = search(&engine, "plan", &[], 5).unwrap();
+        assert!(!found.complete);
+        assert_eq!(paths(found), ["C:\\a\\plan.txt"]);
+
+        let engine = Fake {
+            fails: true,
+            ..Default::default()
+        };
+        assert!(search(&engine, "plan", &[], 5).is_err());
+    }
+
+    #[test]
+    fn program_folders_and_build_output_lose_to_user_files() {
+        let engine = Fake {
+            exact: vec![
+                "C:\\Program Files\\App\\readme.txt",
+                "C:\\Users\\me\\kit\\target\\readme.txt",
+                "C:\\Users\\me\\kit\\dist\\readme.txt",
+                "C:\\Users\\me\\kit\\readme.txt",
+            ],
+            ..Default::default()
+        };
+        assert_eq!(
+            paths(search(&engine, "readme", &[], 10).unwrap()),
+            [
+                "C:\\Users\\me\\kit\\readme.txt",
+                "C:\\Program Files\\App\\readme.txt"
+            ]
+        );
     }
 
     #[test]
@@ -318,7 +400,9 @@ pub mod tests {
             exact: vec!["C:\\a\\plan.txt"],
             ..Default::default()
         };
-        let hits = search(&engine, "plan", &["C:\\old\\big plan.txt"], 5).unwrap();
+        let hits = search(&engine, "plan", &["C:\\old\\big plan.txt"], 5)
+            .unwrap()
+            .hits;
         assert_eq!(hits[0].path, "C:\\old\\big plan.txt");
         assert_eq!(hits.len(), 2);
     }

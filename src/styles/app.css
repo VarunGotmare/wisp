@@ -600,6 +600,8 @@ kbd {
 .kit-settings__hint { margin-top: 2px; font: var(--kit-text-small); color: var(--kit-fg-muted); }
 .kit-settings__control { display: flex; align-items: center; gap: var(--kit-space-3); flex: none; }
 .kit-settings__keys { display: inline-flex; gap: 3px; }
+.kit-settings__segments { display: flex; gap: 6px; flex: none; }
+.kit-settings__segments .kit-chip:focus-visible { outline: var(--kit-focus-ring); outline-offset: var(--kit-focus-offset); }
 .kit-settings__recording { font: var(--kit-text-small); color: var(--kit-accent); }
 .kit-settings__status { margin: var(--kit-space-2) var(--kit-space-3); font: var(--kit-text-small); color: var(--kit-fg-muted); }
 .kit-settings__status--error { color: var(--kit-danger); }

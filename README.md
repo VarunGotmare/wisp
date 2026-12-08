@@ -38,13 +38,15 @@ right-click the tray icon for **Show Kit**, **Settings…** and **Quit Kit**.
 
 ## File search
 
-If [Everything](https://www.voidtools.com/) is running (1.4, or 1.5 alpha), Kit
+If [Everything](https://www.voidtools.com/) is installed (1.4, or 1.5 alpha), Kit
 searches with it: whole drives, no admin prompt. Kit talks to it over its window
-message IPC, so there is no DLL to ship. Otherwise Kit uses its own filename
+message IPC, so there is no DLL to ship. The IPC window belongs to the Everything
+client, not its service, so if the client is closed Kit starts it once in the
+background (`Everything.exe -startup`). Otherwise Kit uses its own filename
 index, the way Listary does. It does not use Windows Search, and it never
-installs Everything; `/files` shows a one-line hint instead.
+installs Everything; `/files` and Settings show a one-line hint instead.
 
-`"filesBackend"` in `settings.json` chooses (read at start-up):
+**Settings → File search** (or `"filesBackend"` in `settings.json`) chooses:
 
 | Value | Searches with |
 | --- | --- |
@@ -52,10 +54,11 @@ installs Everything; `/files` shows a one-line hint instead.
 | `everything` | Everything; without it, your folders only. Kit's elevated indexer never starts |
 | `kit` | Kit's index only |
 
-Kit's ranking is applied to what Everything returns (up to 500 candidates, newest
-first, then a second pass for abbreviations if there are few). A query that takes
-over 300 ms falls back to Kit's index; after two in a row Everything is left alone
-for 10 seconds.
+Kit sends Everything a few queries at once (your profile folder, all drives,
+abbreviations, and `ppt`-style words as extensions), each capped at 500 newest
+candidates and excluding the skipped folders below, then applies its own ranking.
+After 300 ms it keeps what has arrived and adds matches from its own index. If
+nothing arrives twice in a row, Everything is left alone for 10 seconds.
 
 On macOS the same setting uses Spotlight (`mdfind`). This is untested: Kit has
 only been built and run on Windows.
@@ -66,8 +69,10 @@ The rules below apply to either:
   above it, and all must match: `kit rd` finds `kit\README.md`, `ppt q3` finds
   `Q3 deck.pptx`. Recently changed and often opened files rank higher.
 - Skipped by default: `Windows`, `$Recycle.Bin`, `node_modules`, `.git`,
-  `AppData\Local`, `AppData\LocalLow`, cache folders under `AppData`, and
-  protected system files.
+  `AppData\Local`, `AppData\LocalLow`, cache folders under `AppData`, build output
+  and package stores (`target`, `dist`, `.next`, `__pycache__`, `.venv`,
+  `.cargo\registry`, `.rustup\toolchains`), and protected system files. Files
+  under `Program Files`, `ProgramData` and `AppData` rank below your own.
 - Out of the box Kit walks Desktop, Documents, Downloads, Pictures, Videos,
   Music and OneDrive, and watches them for changes. No admin needed.
 - **Whole drives** is opt-in (Settings, or the row in `/files`). Kit then

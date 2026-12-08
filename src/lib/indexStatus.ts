@@ -16,6 +16,7 @@ export function useIndexStatus(active: boolean): IndexStatus | null {
 }
 
 export function describeIndex(s: IndexStatus): string {
+  if (s.backend !== "Kit") return `${s.backend} · ${s.files.toLocaleString("en-GB")} entries`;
   const where = s.drives ? "all drives" : "your folders";
   const count = `${s.files.toLocaleString("en-GB")} files`;
   const text = s.indexing ? `indexing ${where} · ${count}` : `${where} · ${count}`;

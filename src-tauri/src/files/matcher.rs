@@ -11,6 +11,9 @@ const MAX_TOKENS: usize = 6;
 const FAVOURITE_BOOST: i32 = 80;
 /// Folders this deep are rare; longer chains are broken loops.
 const MAX_DEPTH: usize = 128;
+/// Taken off anything installed rather than made by the user. More than the
+/// recency boost, so a freshly updated program does not outrank their files.
+const INSTALLED_PENALTY: i32 = 40;
 /// Below this many entries one thread is faster than several.
 const PARALLEL_FROM: usize = 50_000;
 
@@ -91,7 +94,9 @@ impl Name {
             return 45;
         }
         if m >= 2 && self.is_loose(token) {
-            return 25;
+            // Abbreviating how the name begins ("rd" for readme) is likelier.
+            let from_the_start = self.is_loose_at(0, token);
+            return if from_the_start { 40 } else { 25 };
         }
         0
     }
@@ -119,14 +124,15 @@ impl Name {
 
     /// In order from a word start without wandering too far: "rd" → "readme".
     fn is_loose(&self, token: &[char]) -> bool {
-        let span = token.len() * 2 + 2;
         (0..self.chars.len())
-            .filter(|&i| self.start[i] && self.chars[i] == token[0])
-            .any(|i| {
-                let end = (i + span).min(self.chars.len());
-                let mut rest = self.chars[i..end].iter();
-                token.iter().all(|t| rest.any(|c| c == t))
-            })
+            .filter(|&i| self.start[i])
+            .any(|i| self.is_loose_at(i, token))
+    }
+
+    fn is_loose_at(&self, i: usize, token: &[char]) -> bool {
+        let end = (i + token.len() * 2 + 2).min(self.chars.len());
+        let mut rest = self.chars[i..end].iter();
+        self.chars[i] == token[0] && token.iter().all(|t| rest.any(|c| c == t))
     }
 }
 
@@ -136,6 +142,7 @@ struct DirInfo {
     scores: [u8; MAX_TOKENS],
     excluded: bool,
     in_app_data: bool,
+    installed: bool,
     depth: u8,
 }
 
@@ -146,6 +153,14 @@ pub fn is_noise_dir(name: &str, parent_name: &str, parent_is_drive: bool, app_da
         || is("node_modules")
         || is(".git")
         || is("system volume information")
+        // Build output and package stores.
+        || is("target")
+        || is("dist")
+        || is("__pycache__")
+        || is(".next")
+        || is(".venv")
+        || (parent_name.eq_ignore_ascii_case(".cargo") && is("registry"))
+        || (parent_name.eq_ignore_ascii_case(".rustup") && is("toolchains"))
         || (parent_is_drive && (is("windows") || name.starts_with('$')))
         || (parent_name.eq_ignore_ascii_case("appdata") && (is("local") || is("locallow")))
         || (app_data && name.to_ascii_lowercase().contains("cache"))
@@ -192,6 +207,11 @@ impl Scan<'_> {
         let parent_is_drive = parent.parent == NO_PARENT && parent_name.ends_with(':');
         info.excluded |= is_noise_dir(name, parent_name, parent_is_drive, info.in_app_data);
         info.in_app_data |= name.eq_ignore_ascii_case("appdata");
+        info.installed |= info.in_app_data
+            || (parent_is_drive
+                && ["program files", "program files (x86)", "programdata"]
+                    .iter()
+                    .any(|p| name.eq_ignore_ascii_case(p)));
         info.depth = info.depth.saturating_add(1);
         self.add_scores(&mut info, name);
         Some(info)
@@ -239,11 +259,12 @@ impl Scan<'_> {
         }
         let mut total = 0i32;
         for i in 0..query.tokens.len() {
-            // A folder match counts for less than a name match.
-            let s = if own[i] > 0 {
-                own[i]
-            } else {
-                above.scores[i] * 2 / 3
+            // A folder match counts for less than a name match, unless the
+            // folder's whole name was typed.
+            let s = match (own[i], above.scores[i]) {
+                (0, 100) => 90,
+                (0, folder) => (folder as u16 * 2 / 3) as u8,
+                (name, _) => name,
             };
             if s == 0 {
                 return None;
@@ -252,7 +273,12 @@ impl Scan<'_> {
         }
         let length = (name.len() / 8).min(10) as i32;
         let depth = above.depth.min(12) as i32;
-        Some(total * 2 / query.tokens.len() as i32 - length - depth)
+        let installed = if above.installed {
+            INSTALLED_PENALTY
+        } else {
+            0
+        };
+        Some(total * 2 / query.tokens.len() as i32 - length - depth - installed)
     }
 }
 
@@ -359,7 +385,8 @@ mod tests {
         assert_eq!(score("Visual Studio Code", "vsc"), 60);
         assert_eq!(score("budgetReport", "br"), 60);
         assert_eq!(score("keynotes", "note"), 45);
-        assert_eq!(score("README.md", "rd"), 25);
+        assert_eq!(score("README.md", "rd"), 40);
+        assert_eq!(score("my README.md", "rd"), 25);
         assert_eq!(score("README.md", "zz"), 0);
         assert_eq!(score("standard", "rd"), 45);
     }
@@ -434,6 +461,18 @@ mod tests {
             ]
         );
         assert!(paths(&ix, "node_modules").is_empty());
+    }
+
+    #[test]
+    fn a_named_folder_and_abbreviation_beat_a_chance_substring() {
+        let mut ix = sample();
+        for r in [
+            rec(50, 11, "Kitchen sounds", DIR),
+            rec(51, 50, "Kitchen Chopping Board.mp3", 0),
+        ] {
+            ix.upsert(&r);
+        }
+        assert_eq!(paths(&ix, "kit rd")[0], r"C:\Users\me\kit\README.md");
     }
 
     #[test]

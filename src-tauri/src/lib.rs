@@ -36,6 +36,7 @@ use std::sync::Mutex;
 use tauri::{AppHandle, Emitter, Manager, State};
 use tauri_plugin_clipboard_manager::ClipboardExt;
 use tauri_plugin_global_shortcut::GlobalShortcutExt;
+use win::picker::Choice;
 
 pub struct AppState {
     engine: Engine,
@@ -77,7 +78,7 @@ fn run_action(
         Action::RunAsAdmin { path } => win::shell::run_as_admin(&path),
         Action::IndexDrives => save_drive_index(&state, true),
         Action::PickColor => {
-            pick_color(&app);
+            pick_color(&app, true);
             Ok(())
         }
         // The UI opens the colour view itself.
@@ -98,28 +99,43 @@ struct Picked {
     copied: Option<String>,
 }
 
-/// Opens the screen colour picker; a picked colour is remembered, copied (if
-/// wanted) and shown in the launcher.
-pub fn pick_color(app: &AppHandle) {
+/// Opens the screen colour picker. A picked colour is remembered; then a
+/// middle click (Space, Ctrl+C) copies it and shows a toast, while a left click
+/// (Enter) copies it if wanted and shows it in the launcher. `settle` is true
+/// when the launcher was just on screen.
+pub fn pick_color(app: &AppHandle, settle: bool) {
     launcher::hide(app);
     let app = app.clone();
     std::thread::spawn(move || {
-        let Some(rgb) = win::picker::pick() else {
-            return;
-        };
         let state = app.state::<AppState>();
-        state.colors.add(rgb);
         let (format, auto_copy) = state
             .settings
             .lock()
             .map(|s| (s.color_format, s.color_auto_copy))
             .unwrap_or_default();
-        let copied = auto_copy.then(|| rgb.format(format)).filter(|text| {
-            app.clipboard()
-                .write_text(text.clone())
-                .map_err(|e| log::warn!("clipboard: {e}"))
-                .is_ok()
-        });
+        let Some((rgb, choice)) = win::picker::pick(settle, format.label()) else {
+            return;
+        };
+        state.colors.add(rgb);
+        let copy_only = choice == Choice::Copy;
+        let copied = (copy_only || auto_copy)
+            .then(|| rgb.format(format))
+            .filter(|text| {
+                app.clipboard()
+                    .write_text(text.clone())
+                    .map_err(|e| log::warn!("clipboard: {e}"))
+                    .is_ok()
+            });
+        if copy_only {
+            let message = match copied {
+                // CSS and XAML can run long; the toast stays small.
+                Some(text) if text.len() <= 40 => format!("Copied {text}"),
+                Some(_) => format!("Copied {}", format.label()),
+                None => "Could not copy the colour".into(),
+            };
+            win::picker::toast(&message, rgb);
+            return;
+        }
         let handle = app.clone();
         let _ = app.run_on_main_thread(move || {
             launcher::show(&handle);
@@ -134,7 +150,7 @@ pub fn pick_color(app: &AppHandle) {
 
 #[tauri::command]
 fn start_color_pick(app: AppHandle) {
-    pick_color(&app);
+    pick_color(&app, true);
 }
 
 #[tauri::command]

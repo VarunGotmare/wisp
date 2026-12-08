@@ -27,6 +27,15 @@ pub enum Format {
     Xaml,
 }
 
+impl Format {
+    pub fn label(self) -> &'static str {
+        FORMATS
+            .iter()
+            .find(|(f, _)| *f == self)
+            .map_or("HEX", |(_, label)| label)
+    }
+}
+
 pub const FORMATS: [(Format, &str); 8] = [
     (Format::Hex, "HEX"),
     (Format::Rgb, "RGB"),

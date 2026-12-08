@@ -44,10 +44,15 @@ right-click the tray icon for **Show Kit**, **Settings…** and **Quit Kit**.
 - **Drag in:** drop a file on the launcher (already open, or opened mid-drag) to get
   Open, Open containing folder and Copy path. Typing or pasting a path does too.
 - **Pick colour:** `Win+Shift+C`, the "Pick colour" command, or the Colour scope
-  (`/color`). Click or Enter picks, arrows nudge a pixel (Shift: 10), the wheel
-  zooms, Esc cancels. The screen is frozen while picking and never saved.
-  PowerToys Color Picker uses the same shortcut: turn it off there, or change
-  Kit's in Settings.
+  (`/color`). A magnifier opens at the cursor.
+  - Left click or Enter: pick and open the colour view.
+  - Middle click, Space or Ctrl+C: copy the colour in your default format (HEX
+    unless changed) and stay where you were.
+  - Esc or right click: cancel.
+
+  Arrows nudge a pixel (Shift: 10) and the wheel zooms. The screen is frozen
+  while picking and never saved. PowerToys Color Picker uses the same shortcut:
+  turn it off there, or change Kit's in Settings.
 - **Colour view:** also opens when you type `#hex`, `rgb()`, `hsl()`, `hsv()`,
   `oklch()` or `cmyk()`; colour names get a result row. Enter copies the selected
   format, Alt+arrows adjust hue and lightness (Alt+Shift+←→: saturation),

@@ -2,8 +2,9 @@
 //! magnifier loupe. The screen is captured once when picking starts (so the
 //! overlay never samples itself) and lives only in memory until it closes.
 //!
-//! Click, Enter or Space picks; arrows nudge one pixel (Shift: ten); the wheel
-//! zooms; Esc or right-click cancels.
+//! Left click or Enter picks and opens the launcher; middle click, Space or
+//! Ctrl+C copies and stays put; Esc or right click cancels. Arrows nudge one
+//! pixel (Shift: ten) and the wheel zooms.
 
 use crate::color::Rgb;
 
@@ -28,6 +29,24 @@ const MUTED: Rgb = Rgb {
     g: 164,
     b: 172,
 };
+
+/// What a click or key asks the picker to do.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Choice {
+    /// Pick and show the colour in the launcher.
+    Open,
+    /// Pick and copy it, without opening the launcher.
+    Copy,
+    Cancel,
+}
+
+/// The hint strip under the colour in the loupe.
+fn hint_lines(format: &str) -> [String; 2] {
+    [
+        "Left: open in Kit".into(),
+        format!("Middle: copy {format} · Esc: cancel"),
+    ]
+}
 
 /// A top-down BGRA image (the layout of a 32-bit DIB).
 pub struct Image<'a> {
@@ -67,7 +86,7 @@ impl Layout {
         let pad = (6.0 * scale).round() as i32;
         let lens = across * cell;
         let gap = (8.0 * scale) as i32;
-        let label = (48.0 * scale) as i32;
+        let label = (48.0 * scale) as i32 + (30.0 * scale) as i32;
         Self {
             scale,
             across,
@@ -86,8 +105,14 @@ impl Layout {
         self.pad + self.lens() + (8.0 * self.scale) as i32
     }
 
+    /// The row with the swatch and values.
     fn label_height(&self) -> i32 {
         (48.0 * self.scale) as i32
+    }
+
+    /// The hint strip below it.
+    fn hint_height(&self) -> i32 {
+        (30.0 * self.scale) as i32
     }
 }
 
@@ -118,14 +143,10 @@ pub fn compose(screen: &Image, cx: i32, cy: i32, origin: (i32, i32), l: Layout, 
         l.pad as f32,
         l.label_top() as f32,
         lens,
-        l.label_height() as f32,
+        (l.label_height() + l.hint_height()) as f32,
     ];
-    let swatch = [
-        label[0] + 8.0 * s,
-        label[1] + 8.0 * s,
-        label[3] - 16.0 * s,
-        label[3] - 16.0 * s,
-    ];
+    let side = l.label_height() as f32 - 16.0 * s;
+    let swatch = [label[0] + 8.0 * s, label[1] + 8.0 * s, side, side];
     let picked = screen.get(cx, cy).unwrap_or(CARD);
     let half = l.across / 2;
     let white = Rgb::new(255, 255, 255);
@@ -198,12 +219,15 @@ pub fn compose(screen: &Image, cx: i32, cy: i32, origin: (i32, i32), l: Layout, 
 }
 
 #[cfg(windows)]
-pub use overlay::pick;
+pub use overlay::{pick, toast};
 
 #[cfg(not(windows))]
-pub fn pick() -> Option<Rgb> {
+pub fn pick(_settle: bool, _format: &'static str) -> Option<(Rgb, Choice)> {
     None
 }
+
+#[cfg(not(windows))]
+pub fn toast(_message: &str, _colour: Rgb) {}
 
 #[cfg(windows)]
 mod overlay {
@@ -211,7 +235,9 @@ mod overlay {
     use std::cell::RefCell;
     use std::sync::atomic::{AtomicBool, Ordering};
     use windows::core::{w, PCWSTR};
-    use windows::Win32::Foundation::{HINSTANCE, HWND, LPARAM, LRESULT, POINT, RECT, WPARAM};
+    use windows::Win32::Foundation::{
+        COLORREF, HINSTANCE, HWND, LPARAM, LRESULT, POINT, RECT, SIZE, WPARAM,
+    };
     use windows::Win32::Graphics::Dwm::DwmFlush;
     use windows::Win32::Graphics::Gdi::*;
     use windows::Win32::System::LibraryLoader::GetModuleHandleW;
@@ -220,8 +246,8 @@ mod overlay {
         MDT_EFFECTIVE_DPI,
     };
     use windows::Win32::UI::Input::KeyboardAndMouse::{
-        GetKeyState, SetFocus, VK_DOWN, VK_ESCAPE, VK_LEFT, VK_RETURN, VK_RIGHT, VK_SHIFT,
-        VK_SPACE, VK_UP,
+        GetKeyState, SetFocus, VK_CONTROL, VK_DOWN, VK_ESCAPE, VK_LEFT, VK_RETURN, VK_RIGHT,
+        VK_SHIFT, VK_SPACE, VK_UP,
     };
     use windows::Win32::UI::WindowsAndMessaging::*;
 
@@ -295,7 +321,9 @@ mod overlay {
         /// Where the loupe was last placed.
         placed: RECT,
         wheel: i32,
-        result: Option<Rgb>,
+        /// Name of the format a middle click copies.
+        format: &'static str,
+        result: Option<(Rgb, Choice)>,
         done: bool,
     }
 
@@ -309,8 +337,10 @@ mod overlay {
     }
 
     /// Blocks until the user picks or cancels. Call from a background thread.
-    /// Returns None if cancelled or if a picker is already open.
-    pub fn pick() -> Option<Rgb> {
+    /// Returns None if cancelled or if a picker is already open. `settle`
+    /// waits for a launcher that was just on screen; `format` names what a
+    /// middle click copies.
+    pub fn pick(settle: bool, format: &'static str) -> Option<(Rgb, Choice)> {
         if OPEN.swap(true, Ordering::SeqCst) {
             return None;
         }
@@ -326,16 +356,18 @@ mod overlay {
         unsafe {
             SetThreadDpiAwarenessContext(DPI_AWARENESS_CONTEXT_PER_MONITOR_AWARE_V2);
             // Let a just-hidden launcher leave the screen before capturing.
-            for _ in 0..2 {
-                let _ = DwmFlush();
+            if settle {
+                for _ in 0..2 {
+                    let _ = DwmFlush();
+                }
+                std::thread::sleep(std::time::Duration::from_millis(60));
             }
-            std::thread::sleep(std::time::Duration::from_millis(60));
             let (left, top) = (
                 GetSystemMetrics(SM_XVIRTUALSCREEN),
                 GetSystemMetrics(SM_YVIRTUALSCREEN),
             );
             let shot = capture(left, top)?;
-            run(shot, left, top)
+            run(shot, left, top, format)
         }
     }
 
@@ -361,7 +393,12 @@ mod overlay {
         Some(shot)
     }
 
-    unsafe fn run(shot: Surface, left: i32, top: i32) -> Option<Rgb> {
+    unsafe fn run(
+        shot: Surface,
+        left: i32,
+        top: i32,
+        format: &'static str,
+    ) -> Option<(Rgb, Choice)> {
         let instance: HINSTANCE = GetModuleHandleW(None).ok()?.into();
         let class = WNDCLASSW {
             lpfnWndProc: Some(wndproc),
@@ -390,6 +427,7 @@ mod overlay {
                 zoom: DEFAULT_ZOOM,
                 placed: RECT::default(),
                 wheel: 0,
+                format,
                 result: None,
                 done: false,
             })
@@ -428,13 +466,45 @@ mod overlay {
         }
         let had_focus = GetForegroundWindow() == window;
         let state = STATE.with(|s| s.borrow_mut().take());
-        let _ = DestroyWindow(window);
         let result = state.and_then(|s| s.result);
-        // Cancelled: give the keyboard back to where it was.
-        if result.is_none() && had_focus {
+        // Not opening the launcher: give the keyboard back to where it was,
+        // while this window still has the right to hand it over.
+        if !matches!(result, Some((_, Choice::Open))) && had_focus {
             let _ = SetForegroundWindow(previous);
         }
+        let _ = DestroyWindow(window);
         result
+    }
+
+    /// Bounds and scale of the monitor under a screen point.
+    fn monitor_at(at: POINT) -> (RECT, f32) {
+        let mut info = MONITORINFO {
+            cbSize: std::mem::size_of::<MONITORINFO>() as u32,
+            ..Default::default()
+        };
+        let (mut dpi, mut dpi_y) = (96u32, 96u32);
+        unsafe {
+            let monitor = MonitorFromPoint(at, MONITOR_DEFAULTTONEAREST);
+            let _ = GetMonitorInfoW(monitor, &mut info);
+            let _ = GetDpiForMonitor(monitor, MDT_EFFECTIVE_DPI, &mut dpi, &mut dpi_y);
+        }
+        (info.rcMonitor, dpi as f32 / 96.0)
+    }
+
+    /// Below and right of the cursor, flipped at the monitor's edges.
+    fn beside(at: POINT, width: i32, height: i32, bounds: RECT, scale: f32) -> POINT {
+        let offset = (22.0 * scale) as i32;
+        let place = |at: i32, size: i32, edge: i32| {
+            if at + offset + size <= edge {
+                at + offset
+            } else {
+                at - offset - size
+            }
+        };
+        POINT {
+            x: place(at.x, width, bounds.right),
+            y: place(at.y, height, bounds.bottom),
+        }
     }
 
     /// Moves the loupe next to the cursor and redraws its contents.
@@ -443,29 +513,10 @@ mod overlay {
             x: s.cursor.x + s.left,
             y: s.cursor.y + s.top,
         };
-        let mut info = MONITORINFO {
-            cbSize: std::mem::size_of::<MONITORINFO>() as u32,
-            ..Default::default()
-        };
-        let (mut dpi, mut dpi_y) = (96u32, 96u32);
-        unsafe {
-            let monitor = MonitorFromPoint(screen_point, MONITOR_DEFAULTTONEAREST);
-            let _ = GetMonitorInfoW(monitor, &mut info);
-            let _ = GetDpiForMonitor(monitor, MDT_EFFECTIVE_DPI, &mut dpi, &mut dpi_y);
-        }
-        let layout = Layout::new(dpi as f32 / 96.0, s.zoom);
-        let bounds = info.rcMonitor;
-        let offset = (22.0 * layout.scale) as i32;
-        // Below and right of the cursor, flipped at the monitor's edges.
-        let place = |at: i32, size: i32, edge: i32| {
-            if at + offset + size <= edge {
-                at + offset
-            } else {
-                at - offset - size
-            }
-        };
-        let x = place(screen_point.x, layout.width, bounds.right) - s.left;
-        let y = place(screen_point.y, layout.height, bounds.bottom) - s.top;
+        let (bounds, scale) = monitor_at(screen_point);
+        let layout = Layout::new(scale, s.zoom);
+        let at = beside(screen_point, layout.width, layout.height, bounds, scale);
+        let (x, y) = (at.x - s.left, at.y - s.top);
 
         let stale = s
             .panel
@@ -493,7 +544,7 @@ mod overlay {
             panel.pixels(),
         );
         if let Some(rgb) = picked {
-            unsafe { label_text(panel.dc, layout, rgb) };
+            unsafe { label_text(panel.dc, layout, rgb, s.format) };
         }
         s.placed = RECT {
             left: x,
@@ -503,44 +554,76 @@ mod overlay {
         };
     }
 
-    unsafe fn label_text(dc: HDC, l: Layout, rgb: Rgb) {
+    unsafe fn font(face: PCWSTR, px: f32, weight: u32) -> HFONT {
+        CreateFontW(
+            -(px.round() as i32),
+            0,
+            0,
+            0,
+            weight as i32,
+            0,
+            0,
+            0,
+            DEFAULT_CHARSET,
+            OUT_DEFAULT_PRECIS,
+            CLIP_DEFAULT_PRECIS,
+            // Greyscale smoothing: no colour fringes on the toast's alpha.
+            ANTIALIASED_QUALITY,
+            0,
+            face,
+        )
+    }
+
+    unsafe fn text(
+        dc: HDC,
+        value: &str,
+        font: HFONT,
+        colour: Rgb,
+        mut rect: RECT,
+        align: DRAW_TEXT_FORMAT,
+    ) {
+        let previous = SelectObject(dc, font.into());
+        SetBkMode(dc, TRANSPARENT);
+        SetTextColor(
+            dc,
+            COLORREF(colour.r as u32 | (colour.g as u32) << 8 | (colour.b as u32) << 16),
+        );
+        let mut wide: Vec<u16> = value.encode_utf16().collect();
+        DrawTextW(
+            dc,
+            &mut wide,
+            &mut rect,
+            DT_SINGLELINE | DT_VCENTER | DT_NOPREFIX | align,
+        );
+        SelectObject(dc, previous);
+    }
+
+    unsafe fn text_width(dc: HDC, value: &str, font: HFONT) -> i32 {
+        let previous = SelectObject(dc, font.into());
+        let wide: Vec<u16> = value.encode_utf16().collect();
+        let mut size = SIZE::default();
+        let _ = GetTextExtentPoint32W(dc, &wide, &mut size);
+        SelectObject(dc, previous);
+        size.cx
+    }
+
+    unsafe fn hint_font(l: Layout) -> HFONT {
+        font(w!("Segoe UI"), 10.0 * l.scale, FW_NORMAL.0)
+    }
+
+    unsafe fn label_text(dc: HDC, l: Layout, rgb: Rgb, format: &str) {
         let left = l.pad + l.label_height() + (2.0 * l.scale) as i32;
         let right = l.pad + l.lens() - (4.0 * l.scale) as i32;
         let top = l.label_top();
-        SetBkMode(dc, TRANSPARENT);
-        let line = |text: String, size: f32, weight: u32, colour: Rgb, y: i32, h: i32| {
-            let font = CreateFontW(
-                -((size * l.scale).round() as i32),
-                0,
-                0,
-                0,
-                weight as i32,
-                0,
-                0,
-                0,
-                DEFAULT_CHARSET,
-                OUT_DEFAULT_PRECIS,
-                CLIP_DEFAULT_PRECIS,
-                CLEARTYPE_QUALITY,
-                0,
-                w!("Cascadia Mono"),
-            );
-            let previous = SelectObject(dc, font.into());
-            SetTextColor(
-                dc,
-                windows::Win32::Foundation::COLORREF(
-                    colour.r as u32 | (colour.g as u32) << 8 | (colour.b as u32) << 16,
-                ),
-            );
-            let mut wide: Vec<u16> = text.encode_utf16().collect();
-            let mut rect = RECT {
+        let line = |value: String, size: f32, weight: u32, colour: Rgb, y: i32, h: i32| {
+            let font = font(w!("Cascadia Mono"), size * l.scale, weight);
+            let rect = RECT {
                 left,
                 top: y,
                 right,
                 bottom: y + h,
             };
-            DrawTextW(dc, &mut wide, &mut rect, DT_SINGLELINE | DT_VCENTER);
-            SelectObject(dc, previous);
+            text(dc, &value, font, colour, rect, DT_LEFT);
             let _ = DeleteObject(font.into());
         };
         let half = (20.0 * l.scale) as i32;
@@ -554,6 +637,130 @@ mod overlay {
             top + inset + half,
             half,
         );
+        let hint = hint_font(l);
+        let row = (13.0 * l.scale) as i32;
+        let mut y = top + l.label_height() - inset;
+        for value in hint_lines(format) {
+            let rect = RECT {
+                left: l.pad,
+                top: y,
+                right: l.pad + l.lens(),
+                bottom: y + row,
+            };
+            text(dc, &value, hint, MUTED, rect, DT_CENTER);
+            y += row;
+        }
+        let _ = DeleteObject(hint.into());
+    }
+
+    /// Draws the toast capsule with premultiplied alpha.
+    unsafe fn compose_toast(message: &str, colour: Rgb, scale: f32) -> Option<Surface> {
+        let px = |v: f32| (v * scale).round() as i32;
+        let face = font(w!("Segoe UI"), 13.0 * scale, FW_SEMIBOLD.0);
+        let probe = Surface::new(1, 1)?;
+        let width = px(34.0) + text_width(probe.dc, message, face) + px(14.0);
+        let mut surface = Surface::new(width, px(32.0))?;
+        let (w, h) = (surface.width, surface.height);
+        let centre = |i: usize| ((i as i32 % w) as f32 + 0.5, (i as i32 / w) as f32 + 0.5);
+        let radius = h as f32 / 2.0;
+        let side = px(16.0) as f32;
+        let dot = [px(10.0) as f32, radius - side / 2.0, side, side];
+        for (i, p) in surface.pixels().chunks_exact_mut(4).enumerate() {
+            let (x, y) = centre(i);
+            p.copy_from_slice(&[CARD.b, CARD.g, CARD.r, 255]);
+            blend(p, colour, 0.5 - rounded_sdf(x, y, dot, side / 2.0));
+        }
+        let rect = RECT {
+            left: px(34.0),
+            top: 0,
+            right: w,
+            bottom: h,
+        };
+        text(surface.dc, message, face, FG, rect, DT_LEFT);
+        let _ = DeleteObject(face.into());
+        let _ = GdiFlush();
+        // GDI text clears alpha, so shape the capsule last.
+        for (i, p) in surface.pixels().chunks_exact_mut(4).enumerate() {
+            let (x, y) = centre(i);
+            let d = rounded_sdf(x, y, [0.0, 0.0, w as f32, h as f32], radius);
+            let alpha = (0.5 - d).clamp(0.0, 1.0);
+            for c in &mut p[..3] {
+                *c = (*c as f32 * alpha).round() as u8;
+            }
+            p[3] = (255.0 * alpha).round() as u8;
+        }
+        Some(surface)
+    }
+
+    /// Shows a small capsule by the cursor for a moment. Blocks until it
+    /// closes; it never takes focus or clicks. Call from a background thread.
+    pub fn toast(message: &str, colour: Rgb) {
+        // SAFETY: every handle is created, used and destroyed on this thread.
+        unsafe {
+            SetThreadDpiAwarenessContext(DPI_AWARENESS_CONTEXT_PER_MONITOR_AWARE_V2);
+            let mut cursor = POINT::default();
+            let _ = GetCursorPos(&mut cursor);
+            let (bounds, scale) = monitor_at(cursor);
+            let Some(surface) = compose_toast(message, colour, scale) else {
+                return;
+            };
+            let size = SIZE {
+                cx: surface.width,
+                cy: surface.height,
+            };
+            let at = beside(cursor, size.cx, size.cy, bounds, scale);
+            let Ok(window) = CreateWindowExW(
+                WS_EX_LAYERED
+                    | WS_EX_TRANSPARENT
+                    | WS_EX_TOPMOST
+                    | WS_EX_TOOLWINDOW
+                    | WS_EX_NOACTIVATE,
+                w!("STATIC"),
+                w!("Kit toast"),
+                WS_POPUP,
+                at.x,
+                at.y,
+                size.cx,
+                size.cy,
+                None,
+                None,
+                None,
+                None,
+            ) else {
+                return;
+            };
+            let alpha = BLENDFUNCTION {
+                BlendOp: AC_SRC_OVER as u8,
+                BlendFlags: 0,
+                SourceConstantAlpha: 255,
+                AlphaFormat: AC_SRC_ALPHA as u8,
+            };
+            let drawn = UpdateLayeredWindow(
+                window,
+                None,
+                Some(&at),
+                Some(&size),
+                Some(surface.dc),
+                Some(&POINT::default()),
+                COLORREF(0),
+                Some(&alpha),
+                ULW_ALPHA,
+            );
+            if drawn.is_ok() {
+                // Keeps it out of the next pick's frozen screen.
+                let _ = SetWindowDisplayAffinity(window, WDA_EXCLUDEFROMCAPTURE);
+                let _ = ShowWindow(window, SW_SHOWNOACTIVATE);
+                let timer = SetTimer(Some(window), 1, 1400, None);
+                let mut m = MSG::default();
+                while timer != 0 && GetMessageW(&mut m, None, 0, 0).as_bool() {
+                    if m.message == WM_TIMER && m.hwnd == window {
+                        break;
+                    }
+                    DispatchMessageW(&m);
+                }
+            }
+            let _ = DestroyWindow(window);
+        }
     }
 
     /// Redraws after the cursor or zoom changed.
@@ -570,9 +777,29 @@ mod overlay {
         }
     }
 
-    fn finish(pick: bool) {
+    /// The click and key mapping; None for anything that does not end picking.
+    fn choice_for(message: u32, key: u16, ctrl: bool) -> Option<Choice> {
+        match message {
+            WM_LBUTTONUP => Some(Choice::Open),
+            WM_MBUTTONUP => Some(Choice::Copy),
+            WM_RBUTTONUP | WM_CLOSE => Some(Choice::Cancel),
+            WM_KEYDOWN if key == VK_ESCAPE.0 => Some(Choice::Cancel),
+            WM_KEYDOWN if key == VK_RETURN.0 => Some(Choice::Open),
+            WM_KEYDOWN if key == VK_SPACE.0 || (ctrl && key == u16::from(b'C')) => {
+                Some(Choice::Copy)
+            }
+            _ => None,
+        }
+    }
+
+    /// Ends picking. The colour comes from the frozen capture, read before the
+    /// overlay goes away.
+    fn finish(choice: Choice) {
         with(|s| {
-            if pick {
+            if s.done {
+                return;
+            }
+            if choice != Choice::Cancel {
                 let (width, height) = (s.shot.width, s.shot.height);
                 let (x, y) = (s.cursor.x, s.cursor.y);
                 let screen = Image {
@@ -580,7 +807,7 @@ mod overlay {
                     width,
                     height,
                 };
-                s.result = screen.get(x, y);
+                s.result = screen.get(x, y).map(|rgb| (rgb, choice));
             }
             s.done = true;
         });
@@ -641,17 +868,22 @@ mod overlay {
         wparam: WPARAM,
         lparam: LPARAM,
     ) -> LRESULT {
+        let ctrl = message == WM_KEYDOWN && GetKeyState(VK_CONTROL.0 as i32) < 0;
+        if let Some(choice) = choice_for(message, wparam.0 as u16, ctrl) {
+            if message == WM_LBUTTONUP || message == WM_MBUTTONUP {
+                with(|s| s.cursor = point(lparam));
+            }
+            finish(choice);
+            return LRESULT(0);
+        }
         match message {
             WM_PAINT => paint(window),
             WM_ERASEBKGND => return LRESULT(1),
             WM_MOUSEMOVE => refresh(window, |s| s.cursor = point(lparam)),
-            WM_LBUTTONUP => {
-                with(|s| s.cursor = point(lparam));
-                finish(true);
-            }
-            WM_RBUTTONUP | WM_CLOSE => finish(false),
+            // Swallowed, so no press reaches the app underneath.
+            WM_LBUTTONDOWN | WM_MBUTTONDOWN | WM_RBUTTONDOWN => {}
             // Alt+Tab or another window taking over cancels.
-            WM_ACTIVATE if wparam.0 & 0xFFFF == WA_INACTIVE as usize => finish(false),
+            WM_ACTIVATE if wparam.0 & 0xFFFF == WA_INACTIVE as usize => finish(Choice::Cancel),
             WM_MOUSEWHEEL => {
                 let delta = (wparam.0 >> 16) as i16 as i32;
                 refresh(window, |s| {
@@ -679,14 +911,6 @@ mod overlay {
                     k if k == VK_RIGHT.0 => Some((step, 0)),
                     k if k == VK_UP.0 => Some((0, -step)),
                     k if k == VK_DOWN.0 => Some((0, step)),
-                    k if k == VK_ESCAPE.0 => {
-                        finish(false);
-                        None
-                    }
-                    k if k == VK_RETURN.0 || k == VK_SPACE.0 => {
-                        finish(true);
-                        None
-                    }
                     _ => None,
                 };
                 if let Some((dx, dy)) = nudge {
@@ -737,7 +961,7 @@ mod overlay {
             let layout = Layout::new(1.5, DEFAULT_ZOOM);
             let mut panel = unsafe { Surface::new(layout.width, layout.height) }.unwrap();
             compose(&screen, 40, 40, (70, 20), layout, panel.pixels());
-            unsafe { label_text(panel.dc, layout, Rgb::new(111, 214, 154)) };
+            unsafe { label_text(panel.dc, layout, Rgb::new(111, 214, 154), "HEX") };
             // Inside the centre cell, which is outlined, not covered.
             let mid = layout.pad + layout.lens() / 2;
             let view = Image {
@@ -748,21 +972,90 @@ mod overlay {
             assert_eq!(view.get(mid, mid), Some(Rgb::new(111, 214, 154)));
 
             if let Some(path) = std::env::var_os("KIT_DEV_LOUPE_PNG") {
-                let _ = unsafe { GdiFlush() };
-                let mut rgba = panel.pixels().to_vec();
-                for p in rgba.chunks_exact_mut(4) {
-                    p.swap(0, 2);
-                    p[3] = 255;
-                }
-                let file = std::fs::File::create(path).unwrap();
-                let mut enc = png::Encoder::new(file, layout.width as u32, layout.height as u32);
-                enc.set_color(png::ColorType::Rgba);
-                enc.write_header().unwrap().write_image_data(&rgba).unwrap();
+                write_png(path.into(), &mut panel);
             }
         }
 
-        /// Opens the real overlay window over a test pattern and sends it a
-        /// click and an Esc. Ignored: it covers the screen for a moment.
+        fn write_png(path: std::path::PathBuf, surface: &mut Surface) {
+            let _ = unsafe { GdiFlush() };
+            let mut rgba = surface.pixels().to_vec();
+            for p in rgba.chunks_exact_mut(4) {
+                p.swap(0, 2);
+                p[3] = 255;
+            }
+            let file = std::fs::File::create(path).unwrap();
+            let mut enc = png::Encoder::new(file, surface.width as u32, surface.height as u32);
+            enc.set_color(png::ColorType::Rgba);
+            enc.write_header().unwrap().write_image_data(&rgba).unwrap();
+        }
+
+        #[test]
+        fn clicks_and_keys_map_to_actions() {
+            let c = u16::from(b'C');
+            let map = [
+                (WM_LBUTTONUP, 0, false, Some(Choice::Open)),
+                (WM_MBUTTONUP, 0, false, Some(Choice::Copy)),
+                (WM_RBUTTONUP, 0, false, Some(Choice::Cancel)),
+                (WM_CLOSE, 0, false, Some(Choice::Cancel)),
+                (WM_KEYDOWN, VK_ESCAPE.0, false, Some(Choice::Cancel)),
+                (WM_KEYDOWN, VK_RETURN.0, false, Some(Choice::Open)),
+                (WM_KEYDOWN, VK_SPACE.0, false, Some(Choice::Copy)),
+                (WM_KEYDOWN, c, true, Some(Choice::Copy)),
+                (WM_KEYDOWN, c, false, None),
+                (WM_KEYDOWN, VK_LEFT.0, false, None),
+                (WM_LBUTTONDOWN, 0, false, None),
+                (WM_MBUTTONDOWN, 0, false, None),
+                (WM_MOUSEWHEEL, 0, false, None),
+            ];
+            for (message, key, ctrl, expected) in map {
+                assert_eq!(
+                    choice_for(message, key, ctrl),
+                    expected,
+                    "message {message:#x} key {key:#x} ctrl {ctrl}"
+                );
+            }
+        }
+
+        #[test]
+        fn hint_fits_the_loupe_at_every_zoom() {
+            let probe = unsafe { Surface::new(1, 1) }.unwrap();
+            for scale in [1.0, 1.25, 1.5, 2.0] {
+                for zoom in 0..ZOOMS.len() {
+                    let l = Layout::new(scale, zoom);
+                    let hint = unsafe { hint_font(l) };
+                    for (_, format) in crate::color::FORMATS {
+                        for line in hint_lines(format) {
+                            let width = unsafe { text_width(probe.dc, &line, hint) };
+                            assert!(
+                                width <= l.lens(),
+                                "{line}: {width} > {} at scale {scale}",
+                                l.lens()
+                            );
+                        }
+                    }
+                    let _ = unsafe { DeleteObject(hint.into()) };
+                }
+            }
+        }
+
+        /// `KIT_DEV_TOAST_PNG=<file>` writes the toast out to look at.
+        #[test]
+        fn toast_has_clear_corners_and_a_solid_body() {
+            let green = Rgb::new(111, 214, 154);
+            let mut toast = unsafe { compose_toast("Copied #6FD69A", green, 1.5) }.unwrap();
+            let (width, height) = (toast.width as usize, toast.height as usize);
+            assert_eq!(toast.pixels()[3], 0);
+            assert_eq!(
+                toast.pixels()[(height / 2 * width + width / 2) * 4 + 3],
+                255
+            );
+            if let Some(path) = std::env::var_os("KIT_DEV_TOAST_PNG") {
+                write_png(path.into(), &mut toast);
+            }
+        }
+
+        /// Opens the real overlay window over a test pattern and sends it
+        /// clicks and keys. Ignored: it covers the screen for a moment.
         #[test]
         #[ignore]
         fn overlay_picks_and_cancels() {
@@ -773,17 +1066,56 @@ mod overlay {
                     p.copy_from_slice(&[154, 214, 111, 255]);
                 }
                 let sender = std::thread::spawn(move || {
-                    std::thread::sleep(std::time::Duration::from_millis(400));
-                    let window = FindWindowW(CLASS, None).expect("overlay window");
+                    let pause = std::time::Duration::from_millis(20);
+                    let window = (0..250)
+                        .find_map(|_| {
+                            std::thread::sleep(pause);
+                            FindWindowW(CLASS, None).ok()
+                        })
+                        .expect("overlay window");
+                    std::thread::sleep(pause * 10);
+                    // Keys act on the picker's cursor: put it on the pattern.
+                    PostMessageW(
+                        Some(window),
+                        WM_MOUSEMOVE,
+                        WPARAM(0),
+                        LPARAM((20 << 16) | 20),
+                    )
+                    .unwrap();
                     PostMessageW(Some(window), message, WPARAM(wparam), LPARAM(lparam)).unwrap();
                 });
-                let picked = run(shot, 100, 100);
+                let picked = run(shot, 100, 100, "HEX");
                 sender.join().unwrap();
                 picked
             };
-            let click = run_with(WM_LBUTTONUP, 0, (20 << 16) | 20);
-            assert_eq!(click, Some(Rgb::new(111, 214, 154)));
+            let green = Rgb::new(111, 214, 154);
+            let at = (20 << 16) | 20;
+            assert_eq!(run_with(WM_LBUTTONUP, 0, at), Some((green, Choice::Open)));
+            assert_eq!(run_with(WM_MBUTTONUP, 0, at), Some((green, Choice::Copy)));
+            assert_eq!(run_with(WM_RBUTTONUP, 0, at), None);
+            let enter = run_with(WM_KEYDOWN, VK_RETURN.0 as usize, 0);
+            assert_eq!(enter, Some((green, Choice::Open)));
+            let space = run_with(WM_KEYDOWN, VK_SPACE.0 as usize, 0);
+            assert_eq!(space, Some((green, Choice::Copy)));
             assert_eq!(run_with(WM_KEYDOWN, VK_ESCAPE.0 as usize, 0), None);
+        }
+
+        /// The real toast comes and goes without taking focus. Ignored: it
+        /// shows on screen for a moment.
+        #[test]
+        #[ignore]
+        fn toast_shows_and_closes_without_focus() {
+            let thread = std::thread::spawn(|| toast("Copied #6FD69A", Rgb::new(111, 214, 154)));
+            let find = || unsafe { FindWindowW(w!("STATIC"), w!("Kit toast")).ok() };
+            let window = (0..100)
+                .find_map(|_| {
+                    std::thread::sleep(std::time::Duration::from_millis(10));
+                    find().filter(|w| unsafe { IsWindowVisible(*w).as_bool() })
+                })
+                .expect("toast window");
+            assert_ne!(unsafe { GetForegroundWindow() }, window);
+            thread.join().unwrap();
+            assert!(find().is_none());
         }
 
         /// The real screen can be captured. Only the size is looked at.

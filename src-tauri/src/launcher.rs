@@ -29,7 +29,9 @@ pub fn hotkey_plugin() -> tauri::plugin::TauriPlugin<tauri::Wry> {
                 .and_then(|s| s.settings.lock().ok().map(|s| s.color_hotkey.clone()))
                 .and_then(|h| parse_hotkey(&h).ok());
             if picker.as_ref() == Some(shortcut) {
-                crate::pick_color(app);
+                // With the launcher hidden the loupe can appear at once.
+                let on_screen = window(app).is_some_and(|w| w.is_visible().unwrap_or(false));
+                crate::pick_color(app, on_screen);
             } else {
                 toggle(app);
             }

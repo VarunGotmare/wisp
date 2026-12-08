@@ -132,11 +132,14 @@ export function SettingsPanel({ onClose }: Props) {
           <div className="kit-settings__label">Colour picker shortcut</div>
           <div className="kit-settings__hint">
             {pickerActive
-              ? settings?.colorHotkey === "Super+Shift+KeyC"
-                ? "PowerToys Color Picker uses these keys too: turn it off there, or choose others."
-                : "Picks any colour on screen."
+              ? "Opens a magnifier at the cursor. Left click opens the colour in Kit; middle click copies it."
               : "Not working: another app (PowerToys?) uses these keys. Choose others."}
           </div>
+          {pickerActive && settings?.colorHotkey === "Super+Shift+KeyC" && (
+            <div className="kit-settings__hint">
+              PowerToys Color Picker uses these keys too: turn it off there, or choose others.
+            </div>
+          )}
         </div>
         {shortcut("color", settings?.colorHotkey)}
       </div>
@@ -144,7 +147,7 @@ export function SettingsPanel({ onClose }: Props) {
       <div className="kit-settings__row">
         <div>
           <div className="kit-settings__label">Default colour format</div>
-          <div className="kit-settings__hint">Selected in the colour view and used when copying a pick.</div>
+          <div className="kit-settings__hint">Selected in the colour view and used when copying a pick, including by middle click.</div>
         </div>
         <div className="kit-settings__control">
           <select

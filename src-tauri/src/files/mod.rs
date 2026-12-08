@@ -1,21 +1,28 @@
-//! File search with Kit's own filename index (no Windows Search, no
-//! Everything).
+//! File search. [`backend`] uses the system's index when there is one
+//! (Everything on Windows, Spotlight on macOS); otherwise Kit's own:
 //!
 //! - Whole drives: an elevated helper ([`helper`]) streams each NTFS volume's
 //!   Master File Table, then its USN journal, over a pipe. The index, the
 //!   matching and the snapshot all live here, unelevated.
 //! - Otherwise: a walk of the user's folders plus a file watcher ([`walk`]).
+//!   This one always runs, as the fallback for everything above.
 
+pub mod backend;
+#[cfg(any(windows, test))]
+pub mod everything;
 #[cfg(windows)]
 pub mod helper;
 pub mod index;
 pub mod matcher;
 pub mod protocol;
+#[cfg(any(target_os = "macos", test))]
+pub mod spotlight;
 pub mod usn;
 #[cfg(windows)]
 pub mod volume;
 pub mod walk;
 
+use backend::{Engine, FilesBackend, Missing};
 use index::Index;
 use matcher::{Hit, Query};
 use notify::{RecursiveMode, Watcher};
@@ -25,6 +32,12 @@ use std::collections::{BTreeMap, HashSet};
 use std::path::PathBuf;
 use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
 use std::sync::{Arc, Mutex, MutexGuard, RwLock};
+use std::time::{Duration, Instant};
+
+/// Failures in a row before the system engine is left alone for a while, so a
+/// hung one cannot slow every keystroke.
+const MAX_FAILURES: u32 = 2;
+const BACK_OFF: Duration = Duration::from_secs(10);
 
 #[derive(Debug, Clone, Serialize)]
 #[serde(rename_all = "camelCase")]
@@ -34,6 +47,14 @@ pub struct Status {
     pub indexing: bool,
     pub files: usize,
     pub problem: Option<String>,
+    /// "Everything", "Spotlight" or "Kit".
+    pub backend: &'static str,
+}
+
+#[derive(Default)]
+struct Health {
+    failures: u32,
+    skip_until: Option<Instant>,
 }
 
 struct VolumeIndex {
@@ -53,6 +74,9 @@ struct Shared {
     listing: AtomicBool,
     wanted: AtomicBool,
     problem: Mutex<Option<String>>,
+    engine: Option<Box<dyn Engine>>,
+    backend: RwLock<FilesBackend>,
+    health: Mutex<Health>,
 }
 
 /// Cheap to clone: clones share the same index.
@@ -72,23 +96,100 @@ fn write<T>(l: &RwLock<T>) -> std::sync::RwLockWriteGuard<'_, T> {
 impl FileSearch {
     /// `roots` are the folders searched without admin rights; `snapshot` is
     /// where the drive index is saved between runs.
-    pub fn start(roots: Vec<PathBuf>, snapshot: PathBuf, drives: bool) -> Self {
+    pub fn start(
+        roots: Vec<PathBuf>,
+        snapshot: PathBuf,
+        full_drive_index: bool,
+        backend: FilesBackend,
+    ) -> Self {
         let this = Self(Arc::new(Shared {
             roots,
             snapshot,
+            engine: backend::system_engine(),
+            backend: RwLock::new(backend),
             ..Default::default()
         }));
         this.watch_folders();
-        if drives {
+        // No UAC prompt when the system engine already covers the drives.
+        if backend.runs_indexer(full_drive_index, this.engine_available()) {
             this.enable_drives();
         }
         this
     }
 
-    pub fn search(&self, text: &str, favourites: &HashSet<String>, limit: usize) -> Vec<Hit> {
+    fn engine_available(&self) -> bool {
+        self.0.engine.as_ref().is_some_and(|e| e.available())
+    }
+
+    /// The system engine, when it is the one to ask.
+    fn engine(&self) -> Option<&dyn Engine> {
+        let engine = self.0.engine.as_deref()?;
+        let backend = *read(&self.0.backend);
+        let resting = lock(&self.0.health)
+            .skip_until
+            .is_some_and(|t| Instant::now() < t);
+        (!resting && backend.uses_engine(engine.available())).then_some(engine)
+    }
+
+    /// Applies a changed setting. Only call this for a choice the user just
+    /// made: it may show the UAC prompt.
+    pub fn set_backend(&self, backend: FilesBackend, full_drive_index: bool) {
+        *write(&self.0.backend) = backend;
+        *lock(&self.0.health) = Health::default();
+        let run = backend.runs_indexer(full_drive_index, self.engine_available());
+        let running = self.0.wanted.load(Ordering::SeqCst);
+        if run && !running {
+            self.enable_drives();
+        } else if !run && running {
+            self.stop_drives(false);
+        }
+    }
+
+    /// Turns whole-drive search on or off, as far as the backend needs Kit's
+    /// own index for it.
+    pub fn set_full_drive_index(&self, enabled: bool) {
+        if !enabled {
+            self.stop_drives(true);
+        } else if read(&self.0.backend).runs_indexer(true, self.engine_available()) {
+            self.enable_drives();
+        }
+    }
+
+    /// What to suggest when the system engine is wanted but not there.
+    pub fn missing_engine(&self) -> Option<Missing> {
+        if *read(&self.0.backend) == FilesBackend::Kit {
+            return None;
+        }
+        self.0.engine.as_ref()?.missing()
+    }
+
+    /// `opened` are the paths of files the user opens, most used first.
+    pub fn search(&self, text: &str, opened: &[&str], limit: usize) -> Vec<Hit> {
+        if let Some(engine) = self.engine() {
+            match backend::search(engine, text, opened, limit) {
+                Ok(hits) => {
+                    *lock(&self.0.health) = Health::default();
+                    return hits;
+                }
+                Err(e) => {
+                    log::warn!("{}: {e}", engine.name());
+                    let mut health = lock(&self.0.health);
+                    health.failures += 1;
+                    if health.failures >= MAX_FAILURES {
+                        health.skip_until = Some(Instant::now() + BACK_OFF);
+                    }
+                }
+            }
+        }
         let Some(query) = Query::new(text) else {
             return Vec::new();
         };
+        let favourites: HashSet<String> = opened
+            .iter()
+            .filter_map(|path| path.rsplit(std::path::is_separator).next())
+            .map(str::to_lowercase)
+            .collect();
+        let favourites = &favourites;
         let mut hits: Vec<Hit> = read(&self.0.volumes)
             .values()
             .flat_map(|v| matcher::search(&v.index, &query, favourites, limit))
@@ -108,10 +209,23 @@ impl FileSearch {
 
     /// Whether to offer turning whole-drive search on (or retrying it).
     pub fn offers_drives(&self) -> bool {
-        !self.0.wanted.load(Ordering::SeqCst) || lock(&self.0.problem).is_some()
+        self.engine().is_none()
+            && *read(&self.0.backend) != FilesBackend::Everything
+            && (!self.0.wanted.load(Ordering::SeqCst) || lock(&self.0.problem).is_some())
     }
 
     pub fn status(&self) -> Status {
+        if let Some(engine) = self.engine() {
+            return Status {
+                drives: true,
+                indexing: false,
+                files: engine
+                    .count()
+                    .unwrap_or_else(|| read(&self.0.folders).index.len()),
+                problem: None,
+                backend: engine.name(),
+            };
+        }
         let volumes = read(&self.0.volumes);
         let files = volumes.values().map(|v| v.index.len()).sum::<usize>()
             + read(&self.0.folders).index.len();
@@ -121,6 +235,7 @@ impl FileSearch {
                 || self.0.listing.load(Ordering::SeqCst),
             files,
             problem: lock(&self.0.problem).clone(),
+            backend: "Kit",
         }
     }
 
@@ -200,15 +315,18 @@ impl FileSearch {
         });
     }
 
-    /// Back to the user's folders only; the helper is told to exit.
-    pub fn disable_drives(&self) {
+    /// Back to the user's folders only; the helper is told to exit. `forget`
+    /// also deletes the saved drive index.
+    fn stop_drives(&self, forget: bool) {
         self.0.wanted.store(false, Ordering::SeqCst);
         self.0.generation.fetch_add(1, Ordering::SeqCst);
         *lock(&self.0.problem) = None;
         let this = self.clone();
         std::thread::spawn(move || {
             write(&this.0.volumes).clear();
-            let _ = std::fs::remove_file(&this.0.snapshot);
+            if forget {
+                let _ = std::fs::remove_file(&this.0.snapshot);
+            }
             this.walk_folders();
         });
     }
@@ -482,7 +600,7 @@ mod tests {
         let first = service();
         // Runs until the stream ends.
         assert!(first.receive(0, &mut wire.as_slice()).is_err());
-        let found = first.search("kit new", &HashSet::new(), 5);
+        let found = first.search("kit new", &[], 5);
         assert_eq!(found[0].path, "C:\\Users\\me\\kit\\new.txt");
         assert_eq!(read(&first.0.volumes)[&b'C'].position.next_usn, 20);
         assert!(first.status().drives);
@@ -491,7 +609,59 @@ mod tests {
         let second = service();
         second.load_snapshot();
         assert_eq!(read(&second.0.volumes)[&b'C'].position.next_usn, 10);
-        assert_eq!(second.search("ppt q3", &HashSet::new(), 5).len(), 1);
+        assert_eq!(second.search("ppt q3", &[], 5).len(), 1);
+    }
+
+    #[test]
+    fn falls_back_to_the_own_index_and_rests_a_failing_engine() {
+        use backend::tests::Fake;
+        let service = |engine: Fake, backend| {
+            let this = FileSearch(Arc::new(Shared {
+                engine: Some(Box::new(engine)),
+                backend: RwLock::new(backend),
+                ..Default::default()
+            }));
+            let mut folders = write(&this.0.folders);
+            for r in sample().entries().iter().map(|e| sample().record(e)) {
+                folders.index.upsert(&r);
+            }
+            drop(folders);
+            this
+        };
+        let engine = || Fake {
+            exact: vec!["E:\\from engine\\readme.txt"],
+            ..Default::default()
+        };
+        let first = |s: &FileSearch| s.search("readme", &[], 5)[0].path.clone();
+        let own = "C:\\Users\\me\\kit\\README.md";
+
+        let working = service(engine(), FilesBackend::Auto);
+        assert_eq!(first(&working), "E:\\from engine\\readme.txt");
+        assert_eq!(working.status().backend, "Fake");
+        assert!(!working.offers_drives());
+
+        let chosen_kit = service(engine(), FilesBackend::Kit);
+        assert_eq!(first(&chosen_kit), own);
+        assert_eq!(chosen_kit.status().backend, "Kit");
+
+        let absent = Fake {
+            absent: true,
+            ..engine()
+        };
+        let absent = service(absent, FilesBackend::Auto);
+        assert_eq!(first(&absent), own);
+        assert!(absent.offers_drives());
+
+        let broken = Fake {
+            fails: true,
+            ..engine()
+        };
+        let broken = service(broken, FilesBackend::Auto);
+        for _ in 0..MAX_FAILURES {
+            assert!(broken.engine().is_some());
+            assert_eq!(first(&broken), own);
+        }
+        assert!(broken.engine().is_none(), "should be resting");
     }
 
     /// The real pipe, security descriptor and handshake, in-process. Without

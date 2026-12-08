@@ -1,4 +1,5 @@
-import { memo } from "react";
+import { memo, useRef, type PointerEvent } from "react";
+import { startDrag } from "../lib/drag";
 import type { ResultItem } from "../lib/types";
 import { Highlight } from "./Highlight";
 import { describe, ResultIcon } from "./PixelIcon";
@@ -10,6 +11,15 @@ interface Props {
   query: string;
   onHover: (index: number) => void;
   onRun: (index: number) => void;
+}
+
+/** Pixels the pointer travels before a press becomes a drag. */
+const DRAG_THRESHOLD = 6;
+
+/** What a row hands to other apps when dragged, if anything. */
+function dragTarget(item: ResultItem): string | null {
+  const draggable = item.kind === "app" || item.kind === "file" || item.kind === "folder";
+  return draggable && item.action.type === "launch" ? item.action.target : null;
 }
 
 export function enterLabel(item: ResultItem): string {
@@ -26,11 +36,31 @@ export function enterLabel(item: ResultItem): string {
       return "Search";
     case "scope":
       return "Select";
+    case "color":
+      return "View";
+    case "picker":
+      return "Pick";
   }
 }
 
 export const ResultRow = memo(function ResultRow({ item, index, selected, query, onHover, onRun }: Props) {
   const { code } = describe(item);
+  const press = useRef<{ x: number; y: number } | null>(null);
+  const dragged = useRef(false);
+
+  const onPointerDown = (e: PointerEvent) => {
+    dragged.current = false;
+    press.current = e.button === 0 && dragTarget(item) ? { x: e.clientX, y: e.clientY } : null;
+  };
+  const onPointerMove = (e: PointerEvent) => {
+    const from = press.current;
+    if (!from || !(e.buttons & 1)) return;
+    if (Math.hypot(e.clientX - from.x, e.clientY - from.y) < DRAG_THRESHOLD) return;
+    press.current = null;
+    dragged.current = true;
+    startDrag(item.id, dragTarget(item)!);
+  };
+
   return (
     <li
       id={`kit-result-${index}`}
@@ -39,7 +69,14 @@ export const ResultRow = memo(function ResultRow({ item, index, selected, query,
       className={`kit-row${selected ? " is-selected" : ""}`}
       onMouseMove={() => !selected && onHover(index)}
       // The later clicks of a double-click are not new actions.
-      onClick={(e) => e.detail > 1 || onRun(index)}
+      onClick={(e) => e.detail > 1 || dragged.current || onRun(index)}
+      onPointerDown={onPointerDown}
+      onPointerMove={onPointerMove}
+      onPointerLeave={(e) => {
+        // A fast flick can leave the row before any move reaches it.
+        if (e.buttons & 1) onPointerMove(e);
+        press.current = null;
+      }}
     >
       <ResultIcon item={item} />
       <div className="kit-row__text">

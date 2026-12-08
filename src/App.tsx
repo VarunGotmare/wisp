@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { ActionPanel } from "./components/ActionPanel";
 import { CalculatorResult } from "./components/CalculatorResult";
+import { ColorView } from "./components/ColorView";
 import { EmptyState } from "./components/EmptyState";
 import { FilterChips } from "./components/FilterChips";
 import { Footer, type Hint } from "./components/Footer";
@@ -8,11 +9,13 @@ import { ResultList, toSections } from "./components/ResultList";
 import { enterLabel } from "./components/ResultRow";
 import { SearchBar } from "./components/SearchBar";
 import { SettingsPanel } from "./components/SettingsPanel";
-import { api, onLauncher } from "./lib/api";
+import { api, onColorPicked, onLauncher } from "./lib/api";
+import { looksLikeColor } from "./lib/color";
 import { confirmStep, type Armed } from "./lib/confirm";
+import { onFileDrop } from "./lib/drag";
 import { describeIndex, useIndexStatus } from "./lib/indexStatus";
 import { nextScope, parseScopeToken, scopeRows } from "./lib/scopes";
-import type { ItemAction, ResultItem, Scope } from "./lib/types";
+import type { ColorInfo, ItemAction, Picked, ResultItem, Scope } from "./lib/types";
 
 type View = "search" | "settings";
 
@@ -33,6 +36,14 @@ export default function App() {
   const [error, setError] = useState<string | null>(null);
   /** Selected line of the Ctrl+K panel, or null when it is closed. */
   const [panel, setPanel] = useState<number | null>(null);
+  /** The colour typed in the field, when it is one. */
+  const [typed, setTyped] = useState<{ input: string; info: ColorInfo } | null>(null);
+  /** The last pick, while the launcher stays open. */
+  const [picked, setPicked] = useState<Picked | null>(null);
+  /** A file is being dragged over the launcher. */
+  const [dropping, setDropping] = useState(false);
+  /** A dropped path whose actions open once its row arrives. */
+  const dropped = useRef<string | null>(null);
   const index = useIndexStatus(view === "search" && scope === "files");
 
   const inputRef = useRef<HTMLInputElement>(null);
@@ -48,7 +59,9 @@ export default function App() {
       if (seq !== searchSeq.current) return;
       setFound({ query: q, scope: s, items });
     };
-    if (s === "all" && q.startsWith("/")) done(scopeRows(q));
+    // The colour view lists nothing.
+    if (s === "color") done([]);
+    else if (s === "all" && q.startsWith("/")) done(scopeRows(q));
     else api.search(q, s).then(done, (e) => setError(String(e)));
   }, []);
 
@@ -59,6 +72,42 @@ export default function App() {
     setPanel(null);
     runSearch(query, scope);
   }, [query, scope, runSearch]);
+
+  const colorInput = scope === "color" || (scope === "all" && looksLikeColor(query)) ? query.trim() : "";
+  useEffect(() => {
+    let stale = false;
+    if (!colorInput) setTyped(null);
+    else
+      api.colorInfo(colorInput).then(
+        (info) => !stale && setTyped(info ? { input: colorInput, info } : null),
+        (e) => setError(String(e)),
+      );
+    return () => {
+      stale = true;
+    };
+  }, [colorInput]);
+  const colorView = scope === "color" || (typed !== null && typed.input === colorInput && colorInput !== "");
+
+  useEffect(() => {
+    const subs = [
+      onColorPicked((p) => {
+        setView("search");
+        setPanel(null);
+        setQuery("");
+        setScope("color");
+        setPicked(p);
+        inputRef.current?.focus();
+      }),
+      onFileDrop(setDropping, (path) => {
+        dropped.current = path;
+        setView("search");
+        setScope("all");
+        setQuery(path);
+        api.focus().then(() => inputRef.current?.focus());
+      }),
+    ];
+    return () => subs.forEach((p) => p.then((unlisten) => unlisten()));
+  }, []);
 
   // New results as the index fills up.
   useEffect(() => {
@@ -80,6 +129,7 @@ export default function App() {
         setConfirming(null);
         setError(null);
         setPanel(null);
+        setPicked(null);
       }),
       onLauncher("open-settings", () => setView("settings")),
     ];
@@ -107,6 +157,14 @@ export default function App() {
     () => [...found.items.filter((r) => r.kind === "calc"), ...sections.flatMap((s) => s.items)],
     [found, sections],
   );
+
+  // Offer what can be done with a dropped file straight away.
+  useEffect(() => {
+    const item = found.items[0];
+    if (!dropped.current || found.query !== dropped.current || !item) return;
+    dropped.current = null;
+    setPanel(0);
+  }, [found]);
 
   const changeScope = useCallback((s: Scope) => {
     setScope(s);
@@ -136,6 +194,11 @@ export default function App() {
       if (item.action.type === "scope") {
         setScope(item.action.scope);
         setQuery("");
+        return;
+      }
+      if (item.action.type === "showColor") {
+        setScope("color");
+        setQuery(item.action.hex);
         return;
       }
       if (item.confirm) {
@@ -191,6 +254,8 @@ export default function App() {
         return;
       }
       if (view !== "search") return;
+      // The colour view handles its own keys; these two stay launcher-wide.
+      if (colorView && e.key !== "Tab" && e.key !== "Backspace") return;
       const key = e.key.toLowerCase();
       if (e.ctrlKey && key === "k") {
         e.preventDefault();
@@ -241,7 +306,7 @@ export default function App() {
         run(Number(e.code.slice(5)) - 1, e.repeat);
       }
     },
-    [view, query, scope, rows, selected, confirming, isEmpty, run, changeQuery, panel, menu, runMenu],
+    [view, query, scope, rows, selected, confirming, isEmpty, run, changeQuery, panel, menu, runMenu, colorView],
   );
 
   useEffect(() => {
@@ -266,7 +331,7 @@ export default function App() {
 
   return (
     <div ref={shellRef}>
-      <div className={`kit-card${panel !== null ? " has-panel" : ""}`}>
+      <div className={`kit-card${panel !== null ? " has-panel" : ""}${dropping ? " is-dropping" : ""}`}>
         {view === "settings" ? (
           <SettingsPanel onClose={() => setView("search")} />
         ) : (
@@ -279,7 +344,18 @@ export default function App() {
               onChange={changeQuery}
             />
             {showChips && <FilterChips scope={scope} onChange={changeScope} />}
-            {calc && (
+            {colorView && (
+              <ColorView
+                typed={typed?.info ?? null}
+                invalid={colorInput !== "" && typed?.input !== colorInput}
+                picked={picked}
+                onTyped={() => {
+                  setScope("color");
+                  setQuery("");
+                }}
+              />
+            )}
+            {!colorView && calc && (
               <CalculatorResult
                 item={calc}
                 query={found.query}
@@ -288,6 +364,7 @@ export default function App() {
                 onRun={() => run(0)}
               />
             )}
+            {!colorView && (
             <ResultList
               sections={sections}
               selected={selected}
@@ -295,7 +372,8 @@ export default function App() {
               onSelect={setSelected}
               onRun={run}
             />
-            {isEmpty && (
+            )}
+            {!colorView && isEmpty && (
               <EmptyState
                 query={query}
                 scope={scope}
@@ -304,7 +382,7 @@ export default function App() {
                 onWiden={() => changeScope("all")}
               />
             )}
-            {hasBody && (
+            {!colorView && hasBody && (
               <Footer
                 status={status}
                 hints={hints}

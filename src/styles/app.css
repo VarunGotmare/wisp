@@ -93,6 +93,7 @@ button {
 .c-calc { --c: var(--kit-cat-calc); }
 .c-web { --c: var(--kit-cat-web); }
 .c-sys { --c: var(--kit-cat-system); }
+.c-color { --c: var(--kit-cat-color); }
 .c-fg { --c: var(--kit-fg-muted); }
 
 .kit-sq {
@@ -571,6 +572,162 @@ kbd {
 
 .kit-action.is-selected { background: var(--kit-bg-menu-hover); }
 
+.kit-well--swatch { box-shadow: inset 0 0 0 1px var(--kit-line-hover); }
+
+/* A file dragged over the launcher. */
+.kit-card.is-dropping { outline: var(--kit-focus-ring); outline-offset: -4px; }
+
+/* --- Colour view: swatch and editor left, formats right --- */
+.kit-color {
+  position: relative;
+  display: grid;
+  grid-template-columns: 296px minmax(0, 1fr);
+  gap: var(--kit-inset);
+  padding: var(--kit-inset);
+}
+
+.kit-color__side { display: flex; flex-direction: column; gap: var(--kit-inset); min-width: 0; }
+
+.kit-color__swatch {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  height: 108px;
+  padding: var(--kit-space-3) var(--kit-space-4);
+  border-radius: var(--kit-radius-row);
+  box-shadow: inset 0 0 0 1px var(--kit-glass-edge), var(--kit-glass-highlight);
+  font: var(--kit-text-stat);
+  font-variant-numeric: tabular-nums;
+}
+
+.kit-color__swatch small { font: var(--kit-text-meta); }
+
+.kit-color__panel {
+  padding: var(--kit-space-2) var(--kit-space-3);
+  border-radius: var(--kit-radius-row);
+  background: var(--kit-glass-field);
+}
+
+.kit-color__nudge,
+.kit-color__contrast {
+  display: flex;
+  align-items: center;
+  gap: var(--kit-space-2);
+  height: 26px;
+  font: var(--kit-text-meta);
+  color: var(--kit-fg-muted);
+}
+
+.kit-color__nudge span:first-child,
+.kit-color__contrast span:nth-child(2) { flex: 1; }
+.kit-color__nudge output { min-width: 38px; text-align: center; color: var(--kit-fg); font-variant-numeric: tabular-nums; }
+
+.kit-color__step {
+  width: 26px;
+  height: 20px;
+  border-radius: var(--kit-radius-pill);
+  background: var(--kit-glass-key);
+  cursor: pointer;
+}
+
+.kit-color__step:hover { background: var(--kit-glass-selected); }
+
+.kit-color__sample {
+  width: 26px;
+  height: 18px;
+  border-radius: var(--kit-radius-kbd);
+  font: 700 11px/18px var(--kit-font-sans);
+  text-align: center;
+}
+
+.kit-color__contrast b { color: var(--kit-fg); font-variant-numeric: tabular-nums; }
+.kit-color__grade { min-width: 54px; text-align: right; }
+.kit-color__grade.is-pass { color: var(--kit-success); }
+
+.kit-color__ramp { display: flex; gap: 3px; height: 24px; }
+
+.kit-color__ramp button,
+.kit-color__chip {
+  flex: 1;
+  border-radius: var(--kit-radius-kbd);
+  box-shadow: inset 0 0 0 1px var(--kit-glass-edge);
+  cursor: pointer;
+}
+
+.kit-color__ramp button.is-current,
+.kit-color__chip.is-current { box-shadow: inset 0 0 0 2px var(--kit-fg); }
+
+.kit-color__formats { list-style: none; margin: 0; padding: 0; min-width: 0; }
+
+.kit-format {
+  display: flex;
+  align-items: center;
+  gap: var(--kit-space-3);
+  height: 38px;
+  padding: 0 var(--kit-space-3);
+  border-radius: var(--kit-radius-row);
+  cursor: pointer;
+}
+
+.kit-format.is-selected { background: var(--kit-glass-selected); box-shadow: var(--kit-glass-selected-rim); }
+.kit-format__label { width: 54px; flex: none; font: var(--kit-text-label); color: var(--kit-fg-muted); }
+
+.kit-format__value {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  font: var(--kit-text-code);
+}
+
+.kit-format kbd { visibility: hidden; }
+.kit-format.is-selected kbd { visibility: visible; }
+
+.kit-color__history {
+  display: flex;
+  grid-column: 1 / -1;
+  align-items: center;
+  gap: 5px;
+  min-height: 34px;
+  padding: 0 var(--kit-space-3);
+  border-radius: var(--kit-radius-row);
+  background: var(--kit-glass-field);
+  font: var(--kit-text-label);
+  color: var(--kit-fg-muted);
+}
+
+.kit-color__history > span:first-child { margin-right: var(--kit-space-2); }
+.kit-color__history > span.kit-footer__spacer { flex: 1; }
+.kit-color__chip { flex: none; width: 20px; height: 20px; }
+.kit-color__action { flex: none; padding: 0 var(--kit-space-2); cursor: pointer; }
+.kit-color__action:hover { color: var(--kit-fg); }
+.kit-color__pick { margin: 0; height: 26px; color: var(--kit-fg); }
+.kit-color__pick svg { width: 12px; height: 12px; color: var(--kit-cat-color); }
+
+.kit-toast {
+  position: absolute;
+  left: 50%;
+  bottom: 50px;
+  z-index: 3;
+  transform: translateX(-50%);
+  max-width: 80%;
+  padding: 7px 14px;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  font: var(--kit-text-meta);
+  border-radius: var(--kit-radius-pill);
+  background: var(--kit-bg-raised-solid);
+  box-shadow: var(--kit-shadow-popover);
+  pointer-events: none;
+  animation: kit-pop var(--kit-dur-slow) var(--kit-ease-spring) both;
+}
+
+/* kit-pop animates transform, which would undo the centring. */
+.kit-toast { animation-name: kit-fade; }
+@keyframes kit-fade { from { opacity: 0; } }
+
 /* --- Settings --- */
 .kit-settings { padding: var(--kit-inset); }
 
@@ -602,10 +759,24 @@ kbd {
 .kit-settings__keys { display: inline-flex; gap: 3px; }
 .kit-settings__segments { display: flex; gap: 6px; flex: none; }
 .kit-settings__segments .kit-chip:focus-visible { outline: var(--kit-focus-ring); outline-offset: var(--kit-focus-offset); }
+.kit-select {
+  height: var(--kit-chip-height);
+  padding: 0 8px;
+  border: 0;
+  border-radius: var(--kit-radius-pill);
+  background: var(--kit-glass-field);
+  color: var(--kit-fg);
+  font: var(--kit-text-meta);
+}
+
+.kit-select option { background: var(--kit-bg-raised-solid); }
+.kit-select:focus-visible { outline: var(--kit-focus-ring); outline-offset: var(--kit-focus-offset); }
+
 .kit-settings__recording { font: var(--kit-text-small); color: var(--kit-accent); }
 .kit-settings__status { margin: var(--kit-space-2) var(--kit-space-3); font: var(--kit-text-small); color: var(--kit-fg-muted); }
 .kit-settings__status--error { color: var(--kit-danger); }
 
 @media (prefers-reduced-motion: reduce) {
-  .kit-actions { animation: none; }
+  .kit-actions,
+  .kit-toast { animation: none; }
 }

@@ -9,6 +9,7 @@ const GLYPHS = {
   calc: ["########", "#......#", "#.####.#", "#......#", "#.#.#..#", "#......#", "#.#.#..#", "########"],
   search: [".####...", "#....#..", "#....#..", "#....#..", "#....#..", ".####...", ".....##.", "......##"],
   moon: ["..####..", ".#..###.", "#...####", "#...####", "#...####", "#...####", ".#..###.", "..####.."],
+  dropper: [".....###", "....####", "...#.###", "..#.#.#.", ".#...#..", "#...#...", "#..#....", "###....."],
 };
 
 export type Glyph = keyof typeof GLYPHS;
@@ -40,6 +41,10 @@ export function describe(item: ResultItem): { cat: string; section: string; code
     }
     case "folder":
       return { cat: "file", section: "Files", code: "Folder", glyph: "folder" };
+    case "color":
+      return { cat: "color", section: "Colour", code: "Colour", glyph: "dropper" };
+    case "picker":
+      return { cat: "color", section: "Commands", code: "Colour", glyph: "dropper" };
     case "scope":
       return { cat: "cmd", section: "Scopes", code: "Command", glyph: "search" };
   }
@@ -48,6 +53,10 @@ export function describe(item: ResultItem): { cat: string; section: string; code
 /** The real app icon if cached, otherwise a pixel glyph on a soft tile. */
 export function ResultIcon({ item }: { item: ResultItem }) {
   const { cat, glyph } = describe(item);
+  // A colour result shows its own colour.
+  if (item.action.type === "showColor") {
+    return <span className="kit-well kit-well--swatch" style={{ background: item.action.hex }} aria-hidden="true" />;
+  }
   return (
     <span className={`kit-well c-${cat}`} aria-hidden="true">
       {item.icon ? <img src={item.icon} alt="" draggable={false} /> : <PixelIcon glyph={glyph} />}

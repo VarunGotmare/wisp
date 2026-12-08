@@ -6,6 +6,7 @@ export const SCOPES: { id: Scope; label: string; cat: string; hint: string }[] =
   { id: "apps", label: "Apps", cat: "app", hint: "Installed applications" },
   { id: "files", label: "Files", cat: "file", hint: "Files and folders on this PC" },
   { id: "commands", label: "Commands", cat: "cmd", hint: "System commands" },
+  { id: "color", label: "Colour", cat: "color", hint: "Pick, convert and copy colours" },
 ];
 
 export function nextScope(current: Scope, step: 1 | -1): Scope {

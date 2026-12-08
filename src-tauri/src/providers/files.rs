@@ -21,6 +21,10 @@ impl Provider for FilesProvider {
     }
 
     fn query(&self, query: &str, ctx: &QueryCtx) -> Vec<Candidate> {
+        // A full path (typed, pasted or dropped) is offered as it is.
+        if let Some(is_dir) = existing_path(query) {
+            return vec![candidate(query, is_dir, PATH_SCORE)];
+        }
         let opened: Vec<&str> = ctx
             .frequent
             .iter()
@@ -71,6 +75,20 @@ impl Provider for FilesProvider {
         }
         out
     }
+}
+
+/// Above any fuzzy match.
+const PATH_SCORE: i64 = 10_000;
+
+/// `Some(is_dir)` if the query is an existing `X:\…` path. Network paths are
+/// left alone: merely looking at one would send the user's sign-in to it.
+pub fn existing_path(query: &str) -> Option<bool> {
+    let bytes = query.as_bytes();
+    let drive = bytes.len() >= 3 && bytes[0].is_ascii_alphabetic() && bytes[1..3] == *b":\\";
+    if !drive {
+        return None;
+    }
+    std::fs::metadata(query).ok().map(|m| m.is_dir())
 }
 
 /// `age` is seconds since the file was last modified.

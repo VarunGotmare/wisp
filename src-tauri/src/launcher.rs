@@ -1,6 +1,6 @@
 //! The launcher window: show/hide/positioning, global hotkey and tray icon.
 
-use crate::win::appearance;
+use crate::win::{appearance, dragout};
 use crate::AppState;
 use std::time::Duration;
 use tauri::menu::{Menu, MenuItem, PredefinedMenuItem};
@@ -20,8 +20,17 @@ const REINDEX_AFTER: Duration = Duration::from_secs(10 * 60);
 
 pub fn hotkey_plugin() -> tauri::plugin::TauriPlugin<tauri::Wry> {
     tauri_plugin_global_shortcut::Builder::new()
-        .with_handler(|app, _shortcut, event| {
-            if event.state() == ShortcutState::Pressed {
+        .with_handler(|app, shortcut, event| {
+            if event.state() != ShortcutState::Pressed {
+                return;
+            }
+            let picker = app
+                .try_state::<AppState>()
+                .and_then(|s| s.settings.lock().ok().map(|s| s.color_hotkey.clone()))
+                .and_then(|h| parse_hotkey(&h).ok());
+            if picker.as_ref() == Some(shortcut) {
+                crate::pick_color(app);
+            } else {
                 toggle(app);
             }
         })
@@ -79,14 +88,56 @@ pub fn setup_window(app: &AppHandle) {
     let handle = app.clone();
     win.on_window_event(move |event| match event {
         WindowEvent::Resized(_) | WindowEvent::ScaleFactorChanged { .. } => appearance::resized(),
-        // Dismiss when the user clicks elsewhere.
-        WindowEvent::Focused(false) if !pinned() => hide(&handle),
+        // Dismiss when the user clicks elsewhere, but not during a drag out.
+        WindowEvent::Focused(false) if !pinned() && !dragout::active() => {
+            // A button held down may be the start of a drag into the launcher.
+            if dragout::button_down() {
+                hide_unless_dropped(handle.clone());
+            } else {
+                hide(&handle);
+            }
+        }
         // Alt+F4 must not destroy the only window; Quit lives in the tray.
         WindowEvent::CloseRequested { api, .. } => {
             api.prevent_close();
             hide(&handle);
         }
         _ => {}
+    });
+}
+
+fn cursor_inside(win: &WebviewWindow) -> bool {
+    let (Ok(at), Ok(pos), Ok(size)) = (
+        win.cursor_position(),
+        win.outer_position(),
+        win.outer_size(),
+    ) else {
+        return false;
+    };
+    let (x, y) = (at.x - pos.x as f64, at.y - pos.y as f64);
+    x >= 0.0 && y >= 0.0 && x < size.width as f64 && y < size.height as f64
+}
+
+/// Waits for the button to be released: released over the launcher (a drop, or
+/// a drag that wandered back) keeps it, anywhere else hides it.
+fn hide_unless_dropped(app: AppHandle) {
+    std::thread::spawn(move || {
+        while dragout::button_down() {
+            std::thread::sleep(Duration::from_millis(30));
+        }
+        std::thread::sleep(Duration::from_millis(100));
+        let handle = app.clone();
+        let _ = app.run_on_main_thread(move || {
+            let Some(win) = window(&handle) else { return };
+            if win.is_focused().unwrap_or(false) || !win.is_visible().unwrap_or(false) {
+                return;
+            }
+            if cursor_inside(&win) {
+                let _ = win.set_focus();
+            } else {
+                hide(&handle);
+            }
+        });
     });
 }
 
@@ -121,6 +172,15 @@ pub fn show(app: &AppHandle) {
     let _ = win.emit("launcher://shown", ());
     if let Some(state) = app.try_state::<AppState>() {
         state.apps.reindex_if_older_than(REINDEX_AFTER);
+    }
+}
+
+/// Gives a still-open launcher the keyboard again.
+pub fn refocus(app: &AppHandle) {
+    if let Some(win) = window(app) {
+        if win.is_visible().unwrap_or(false) && !pinned() {
+            let _ = win.set_focus();
+        }
     }
 }
 

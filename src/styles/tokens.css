@@ -65,6 +65,7 @@
   --kit-cat-calc: #ffa94d;
   --kit-cat-web: #4d6bff;
   --kit-cat-system: #a0a4ab;
+  --kit-cat-color: #ff7a9c;
   --kit-cat-glow: 0px;
 
   /* ---- Status ----------------------------------------------------------- */
@@ -191,6 +192,7 @@
   --kit-cat-calc: #d97400;
   --kit-cat-web: #2a46e0;
   --kit-cat-system: #6b6f76;
+  --kit-cat-color: #cf2f5e;
 
   --kit-warning: #a15c00;
   --kit-danger: #c9252d;

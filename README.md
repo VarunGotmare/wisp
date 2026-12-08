@@ -36,6 +36,23 @@ Built with Tauri 2 (Rust), React and TypeScript (Vite).
 Kit also hides when you click somewhere else. It lives in the system tray;
 right-click the tray icon for **Show Kit**, **Settings…** and **Quit Kit**.
 
+## Drag and drop, colour picker
+
+- **Drag out:** drag a file, folder or app row into Explorer, a chat, a browser
+  or an editor. A plain drag copies; Shift moves (files only), Alt links. The
+  launcher hides after a drop.
+- **Drag in:** drop a file on the launcher (start dragging, then open Kit) to get
+  Open, Open containing folder and Copy path. Typing or pasting a path does too.
+- **Pick colour:** `Win+Shift+C`, the "Pick colour" command, or the Colour scope
+  (`/color`). Click or Enter picks, arrows nudge a pixel (Shift: 10), the wheel
+  zooms, Esc cancels. The screen is frozen while picking and never saved.
+  PowerToys Color Picker uses the same shortcut: turn it off there, or change
+  Kit's in Settings.
+- **Colour view:** also opens when you type `#hex`, `rgb()`, `hsl()`, `hsv()`,
+  `oklch()` or `cmyk()`; colour names get a result row. Enter copies the selected
+  format, Alt+arrows adjust hue and lightness (Alt+Shift+←→: saturation),
+  Ctrl+Enter picks again. The last 20 picks are kept in `colors.json`.
+
 ## File search
 
 If [Everything](https://www.voidtools.com/) is installed (1.4, or 1.5 alpha), Kit

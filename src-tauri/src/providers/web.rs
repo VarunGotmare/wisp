@@ -10,6 +10,10 @@ impl Provider for WebSearchProvider {
     }
 
     fn query(&self, query: &str, _ctx: &QueryCtx) -> Vec<Candidate> {
+        // Never offer to send a local path to a search engine.
+        if super::files::existing_path(query).is_some() {
+            return Vec::new();
+        }
         vec![Candidate {
             id: "web:google".into(),
             title: format!("Search Google for \u{201c}{query}\u{201d}"),

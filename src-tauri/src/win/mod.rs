@@ -4,7 +4,9 @@
 pub mod appearance;
 #[cfg(windows)]
 mod backdrop;
+pub mod dragout;
 pub mod icons;
+pub mod picker;
 pub mod shell;
 
 /// Where Windows keeps a special folder. Unlike environment variables, the

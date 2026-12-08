@@ -3,7 +3,7 @@
 
 export type SystemCommand = "lock" | "sleep" | "restart" | "shutdown" | "emptyRecycleBin";
 
-export type Scope = "all" | "apps" | "files" | "commands";
+export type Scope = "all" | "apps" | "files" | "commands" | "color";
 
 export type Action =
   | { type: "launch"; target: string }
@@ -13,10 +13,22 @@ export type Action =
   | { type: "reveal"; path: string }
   | { type: "runAsAdmin"; path: string }
   | { type: "indexDrives" }
+  | { type: "pickColor" }
+  /** UI only: opens the colour view. */
+  | { type: "showColor"; hex: string }
   /** UI only: switches scope, never sent to the backend. */
   | { type: "scope"; scope: Scope };
 
-export type ResultKind = "app" | "calc" | "system" | "web" | "file" | "folder" | "scope";
+export type ResultKind =
+  | "app"
+  | "calc"
+  | "system"
+  | "web"
+  | "file"
+  | "folder"
+  | "scope"
+  | "color"
+  | "picker";
 
 /** An extra action for a row: Ctrl+Enter runs the first, Ctrl+K lists all. */
 export interface ItemAction {
@@ -47,6 +59,27 @@ export interface Settings {
   maxResults: number;
   fullDriveIndex: boolean;
   filesBackend: FilesBackend;
+  colorHotkey: string;
+  colorFormat: ColorFormat;
+  colorAutoCopy: boolean;
+}
+
+export type ColorFormat = "hex" | "rgb" | "hsl" | "hsv" | "oklch" | "cmyk" | "css" | "xaml";
+
+/** Mirrors `color::Info` in src-tauri/src/color.rs. */
+export interface ColorInfo {
+  hex: string;
+  hsl: [number, number, number];
+  formats: { id: ColorFormat; label: string; value: string }[];
+  contrastWhite: number;
+  contrastBlack: number;
+  /** Darkest to lightest, the colour itself in the middle. */
+  ramp: string[];
+}
+
+export interface Picked {
+  hex: string;
+  copied: string | null;
 }
 
 export interface IndexStatus {

@@ -34,14 +34,20 @@ export const SearchBar = forwardRef<HTMLInputElement, Props>(function SearchBar(
         className="kit-search__input"
         value={value}
         onChange={(e) => onChange(e.target.value)}
-        placeholder={token ? `Search ${token.id}` : "Search apps, files and commands"}
+        placeholder={
+          scope === "color"
+            ? "Type a colour: #6fd69a, rgb(), hsl(), a name"
+            : token
+              ? `Search ${token.id}`
+              : "Search apps, files and commands"
+        }
         spellCheck={false}
         autoComplete="off"
         autoFocus
         aria-label="Search"
         aria-controls="kit-results"
       />
-      {value ? (
+      {scope === "color" ? null : value ? (
         <span className="kit-search__count">{count}</span>
       ) : (
         <span className="kit-search__hint">

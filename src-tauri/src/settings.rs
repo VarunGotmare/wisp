@@ -1,10 +1,13 @@
 //! User settings, stored as `settings.json` in the app config directory.
 
+use crate::color::Format;
 use crate::files::backend::FilesBackend;
 use serde::{Deserialize, Serialize};
 use std::path::{Path, PathBuf};
 
 pub const DEFAULT_HOTKEY: &str = "Alt+Space";
+/// Same as PowerToys Color Picker; if that is running, choose another.
+pub const DEFAULT_COLOR_HOTKEY: &str = "Super+Shift+KeyC";
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase", default)]
@@ -18,6 +21,12 @@ pub struct Settings {
     pub full_drive_index: bool,
     /// Which index searches files: `auto`, `everything` or `kit`.
     pub files_backend: FilesBackend,
+    /// Global shortcut that opens the screen colour picker.
+    pub color_hotkey: String,
+    /// Format selected in the colour view and copied on pick.
+    pub color_format: Format,
+    /// Copy the colour as soon as it is picked.
+    pub color_auto_copy: bool,
 }
 
 impl Default for Settings {
@@ -27,6 +36,9 @@ impl Default for Settings {
             max_results: 8,
             full_drive_index: false,
             files_backend: FilesBackend::Auto,
+            color_hotkey: DEFAULT_COLOR_HOTKEY.into(),
+            color_format: Format::Hex,
+            color_auto_copy: true,
         }
     }
 }

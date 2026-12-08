@@ -2,7 +2,7 @@ import { useEffect, useState } from "react";
 import { api } from "../lib/api";
 import { formatHotkey, hotkeyFromEvent } from "../lib/hotkey";
 import { describeIndex, useIndexStatus } from "../lib/indexStatus";
-import type { FilesBackend, Settings } from "../lib/types";
+import type { ColorFormat, FilesBackend, Settings } from "../lib/types";
 
 const BACKENDS: { id: FilesBackend; label: string }[] = [
   { id: "auto", label: "Auto" },
@@ -10,20 +10,34 @@ const BACKENDS: { id: FilesBackend; label: string }[] = [
   { id: "kit", label: "Kit index" },
 ];
 
+const FORMATS: [ColorFormat, string][] = [
+  ["hex", "HEX"],
+  ["rgb", "RGB"],
+  ["hsl", "HSL"],
+  ["hsv", "HSV"],
+  ["oklch", "OKLCH"],
+  ["cmyk", "CMYK"],
+  ["css", "CSS var"],
+  ["xaml", "XAML"],
+];
+
 interface Props {
   onClose: () => void;
 }
 
-/** Minimal settings view: the global hotkey and file search. */
+/** Minimal settings view: shortcuts, the colour picker and file search. */
 export function SettingsPanel({ onClose }: Props) {
   const [settings, setSettings] = useState<Settings | null>(null);
-  const [recording, setRecording] = useState(false);
+  /** Which shortcut is being recorded. */
+  const [recording, setRecording] = useState<"launcher" | "color" | null>(null);
+  const [pickerActive, setPickerActive] = useState(true);
   const [status, setStatus] = useState<{ ok: boolean; text: string } | null>(null);
 
   const index = useIndexStatus(true);
 
   useEffect(() => {
     api.getSettings().then(setSettings, (e) => setStatus({ ok: false, text: String(e) }));
+    api.colorHotkeyActive().then(setPickerActive, () => {});
   }, []);
 
   useEffect(() => {
@@ -32,16 +46,19 @@ export function SettingsPanel({ onClose }: Props) {
       e.preventDefault();
       e.stopPropagation();
       if (e.key === "Escape") {
-        setRecording(false);
+        setRecording(null);
         return;
       }
       const hotkey = hotkeyFromEvent(e);
       if (!hotkey) return;
-      setRecording(false);
-      api.setHotkey(hotkey).then(
+      setRecording(null);
+      const color = recording === "color";
+      (color ? api.setColorHotkey(hotkey) : api.setHotkey(hotkey)).then(
         (s) => {
           setSettings(s);
-          setStatus({ ok: true, text: `Saved. Press ${formatHotkey(s.hotkey).join(" + ")} to open Kit.` });
+          if (color) setPickerActive(true);
+          const keys = formatHotkey(color ? s.colorHotkey : s.hotkey).join(" + ");
+          setStatus({ ok: true, text: `Saved. Press ${keys} to ${color ? "pick a colour" : "open Kit"}.` });
         },
         (err) => setStatus({ ok: false, text: String(err) }),
       );
@@ -53,6 +70,29 @@ export function SettingsPanel({ onClose }: Props) {
 
   const setDrives = (enabled: boolean) =>
     api.setDriveIndex(enabled).then(setSettings, (e) => setStatus({ ok: false, text: String(e) }));
+
+  const setColor = (format: ColorFormat, autoCopy: boolean) =>
+    api.setColorOptions(format, autoCopy).then(setSettings, (e) => setStatus({ ok: false, text: String(e) }));
+
+  const shortcut = (which: "launcher" | "color", keys: string | undefined) => (
+    <div className="kit-settings__control">
+      {recording === which ? (
+        <span className="kit-settings__recording">Press a shortcut… (Esc to cancel)</span>
+      ) : (
+        <span className="kit-settings__keys">{keys && formatHotkey(keys).map((k) => <kbd key={k}>{k}</kbd>)}</span>
+      )}
+      <button
+        className="kit-button"
+        onClick={() => {
+          setStatus(null);
+          setRecording(which);
+        }}
+        disabled={recording !== null || !settings}
+      >
+        Change
+      </button>
+    </div>
+  );
 
   const setBackend = (backend: FilesBackend) =>
     api.setFilesBackend(backend).then(setSettings, (e) => setStatus({ ok: false, text: String(e) }));
@@ -84,23 +124,51 @@ export function SettingsPanel({ onClose }: Props) {
           <div className="kit-settings__label">Launcher hotkey</div>
           <div className="kit-settings__hint">Opens and closes Kit from anywhere.</div>
         </div>
+        {shortcut("launcher", settings?.hotkey)}
+      </div>
+
+      <div className="kit-settings__row">
+        <div>
+          <div className="kit-settings__label">Colour picker shortcut</div>
+          <div className="kit-settings__hint">
+            {pickerActive
+              ? settings?.colorHotkey === "Super+Shift+KeyC"
+                ? "PowerToys Color Picker uses these keys too: turn it off there, or choose others."
+                : "Picks any colour on screen."
+              : "Not working: another app (PowerToys?) uses these keys. Choose others."}
+          </div>
+        </div>
+        {shortcut("color", settings?.colorHotkey)}
+      </div>
+
+      <div className="kit-settings__row">
+        <div>
+          <div className="kit-settings__label">Default colour format</div>
+          <div className="kit-settings__hint">Selected in the colour view and used when copying a pick.</div>
+        </div>
         <div className="kit-settings__control">
-          {recording ? (
-            <span className="kit-settings__recording">Press a shortcut… (Esc to cancel)</span>
-          ) : (
-            <span className="kit-settings__keys">
-              {settings && formatHotkey(settings.hotkey).map((k) => <kbd key={k}>{k}</kbd>)}
-            </span>
-          )}
-          <button
-            className="kit-button"
-            onClick={() => {
-              setStatus(null);
-              setRecording(true);
-            }}
-            disabled={recording || !settings}
+          <select
+            className="kit-select"
+            aria-label="Default colour format"
+            disabled={!settings}
+            value={settings?.colorFormat ?? "hex"}
+            onChange={(e) => settings && setColor(e.target.value as ColorFormat, settings.colorAutoCopy)}
           >
-            Change
+            {FORMATS.map(([id, label]) => (
+              <option key={id} value={id}>
+                {label}
+              </option>
+            ))}
+          </select>
+          <button
+            type="button"
+            role="switch"
+            aria-checked={settings?.colorAutoCopy ?? false}
+            className={`kit-chip${settings?.colorAutoCopy ? " is-on" : ""}`}
+            disabled={!settings}
+            onClick={() => settings && setColor(settings.colorFormat, !settings.colorAutoCopy)}
+          >
+            Copy on pick
           </button>
         </div>
       </div>

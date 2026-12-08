@@ -6,10 +6,12 @@
 //! - `files/`     file search: Everything / Spotlight, or Kit's own index
 //!   (NTFS MFT + USN journal, folder fallback)
 //! - `usage`      launch-frequency store (`usage.json`)
+//! - `color`      colour conversion, formats and pick history
 //! - `settings`   user settings (`settings.json`)
 //! - `launcher`   window show/hide/positioning, hotkey and tray
 //! - `win/`       Windows shell glue (launching, Store apps, icons)
 
+mod color;
 mod files;
 mod fuzzy;
 mod launcher;
@@ -24,14 +26,16 @@ use files::FileSearch;
 use providers::apps::AppsProvider;
 use providers::files::FilesProvider;
 use providers::{
-    calc::CalcProvider, system::SystemProvider, web::WebSearchProvider, Action, Scope,
+    calc::CalcProvider, color::ColorProvider, system::SystemProvider, web::WebSearchProvider,
+    Action, Scope,
 };
 use search::{Engine, ResultItem};
 use settings::Settings;
 use std::path::PathBuf;
 use std::sync::Mutex;
-use tauri::{AppHandle, Manager, State};
+use tauri::{AppHandle, Emitter, Manager, State};
 use tauri_plugin_clipboard_manager::ClipboardExt;
+use tauri_plugin_global_shortcut::GlobalShortcutExt;
 
 pub struct AppState {
     engine: Engine,
@@ -39,6 +43,7 @@ pub struct AppState {
     files: FileSearch,
     settings: Mutex<Settings>,
     settings_path: PathBuf,
+    colors: color::History,
 }
 
 // `async` keeps searching off the UI thread.
@@ -71,11 +76,189 @@ fn run_action(
         Action::Reveal { path } => win::shell::reveal(&path),
         Action::RunAsAdmin { path } => win::shell::run_as_admin(&path),
         Action::IndexDrives => save_drive_index(&state, true),
+        Action::PickColor => {
+            pick_color(&app);
+            Ok(())
+        }
+        // The UI opens the colour view itself.
+        Action::ShowColor { .. } => Ok(()),
     };
     if result.is_ok() {
         state.engine.record_launch(&id, usage::now());
     }
     result
+}
+
+/// What the colour view receives after a pick.
+#[derive(Clone, serde::Serialize)]
+#[serde(rename_all = "camelCase")]
+struct Picked {
+    hex: String,
+    /// The text put on the clipboard, when auto-copy is on.
+    copied: Option<String>,
+}
+
+/// Opens the screen colour picker; a picked colour is remembered, copied (if
+/// wanted) and shown in the launcher.
+pub fn pick_color(app: &AppHandle) {
+    launcher::hide(app);
+    let app = app.clone();
+    std::thread::spawn(move || {
+        let Some(rgb) = win::picker::pick() else {
+            return;
+        };
+        let state = app.state::<AppState>();
+        state.colors.add(rgb);
+        let (format, auto_copy) = state
+            .settings
+            .lock()
+            .map(|s| (s.color_format, s.color_auto_copy))
+            .unwrap_or_default();
+        let copied = auto_copy.then(|| rgb.format(format)).filter(|text| {
+            app.clipboard()
+                .write_text(text.clone())
+                .map_err(|e| log::warn!("clipboard: {e}"))
+                .is_ok()
+        });
+        let handle = app.clone();
+        let _ = app.run_on_main_thread(move || {
+            launcher::show(&handle);
+            let picked = Picked {
+                hex: rgb.hex(),
+                copied,
+            };
+            let _ = handle.emit_to("main", "launcher://color", picked);
+        });
+    });
+}
+
+#[tauri::command]
+fn start_color_pick(app: AppHandle) {
+    pick_color(&app);
+}
+
+#[tauri::command]
+fn color_info(input: String) -> Option<color::Info> {
+    color::parse(&input).map(color::info)
+}
+
+#[tauri::command]
+fn color_from_hsl(h: f64, s: f64, l: f64) -> color::Info {
+    color::info_from_hsl(h, s, l)
+}
+
+#[tauri::command]
+fn color_history(state: State<'_, AppState>) -> Vec<String> {
+    state.colors.list()
+}
+
+#[tauri::command]
+fn clear_color_history(state: State<'_, AppState>) -> Vec<String> {
+    state.colors.clear()
+}
+
+/// Copies one format of a colour, remembers the colour and hides the launcher.
+#[tauri::command]
+fn copy_color(
+    hex: String,
+    format: color::Format,
+    app: AppHandle,
+    state: State<'_, AppState>,
+) -> Result<(), String> {
+    let rgb = color::parse(&hex).ok_or("Not a colour")?;
+    app.clipboard()
+        .write_text(rgb.format(format))
+        .map_err(|e| e.to_string())?;
+    state.colors.add(rgb);
+    launcher::hide(&app);
+    Ok(())
+}
+
+#[tauri::command]
+fn set_color_options(
+    format: color::Format,
+    auto_copy: bool,
+    state: State<'_, AppState>,
+) -> Result<Settings, String> {
+    let mut settings = state.settings.lock().map_err(|e| e.to_string())?;
+    settings.color_format = format;
+    settings.color_auto_copy = auto_copy;
+    settings
+        .save(&state.settings_path)
+        .map_err(|e| e.to_string())?;
+    Ok(settings.clone())
+}
+
+/// False if another app (PowerToys, say) already owns the picker shortcut.
+#[tauri::command]
+fn color_hotkey_active(app: AppHandle, state: State<'_, AppState>) -> bool {
+    let hotkey = state.settings.lock().map(|s| s.color_hotkey.clone());
+    hotkey
+        .ok()
+        .and_then(|h| launcher::parse_hotkey(&h).ok())
+        .is_some_and(|s| app.global_shortcut().is_registered(s))
+}
+
+#[tauri::command]
+fn set_color_hotkey(
+    hotkey: String,
+    app: AppHandle,
+    state: State<'_, AppState>,
+) -> Result<Settings, String> {
+    let mut settings = state.settings.lock().map_err(|e| e.to_string())?;
+    ensure_distinct(&hotkey, &settings.hotkey)?;
+    // The old one may never have registered; `replace_hotkey` copes, but
+    // choosing the same keys again should retry.
+    let shortcut = launcher::parse_hotkey(&hotkey)?;
+    if !app.global_shortcut().is_registered(shortcut) {
+        launcher::register_hotkey(&app, &hotkey)?;
+        if let Ok(old) = launcher::parse_hotkey(&settings.color_hotkey) {
+            if old != shortcut {
+                let _ = app.global_shortcut().unregister(old);
+            }
+        }
+    }
+    settings.color_hotkey = hotkey;
+    settings
+        .save(&state.settings_path)
+        .map_err(|e| e.to_string())?;
+    Ok(settings.clone())
+}
+
+fn ensure_distinct(new: &str, other: &str) -> Result<(), String> {
+    if Some(launcher::parse_hotkey(new)?) == launcher::parse_hotkey(other).ok() {
+        return Err("That shortcut is already used by Kit".into());
+    }
+    Ok(())
+}
+
+/// Drags a result into another app; hides the launcher once it is dropped.
+#[tauri::command]
+async fn start_drag(
+    id: String,
+    target: String,
+    app: AppHandle,
+    state: State<'_, AppState>,
+) -> Result<bool, String> {
+    let is_app = id.starts_with("app:");
+    let (send, receive) = std::sync::mpsc::channel();
+    let handle = app.clone();
+    // OLE needs the thread that owns the window.
+    app.run_on_main_thread(move || {
+        let result = win::dragout::start(&target, is_app);
+        match result {
+            Ok(true) => launcher::hide(&handle),
+            // Cancelled: take the keyboard back.
+            _ => launcher::refocus(&handle),
+        }
+        let _ = send.send(result);
+    })
+    .map_err(|e| e.to_string())?;
+    let dropped = receive.recv().map_err(|e| e.to_string())??;
+    if dropped {
+        state.engine.record_launch(&id, usage::now());
+    }
+    Ok(dropped)
 }
 
 /// Saves the choice and starts or stops the elevated indexer.
@@ -172,6 +355,11 @@ fn fit_window(height: f64, app: AppHandle) {
 }
 
 #[tauri::command]
+fn focus_launcher(app: AppHandle) {
+    launcher::refocus(&app);
+}
+
+#[tauri::command]
 fn hide_launcher(app: AppHandle) {
     launcher::hide(&app);
 }
@@ -189,6 +377,7 @@ fn set_hotkey(
     state: State<'_, AppState>,
 ) -> Result<Settings, String> {
     let mut settings = state.settings.lock().map_err(|e| e.to_string())?;
+    ensure_distinct(&hotkey, &settings.color_hotkey)?;
     launcher::replace_hotkey(&app, &settings.hotkey, &hotkey)?;
     settings.hotkey = hotkey;
     settings
@@ -203,16 +392,18 @@ pub fn run() {
         .plugin(launcher::hotkey_plugin())
         .plugin(tauri_plugin_clipboard_manager::init())
         .setup(|app| {
-            let data_dir = app.path().app_data_dir()?;
+            let app_data = app.path().app_data_dir()?;
             let config_dir = app.path().app_config_dir()?;
             let cache_dir = app.path().app_cache_dir()?;
 
-            let settings_path = settings::path_in(config_dir);
+            let demo = demo_folder();
+            let data_dir = demo.clone().unwrap_or(app_data);
+            // Demo runs leave the real settings and histories alone.
+            let settings_path = settings::path_in(demo.clone().unwrap_or(config_dir));
             let settings = Settings::load(&settings_path);
 
             let apps = AppsProvider::new(cache_dir.join("icons"));
             apps.reindex();
-            let demo = demo_folder();
             let files = match &demo {
                 // Sample data only, so never the system engine.
                 Some(dir) => FileSearch::start(
@@ -233,17 +424,24 @@ pub fn run() {
                     Box::new(CalcProvider),
                     Box::new(apps.clone()),
                     Box::new(SystemProvider),
+                    Box::new(ColorProvider),
                     Box::new(FilesProvider(files.clone())),
                     Box::new(WebSearchProvider),
                 ],
-                usage::UsageStore::load(demo.unwrap_or(data_dir).join("usage.json")),
+                usage::UsageStore::load(data_dir.join("usage.json")),
             );
 
             if let Err(e) = launcher::register_hotkey(app.handle(), &settings.hotkey) {
                 log::error!("hotkey {}: {e}; falling back to default", settings.hotkey);
                 let _ = launcher::register_hotkey(app.handle(), settings::DEFAULT_HOTKEY);
             }
+            // Taken by another app: the "Pick colour" command still works.
+            if let Err(e) = launcher::register_hotkey(app.handle(), &settings.color_hotkey) {
+                log::warn!("colour picker shortcut: {e}");
+                eprintln!("colour picker shortcut: {e}");
+            }
             app.manage(AppState {
+                colors: color::History::load(data_dir.join("colors.json")),
                 engine,
                 apps,
                 files,
@@ -265,11 +463,22 @@ pub fn run() {
             fit_window,
             run_action,
             hide_launcher,
+            focus_launcher,
             get_settings,
             set_hotkey,
             set_drive_index,
             set_files_backend,
-            index_status
+            index_status,
+            start_drag,
+            start_color_pick,
+            color_info,
+            color_from_hsl,
+            color_history,
+            clear_color_history,
+            copy_color,
+            set_color_options,
+            set_color_hotkey,
+            color_hotkey_active
         ])
         .run(tauri::generate_context!())
         .expect("error while running Kit");

@@ -5,6 +5,7 @@
 
 pub mod apps;
 pub mod calc;
+pub mod color;
 pub mod files;
 pub mod system;
 pub mod web;
@@ -30,6 +31,10 @@ pub enum Action {
     RunAsAdmin { path: String },
     /// Turn on whole-drive file indexing.
     IndexDrives,
+    /// Open the screen colour picker.
+    PickColor,
+    /// Show a colour in the colour view (handled by the UI).
+    ShowColor { hex: String },
 }
 
 /// A further thing to do with a result, besides Enter.
@@ -69,6 +74,10 @@ pub enum Kind {
     Web,
     File,
     Folder,
+    /// A colour named in the query.
+    Color,
+    /// The screen colour picker command.
+    Picker,
 }
 
 /// A single scored result produced by a provider.

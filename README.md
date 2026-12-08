@@ -44,21 +44,27 @@ right-click the tray icon for **Show Kit**, **Settings…** and **Quit Kit**.
 - **Drag in:** drop a file on the launcher (already open, or opened mid-drag) to get
   Open, Open containing folder and Copy path. Typing or pasting a path does too.
 - **Pick colour:** `Win+Shift+C`, the "Pick colour" command, or the Colour scope
-  (`/color`). A magnifier opens at the cursor.
+  (`/color`). It works like PowerToys Color Picker: the desktop stays live, the
+  pointer becomes a crosshair and a small pill beside it shows the colour code.
   - Left click or Enter: pick and open the colour view.
   - Middle click, Space or Ctrl+C: copy the colour in your default format (HEX
     unless changed) and stay where you were.
-  - Esc or right click: cancel.
+  - Esc, Backspace or right click: cancel.
 
-  Arrows nudge a pixel (Shift: 10) and the wheel zooms. The screen is frozen
-  while picking and never saved. PowerToys Color Picker uses the same shortcut:
-  turn it off there, or change Kit's in Settings.
+  Arrows nudge a pixel (Shift: 10). Wheel up opens a zoom window over a snapshot
+  of the 50×50 pixels around the pointer (1×, 2×, 4×, 8×); move over it to pick
+  precisely, wheel down to close. Only the pixels shown are read, and nothing is
+  saved. As in PowerToys, clicks over a window running as administrator reach
+  that window. PowerToys Color Picker uses the same shortcut: turn it off there,
+  or change Kit's in Settings.
 - **Shortcuts Windows refuses:** when `RegisterHotKey` fails (`Win+Shift+C` is
   often already taken), Kit listens with a low-level keyboard hook instead, as
   PowerToys does, and Settings says **Active (keyboard hook)**. The hook only
   compares key presses with Kit's shortcuts; nothing is stored, logged or sent.
   One limit: while a window running as administrator has focus, Windows hides
   its keys from an unelevated Kit, so a hooked shortcut does nothing there.
+  Only shortcuts with Ctrl, Alt or Win (or an F-key) are hooked, never system
+  chords such as Alt+Tab or Alt+F4, and not Ctrl+Alt on AltGr layouts.
 - **Colour view:** also opens when you type `#hex`, `rgb()`, `hsl()`, `hsv()`,
   `oklch()` or `cmyk()`; colour names get a result row. Enter copies the selected
   format, Alt+arrows adjust hue and lightness (Alt+Shift+←→: saturation),

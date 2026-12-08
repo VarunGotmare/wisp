@@ -31,6 +31,14 @@ const VK_CONTROL: u16 = 0x11;
 const VK_MENU: u16 = 0x12;
 const VK_LWIN: u16 = 0x5B;
 const VK_RWIN: u16 = 0x5C;
+const VK_RMENU: u16 = 0xA5;
+const VK_TAB: u16 = 0x09;
+const VK_ESCAPE: u16 = 0x1B;
+const VK_SPACE: u16 = 0x20;
+const VK_DELETE: u16 = 0x2E;
+const VK_F1: u16 = 0x70;
+const VK_F4: u16 = 0x73;
+const VK_F24: u16 = 0x87;
 
 impl Mods {
     /// Either Win, Shift, Ctrl or Alt key counts.
@@ -52,6 +60,37 @@ pub struct Chord {
 }
 
 impl Chord {
+    /// Whether the hook may take this over. It needs Ctrl, Alt or Win (or an
+    /// F-key), so ordinary typing is never captured, and the chords that
+    /// switch, close or secure windows stay with Windows.
+    pub fn hookable(self) -> bool {
+        let Mods {
+            win,
+            shift,
+            ctrl,
+            alt,
+        } = self.mods;
+        if !(win || ctrl || alt || (VK_F1..=VK_F24).contains(&self.vk)) {
+            return false;
+        }
+        let system = match self.vk {
+            VK_TAB => alt || win,
+            VK_F4 => alt,
+            VK_ESCAPE => alt || ctrl || win,
+            // The window menu with Shift; input language switching with Win.
+            VK_SPACE => win || (alt && shift),
+            VK_DELETE => ctrl && alt,
+            // Lock the computer.
+            vk => vk == b'L' as u16 && win,
+        };
+        !system
+    }
+
+    /// On an AltGr layout, Ctrl+Alt+key is how characters are typed.
+    pub fn clashes_with_altgr(self, altgr_layout: bool) -> bool {
+        altgr_layout && self.mods.ctrl && self.mods.alt
+    }
+
     /// Packed for an atomic the callback can read; 0 means no shortcut.
     fn pack(chord: Option<Self>) -> u32 {
         chord.map_or(0, |c| {
@@ -153,13 +192,15 @@ impl Matcher {
     }
 
     /// `is_down` reports the keyboard as it was before this event; it is only
-    /// asked when the key belongs to a shortcut.
+    /// asked when the key belongs to a shortcut. `altgr` says the keyboard
+    /// layout has an AltGr key.
     pub fn on_key(
         &mut self,
         chords: [Option<Chord>; SLOTS],
         vk: u16,
         down: bool,
         time: u32,
+        altgr: bool,
         is_down: impl Fn(u16) -> bool,
     ) -> Verdict {
         for held in &mut self.held {
@@ -185,6 +226,10 @@ impl Matcher {
         if is_down(vk) {
             return Verdict::Pass;
         }
+        // AltGr looks like Ctrl+Alt but types a character.
+        if altgr && is_down(VK_RMENU) {
+            return Verdict::Pass;
+        }
         let pressed = Chord {
             mods: Mods::read(is_down),
             vk,
@@ -200,7 +245,7 @@ impl Matcher {
 }
 
 #[cfg(windows)]
-pub use win32::{init, set, shutdown, tap_mask_key};
+pub use win32::{altgr_layout, init, set, shutdown, tap_mask_key};
 
 #[cfg(not(windows))]
 pub fn init(_on_fire: impl Fn(usize) + Send + Sync + 'static) {}
@@ -219,11 +264,16 @@ pub fn shutdown() {}
 #[cfg(not(windows))]
 pub fn tap_mask_key() {}
 
+#[cfg(not(windows))]
+pub fn altgr_layout() -> bool {
+    false
+}
+
 #[cfg(windows)]
 mod win32 {
     use super::{Chord, Matcher, Verdict, SLOTS};
     use std::cell::Cell;
-    use std::sync::atomic::{AtomicU32, Ordering};
+    use std::sync::atomic::{AtomicBool, AtomicU32, Ordering};
     use std::sync::{mpsc, Mutex, MutexGuard, OnceLock};
     use std::thread::JoinHandle;
     use windows::Win32::Foundation::{LPARAM, LRESULT, WPARAM};
@@ -232,8 +282,8 @@ mod win32 {
         GetCurrentThread, GetCurrentThreadId, SetThreadPriority, THREAD_PRIORITY_HIGHEST,
     };
     use windows::Win32::UI::Input::KeyboardAndMouse::{
-        GetAsyncKeyState, SendInput, INPUT, INPUT_0, INPUT_KEYBOARD, KEYBDINPUT, KEYBD_EVENT_FLAGS,
-        KEYEVENTF_KEYUP, VIRTUAL_KEY,
+        GetAsyncKeyState, GetKeyboardLayoutList, SendInput, VkKeyScanExW, HKL, INPUT, INPUT_0,
+        INPUT_KEYBOARD, KEYBDINPUT, KEYBD_EVENT_FLAGS, KEYEVENTF_KEYUP, VIRTUAL_KEY,
     };
     use windows::Win32::UI::WindowsAndMessaging::{
         CallNextHookEx, GetMessageW, KillTimer, PeekMessageW, PostThreadMessageW, SetTimer,
@@ -251,6 +301,29 @@ mod win32 {
     static CHORDS: [AtomicU32; SLOTS] = [AtomicU32::new(0), AtomicU32::new(0)];
     static ON_FIRE: OnceLock<Box<dyn Fn(usize) + Send + Sync>> = OnceLock::new();
     static WORKER: Mutex<Option<(u32, JoinHandle<()>)>> = Mutex::new(None);
+    /// Cached for the callback, which must not walk the layouts.
+    static ALTGR: AtomicBool = AtomicBool::new(false);
+
+    /// Whether a layout types any of these characters with Ctrl+Alt.
+    fn has_altgr(layout: HKL) -> bool {
+        // Latin, Latin extended and the euro sign.
+        (0x21u16..0x250).chain([0x20AC]).any(|c| {
+            // SAFETY: a pure lookup in the layout's tables.
+            let found = unsafe { VkKeyScanExW(c, layout) };
+            found != -1 && (found >> 8) & 0b110 == 0b110
+        })
+    }
+
+    /// Whether any installed keyboard layout has AltGr. Also refreshes what
+    /// the hook uses.
+    pub fn altgr_layout() -> bool {
+        let mut layouts = [HKL::default(); 32];
+        // SAFETY: fills at most the length of the array.
+        let count = unsafe { GetKeyboardLayoutList(Some(&mut layouts)) }.max(0) as usize;
+        let found = layouts.iter().take(count).any(|l| has_altgr(*l));
+        ALTGR.store(found, Ordering::Relaxed);
+        found
+    }
 
     thread_local! {
         static MATCHER: Cell<Matcher> = const { Cell::new(Matcher::new()) };
@@ -270,6 +343,7 @@ mod win32 {
     /// the first shortcut and stops with the last.
     pub fn set(slot: usize, chord: Option<Chord>) -> Result<(), String> {
         let mut worker = worker();
+        altgr_layout();
         CHORDS[slot].store(Chord::pack(chord), Ordering::SeqCst);
         if CHORDS.iter().all(|c| c.load(Ordering::SeqCst) == 0) {
             stop(&mut worker);
@@ -351,6 +425,8 @@ mod win32 {
                     // New hook first, so there is no gap.
                     WM_TIMER => match install() {
                         Ok(fresh) => {
+                            // Layouts can be added while running.
+                            altgr_layout();
                             if UnhookWindowsHookEx(hooked).is_err() {
                                 log::warn!("Windows had removed the keyboard hook; restored");
                             }
@@ -401,6 +477,7 @@ mod win32 {
                 key.vkCode as u16,
                 !key.flags.contains(LLKHF_UP),
                 key.time,
+                ALTGR.load(Ordering::Relaxed),
                 is_down,
             );
             // Stored before the mask key re-enters this function.
@@ -445,11 +522,11 @@ mod tests {
     const CHORDS: [Option<Chord>; SLOTS] = [None, Some(WIN_SHIFT_C)];
 
     fn press(m: &mut Matcher, down_keys: &[u16], time: u32) -> Verdict {
-        m.on_key(CHORDS, C, true, time, |vk| down_keys.contains(&vk))
+        m.on_key(CHORDS, C, true, time, false, |vk| down_keys.contains(&vk))
     }
 
     fn release(m: &mut Matcher) -> Verdict {
-        m.on_key(CHORDS, C, false, 0, |_| false)
+        m.on_key(CHORDS, C, false, 0, false, |_| false)
     }
 
     #[test]
@@ -505,7 +582,7 @@ mod tests {
     #[test]
     fn other_keys_are_never_inspected_further() {
         let mut m = Matcher::new();
-        let verdict = m.on_key(CHORDS, b'X' as u16, true, 0, |_| {
+        let verdict = m.on_key(CHORDS, b'X' as u16, true, 0, false, |_| {
             panic!("key state read for an unrelated key")
         });
         assert_eq!(verdict, Verdict::Pass);
@@ -522,10 +599,75 @@ mod tests {
             vk: C,
         };
         let mut m = Matcher::new();
-        let verdict = m.on_key([Some(ctrl_c), Some(WIN_SHIFT_C)], C, true, 0, |vk| {
-            [VK_CONTROL, VK_MENU].contains(&vk)
-        });
+        let held = |vk| [VK_CONTROL, VK_MENU].contains(&vk);
+        let verdict = m.on_key([Some(ctrl_c), Some(WIN_SHIFT_C)], C, true, 0, false, held);
         assert_eq!(verdict, Verdict::Fire(0));
+    }
+
+    #[test]
+    fn altgr_is_not_ctrl_alt() {
+        let ctrl_alt_c = Chord {
+            mods: Mods {
+                ctrl: true,
+                alt: true,
+                ..Mods::default()
+            },
+            vk: C,
+        };
+        // What Windows reports while AltGr is held.
+        let altgr = |vk| [VK_CONTROL, VK_MENU, VK_RMENU].contains(&vk);
+        let chords = [Some(ctrl_alt_c), None];
+        let verdict = Matcher::new().on_key(chords, C, true, 0, true, altgr);
+        assert_eq!(verdict, Verdict::Pass);
+        // Without AltGr in the layout, right Alt is just Alt.
+        let verdict = Matcher::new().on_key(chords, C, true, 0, false, altgr);
+        assert_eq!(verdict, Verdict::Fire(0));
+        assert!(ctrl_alt_c.clashes_with_altgr(true));
+        assert!(!ctrl_alt_c.clashes_with_altgr(false));
+        assert!(!WIN_SHIFT_C.clashes_with_altgr(true));
+    }
+
+    #[test]
+    fn only_modified_non_system_chords_are_hooked() {
+        // (win, shift, ctrl, alt, key)
+        let chord = |(win, shift, ctrl, alt, vk): (bool, bool, bool, bool, u16)| Chord {
+            mods: Mods {
+                win,
+                shift,
+                ctrl,
+                alt,
+            },
+            vk,
+        };
+        let (t, f) = (true, false);
+        for ok in [
+            (t, t, f, f, C),
+            (f, f, t, f, C),
+            (f, f, f, t, VK_SPACE),
+            (f, f, f, f, VK_F1),
+            (f, t, f, f, VK_F24),
+            (f, f, t, f, VK_F4),
+        ] {
+            assert!(chord(ok).hookable(), "{ok:?}");
+        }
+        for no in [
+            (f, f, f, f, C),
+            (f, t, f, f, C),
+            (f, f, f, f, VK_SPACE),
+            (f, f, f, t, VK_TAB),
+            (f, t, f, t, VK_TAB),
+            (t, f, f, f, VK_TAB),
+            (f, f, f, t, VK_F4),
+            (f, f, f, t, VK_ESCAPE),
+            (f, f, t, f, VK_ESCAPE),
+            (f, t, t, f, VK_ESCAPE),
+            (f, f, t, t, VK_DELETE),
+            (t, f, f, f, b'L' as u16),
+            (t, f, f, f, VK_SPACE),
+            (f, t, f, t, VK_SPACE),
+        ] {
+            assert!(!chord(no).hookable(), "{no:?}");
+        }
     }
 
     #[test]

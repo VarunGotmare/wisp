@@ -86,11 +86,7 @@ pub fn hotkey_plugin() -> tauri::plugin::TauriPlugin<tauri::Wry> {
 fn run_shortcut(app: &AppHandle, slot: Slot) {
     match slot {
         Slot::Launcher => toggle(app),
-        Slot::Color => {
-            // With the launcher hidden the loupe can appear at once.
-            let on_screen = window(app).is_some_and(|w| w.is_visible().unwrap_or(false));
-            crate::pick_color(app, on_screen);
-        }
+        Slot::Color => crate::pick_color(app),
     }
 }
 
@@ -144,9 +140,14 @@ pub fn bind(app: &AppHandle, slot: Slot, hotkey: &str) -> Result<(), String> {
                 Binding::Registered(new)
             }
             Err(e) => {
-                let chord = chord(new).ok_or_else(|| {
+                let chord = chord(new).filter(|c| c.hookable()).ok_or_else(|| {
                     format!("could not register {hotkey} (in use by another app?): {e}")
                 })?;
+                if chord.clashes_with_altgr(keyhook::altgr_layout()) {
+                    return Err(format!(
+                        "{hotkey} is taken, and Ctrl+Alt is AltGr on your keyboard layout"
+                    ));
+                }
                 keyhook::set(slot as usize, Some(chord))?;
                 Binding::Hooked
             }

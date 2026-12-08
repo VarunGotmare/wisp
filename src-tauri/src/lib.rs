@@ -77,7 +77,7 @@ fn run_action(
         Action::RunAsAdmin { path } => win::shell::run_as_admin(&path),
         Action::IndexDrives => save_drive_index(&state, true),
         Action::PickColor => {
-            pick_color(&app, true);
+            pick_color(&app);
             Ok(())
         }
         // The UI opens the colour view itself.
@@ -100,9 +100,8 @@ struct Picked {
 
 /// Opens the screen colour picker. A picked colour is remembered; then a
 /// middle click (Space, Ctrl+C) copies it and shows a toast, while a left click
-/// (Enter) copies it if wanted and shows it in the launcher. `settle` is true
-/// when the launcher was just on screen.
-pub fn pick_color(app: &AppHandle, settle: bool) {
+/// (Enter) copies it if wanted and shows it in the launcher.
+pub fn pick_color(app: &AppHandle) {
     launcher::hide(app);
     let app = app.clone();
     std::thread::spawn(move || {
@@ -112,7 +111,7 @@ pub fn pick_color(app: &AppHandle, settle: bool) {
             .lock()
             .map(|s| (s.color_format, s.color_auto_copy))
             .unwrap_or_default();
-        let Some((rgb, choice)) = win::picker::pick(settle, format.label()) else {
+        let Some((rgb, choice)) = win::picker::pick(format) else {
             return;
         };
         state.colors.add(rgb);
@@ -149,7 +148,7 @@ pub fn pick_color(app: &AppHandle, settle: bool) {
 
 #[tauri::command]
 fn start_color_pick(app: AppHandle) {
-    pick_color(&app, true);
+    pick_color(&app);
 }
 
 #[tauri::command]
@@ -399,6 +398,10 @@ fn set_hotkey(
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
     tauri::Builder::default()
+        // Must be first: a second launch only brings up the running Kit.
+        .plugin(tauri_plugin_single_instance::init(|app, _args, _cwd| {
+            launcher::show(app);
+        }))
         .plugin(launcher::hotkey_plugin())
         .plugin(tauri_plugin_clipboard_manager::init())
         .setup(|app| {
@@ -441,6 +444,8 @@ pub fn run() {
                 usage::UsageStore::load(data_dir.join("usage.json")),
             );
 
+            // A Kit killed while picking leaves the crosshair behind.
+            win::picker::restore_cursor();
             launcher::setup_shortcuts(app.handle());
             let bind = |slot, hotkey: &str| launcher::bind(app.handle(), slot, hotkey);
             if let Err(e) = bind(launcher::Slot::Launcher, &settings.hotkey) {
@@ -497,6 +502,7 @@ pub fn run() {
         .run(|_, event| {
             if let tauri::RunEvent::Exit = event {
                 win::keyhook::shutdown();
+                win::picker::shutdown();
             }
         });
 }

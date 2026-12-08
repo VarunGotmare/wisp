@@ -2,7 +2,7 @@ import { useEffect, useState } from "react";
 import { api } from "../lib/api";
 import { formatHotkey, hotkeyFromEvent } from "../lib/hotkey";
 import { describeIndex, useIndexStatus } from "../lib/indexStatus";
-import type { ColorFormat, FilesBackend, Settings } from "../lib/types";
+import type { ColorFormat, FilesBackend, Settings, ShortcutState, ShortcutStatuses } from "../lib/types";
 
 const BACKENDS: { id: FilesBackend; label: string }[] = [
   { id: "auto", label: "Auto" },
@@ -21,6 +21,11 @@ const FORMATS: [ColorFormat, string][] = [
   ["xaml", "XAML"],
 ];
 
+const DEFAULT_COLOR_HOTKEY = "Super+Shift+KeyC";
+
+const describeShortcut = (s: ShortcutState) =>
+  s.state === "active" ? "Active" : s.state === "hook" ? "Active (keyboard hook)" : `Not working: ${s.error}`;
+
 interface Props {
   onClose: () => void;
 }
@@ -30,15 +35,31 @@ export function SettingsPanel({ onClose }: Props) {
   const [settings, setSettings] = useState<Settings | null>(null);
   /** Which shortcut is being recorded. */
   const [recording, setRecording] = useState<"launcher" | "color" | null>(null);
-  const [pickerActive, setPickerActive] = useState(true);
+  const [shortcuts, setShortcuts] = useState<ShortcutStatuses | null>(null);
   const [status, setStatus] = useState<{ ok: boolean; text: string } | null>(null);
 
   const index = useIndexStatus(true);
 
+  const refreshShortcuts = () => api.shortcutStatus().then(setShortcuts, () => {});
+
   useEffect(() => {
     api.getSettings().then(setSettings, (e) => setStatus({ ok: false, text: String(e) }));
-    api.colorHotkeyActive().then(setPickerActive, () => {});
+    refreshShortcuts();
   }, []);
+
+  const saveShortcut = (color: boolean, hotkey: string) =>
+    (color ? api.setColorHotkey(hotkey) : api.setHotkey(hotkey)).then(
+      (s) => {
+        setSettings(s);
+        refreshShortcuts();
+        const keys = formatHotkey(color ? s.colorHotkey : s.hotkey).join(" + ");
+        setStatus({ ok: true, text: `Saved. Press ${keys} to ${color ? "pick a colour" : "open Kit"}.` });
+      },
+      (err) => {
+        refreshShortcuts();
+        setStatus({ ok: false, text: String(err) });
+      },
+    );
 
   useEffect(() => {
     if (!recording) return;
@@ -52,16 +73,7 @@ export function SettingsPanel({ onClose }: Props) {
       const hotkey = hotkeyFromEvent(e);
       if (!hotkey) return;
       setRecording(null);
-      const color = recording === "color";
-      (color ? api.setColorHotkey(hotkey) : api.setHotkey(hotkey)).then(
-        (s) => {
-          setSettings(s);
-          if (color) setPickerActive(true);
-          const keys = formatHotkey(color ? s.colorHotkey : s.hotkey).join(" + ");
-          setStatus({ ok: true, text: `Saved. Press ${keys} to ${color ? "pick a colour" : "open Kit"}.` });
-        },
-        (err) => setStatus({ ok: false, text: String(err) }),
-      );
+      saveShortcut(recording === "color", hotkey);
     };
     // Capture phase so the launcher's own key handling never sees these.
     window.addEventListener("keydown", onKey, true);
@@ -123,6 +135,7 @@ export function SettingsPanel({ onClose }: Props) {
         <div>
           <div className="kit-settings__label">Launcher hotkey</div>
           <div className="kit-settings__hint">Opens and closes Kit from anywhere.</div>
+          {shortcuts && <div className="kit-settings__hint">{describeShortcut(shortcuts.launcher)}</div>}
         </div>
         {shortcut("launcher", settings?.hotkey)}
       </div>
@@ -131,14 +144,22 @@ export function SettingsPanel({ onClose }: Props) {
         <div>
           <div className="kit-settings__label">Colour picker shortcut</div>
           <div className="kit-settings__hint">
-            {pickerActive
-              ? "Opens a magnifier at the cursor. Left click opens the colour in Kit; middle click copies it."
-              : "Not working: another app (PowerToys?) uses these keys. Choose others."}
+            Opens a magnifier at the cursor. Left click opens the colour in Kit; middle click copies it.
           </div>
-          {pickerActive && settings?.colorHotkey === "Super+Shift+KeyC" && (
+          {shortcuts && <div className="kit-settings__hint">{describeShortcut(shortcuts.color)}</div>}
+          {settings?.colorHotkey === DEFAULT_COLOR_HOTKEY ? (
             <div className="kit-settings__hint">
               PowerToys Color Picker uses these keys too: turn it off there, or choose others.
             </div>
+          ) : (
+            // Keys another app holds never reach the recorder, hence a button.
+            settings && (
+              <div className="kit-settings__hint">
+                <button type="button" className="kit-link" onClick={() => saveShortcut(true, DEFAULT_COLOR_HOTKEY)}>
+                  Use Win + Shift + C
+                </button>
+              </div>
+            )
           )}
         </div>
         {shortcut("color", settings?.colorHotkey)}

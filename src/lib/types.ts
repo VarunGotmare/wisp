@@ -64,6 +64,14 @@ export interface Settings {
   colorAutoCopy: boolean;
 }
 
+/** Mirrors `launcher::Status`: how a global shortcut is listened for. */
+export type ShortcutState = { state: "active" } | { state: "hook" } | { state: "failed"; error: string };
+
+export interface ShortcutStatuses {
+  launcher: ShortcutState;
+  color: ShortcutState;
+}
+
 export type ColorFormat = "hex" | "rgb" | "hsl" | "hsv" | "oklch" | "cmyk" | "css" | "xaml";
 
 /** Mirrors `color::Info` in src-tauri/src/color.rs. */

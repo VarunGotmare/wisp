@@ -53,6 +53,12 @@ right-click the tray icon for **Show Kit**, **Settings…** and **Quit Kit**.
   Arrows nudge a pixel (Shift: 10) and the wheel zooms. The screen is frozen
   while picking and never saved. PowerToys Color Picker uses the same shortcut:
   turn it off there, or change Kit's in Settings.
+- **Shortcuts Windows refuses:** when `RegisterHotKey` fails (`Win+Shift+C` is
+  often already taken), Kit listens with a low-level keyboard hook instead, as
+  PowerToys does, and Settings says **Active (keyboard hook)**. The hook only
+  compares key presses with Kit's shortcuts; nothing is stored, logged or sent.
+  One limit: while a window running as administrator has focus, Windows hides
+  its keys from an unelevated Kit, so a hooked shortcut does nothing there.
 - **Colour view:** also opens when you type `#hex`, `rgb()`, `hsl()`, `hsv()`,
   `oklch()` or `cmyk()`; colour names get a result row. Enter copies the selected
   format, Alt+arrows adjust hue and lightness (Alt+Shift+←→: saturation),

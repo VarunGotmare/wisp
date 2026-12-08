@@ -11,6 +11,7 @@ import type {
   ResultItem,
   Scope,
   Settings,
+  ShortcutStatuses,
 } from "./types";
 
 /** Shows direction overrides, which can make `x.exe` read as `x.pdf`. */
@@ -40,7 +41,7 @@ export const api = {
   setColorOptions: (format: ColorFormat, autoCopy: boolean) =>
     invoke<Settings>("set_color_options", { format, autoCopy }),
   setColorHotkey: (hotkey: string) => invoke<Settings>("set_color_hotkey", { hotkey }),
-  colorHotkeyActive: () => invoke<boolean>("color_hotkey_active"),
+  shortcutStatus: () => invoke<ShortcutStatuses>("shortcut_status"),
   indexStatus: () => invoke<IndexStatus>("index_status"),
   /** Fits the (transparent) window and its blur to the card's height. */
   setHeight: (height: number) => invoke<void>("fit_window", { height }),

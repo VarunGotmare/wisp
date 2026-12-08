@@ -6,6 +6,7 @@ pub mod appearance;
 mod backdrop;
 pub mod dragout;
 pub mod icons;
+pub mod keyhook;
 pub mod picker;
 pub mod shell;
 

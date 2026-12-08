@@ -452,6 +452,8 @@ mod overlay {
         };
         with(update);
         let _ = ShowWindow(window, SW_SHOW);
+        // A hooked shortcut gives no foreground rights, unlike `RegisterHotKey`.
+        crate::win::keyhook::tap_mask_key();
         let _ = SetForegroundWindow(window);
         let _ = SetFocus(Some(window));
         let _ = InvalidateRect(Some(window), None, false);

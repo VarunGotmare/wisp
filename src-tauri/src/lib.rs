@@ -35,7 +35,6 @@ use std::path::PathBuf;
 use std::sync::Mutex;
 use tauri::{AppHandle, Emitter, Manager, State};
 use tauri_plugin_clipboard_manager::ClipboardExt;
-use tauri_plugin_global_shortcut::GlobalShortcutExt;
 use win::picker::Choice;
 
 pub struct AppState {
@@ -205,14 +204,18 @@ fn set_color_options(
     Ok(settings.clone())
 }
 
-/// False if another app (PowerToys, say) already owns the picker shortcut.
+#[derive(serde::Serialize)]
+struct ShortcutStatus {
+    launcher: launcher::Status,
+    color: launcher::Status,
+}
+
 #[tauri::command]
-fn color_hotkey_active(app: AppHandle, state: State<'_, AppState>) -> bool {
-    let hotkey = state.settings.lock().map(|s| s.color_hotkey.clone());
-    hotkey
-        .ok()
-        .and_then(|h| launcher::parse_hotkey(&h).ok())
-        .is_some_and(|s| app.global_shortcut().is_registered(s))
+fn shortcut_status(shortcuts: State<'_, launcher::Shortcuts>) -> ShortcutStatus {
+    ShortcutStatus {
+        launcher: shortcuts.status(launcher::Slot::Launcher),
+        color: shortcuts.status(launcher::Slot::Color),
+    }
 }
 
 #[tauri::command]
@@ -223,17 +226,8 @@ fn set_color_hotkey(
 ) -> Result<Settings, String> {
     let mut settings = state.settings.lock().map_err(|e| e.to_string())?;
     ensure_distinct(&hotkey, &settings.hotkey)?;
-    // The old one may never have registered; `replace_hotkey` copes, but
-    // choosing the same keys again should retry.
-    let shortcut = launcher::parse_hotkey(&hotkey)?;
-    if !app.global_shortcut().is_registered(shortcut) {
-        launcher::register_hotkey(&app, &hotkey)?;
-        if let Ok(old) = launcher::parse_hotkey(&settings.color_hotkey) {
-            if old != shortcut {
-                let _ = app.global_shortcut().unregister(old);
-            }
-        }
-    }
+    // Choosing the same keys again retries `RegisterHotKey`.
+    launcher::bind(&app, launcher::Slot::Color, &hotkey)?;
     settings.color_hotkey = hotkey;
     settings
         .save(&state.settings_path)
@@ -394,7 +388,7 @@ fn set_hotkey(
 ) -> Result<Settings, String> {
     let mut settings = state.settings.lock().map_err(|e| e.to_string())?;
     ensure_distinct(&hotkey, &settings.color_hotkey)?;
-    launcher::replace_hotkey(&app, &settings.hotkey, &hotkey)?;
+    launcher::bind(&app, launcher::Slot::Launcher, &hotkey)?;
     settings.hotkey = hotkey;
     settings
         .save(&state.settings_path)
@@ -447,12 +441,14 @@ pub fn run() {
                 usage::UsageStore::load(data_dir.join("usage.json")),
             );
 
-            if let Err(e) = launcher::register_hotkey(app.handle(), &settings.hotkey) {
+            launcher::setup_shortcuts(app.handle());
+            let bind = |slot, hotkey: &str| launcher::bind(app.handle(), slot, hotkey);
+            if let Err(e) = bind(launcher::Slot::Launcher, &settings.hotkey) {
                 log::error!("hotkey {}: {e}; falling back to default", settings.hotkey);
-                let _ = launcher::register_hotkey(app.handle(), settings::DEFAULT_HOTKEY);
+                let _ = bind(launcher::Slot::Launcher, settings::DEFAULT_HOTKEY);
             }
-            // Taken by another app: the "Pick colour" command still works.
-            if let Err(e) = launcher::register_hotkey(app.handle(), &settings.color_hotkey) {
+            // Settings shows why; the "Pick colour" command still works.
+            if let Err(e) = bind(launcher::Slot::Color, &settings.color_hotkey) {
                 log::warn!("colour picker shortcut: {e}");
                 eprintln!("colour picker shortcut: {e}");
             }
@@ -494,8 +490,13 @@ pub fn run() {
             copy_color,
             set_color_options,
             set_color_hotkey,
-            color_hotkey_active
+            shortcut_status
         ])
-        .run(tauri::generate_context!())
-        .expect("error while running Kit");
+        .build(tauri::generate_context!())
+        .expect("error while running Kit")
+        .run(|_, event| {
+            if let tauri::RunEvent::Exit = event {
+                win::keyhook::shutdown();
+            }
+        });
 }

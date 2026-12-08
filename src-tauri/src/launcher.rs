@@ -1,14 +1,15 @@
-//! The launcher window: show/hide/positioning, global hotkey and tray icon.
+//! The launcher window: show/hide/positioning, global shortcuts and tray icon.
 
-use crate::win::{appearance, dragout};
+use crate::win::{appearance, dragout, keyhook};
 use crate::AppState;
+use std::sync::{Mutex, MutexGuard};
 use std::time::Duration;
 use tauri::menu::{Menu, MenuItem, PredefinedMenuItem};
 use tauri::tray::{MouseButton, MouseButtonState, TrayIconBuilder, TrayIconEvent};
 use tauri::{
     AppHandle, Emitter, LogicalSize, Manager, PhysicalPosition, WebviewWindow, WindowEvent,
 };
-use tauri_plugin_global_shortcut::{GlobalShortcutExt, Shortcut, ShortcutState};
+use tauri_plugin_global_shortcut::{GlobalShortcutExt, Modifiers, Shortcut, ShortcutState};
 
 const WINDOW: &str = "main";
 /// Logical width of the launcher.
@@ -18,25 +19,94 @@ const TOP_FRACTION: f64 = 0.22;
 /// Re-scan installed apps when the launcher opens if the index is older.
 const REINDEX_AFTER: Duration = Duration::from_secs(10 * 60);
 
+/// Kit's global shortcuts; the value is also the keyboard hook slot.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Slot {
+    Launcher = 0,
+    Color = 1,
+}
+
+/// How a shortcut is being listened for.
+#[derive(Clone, Default)]
+enum Binding {
+    #[default]
+    Unbound,
+    /// `RegisterHotKey`, through the global-shortcut plugin.
+    Registered(Shortcut),
+    /// The keyboard hook, because registering was refused.
+    Hooked,
+    Failed(String),
+}
+
+#[derive(Default)]
+pub struct Shortcuts(Mutex<[Binding; keyhook::SLOTS]>);
+
+impl Shortcuts {
+    fn lock(&self) -> MutexGuard<'_, [Binding; keyhook::SLOTS]> {
+        self.0.lock().unwrap_or_else(|e| e.into_inner())
+    }
+
+    pub fn status(&self, slot: Slot) -> Status {
+        match &self.lock()[slot as usize] {
+            Binding::Registered(_) => Status::Active,
+            Binding::Hooked => Status::Hook,
+            Binding::Failed(error) => Status::Failed {
+                error: error.clone(),
+            },
+            Binding::Unbound => Status::Failed {
+                error: "not set".into(),
+            },
+        }
+    }
+}
+
+/// What Settings shows for a shortcut.
+#[derive(Debug, Clone, serde::Serialize)]
+#[serde(tag = "state", rename_all = "camelCase")]
+pub enum Status {
+    Active,
+    Hook,
+    Failed { error: String },
+}
+
 pub fn hotkey_plugin() -> tauri::plugin::TauriPlugin<tauri::Wry> {
     tauri_plugin_global_shortcut::Builder::new()
         .with_handler(|app, shortcut, event| {
             if event.state() != ShortcutState::Pressed {
                 return;
             }
-            let picker = app
-                .try_state::<AppState>()
-                .and_then(|s| s.settings.lock().ok().map(|s| s.color_hotkey.clone()))
-                .and_then(|h| parse_hotkey(&h).ok());
-            if picker.as_ref() == Some(shortcut) {
-                // With the launcher hidden the loupe can appear at once.
-                let on_screen = window(app).is_some_and(|w| w.is_visible().unwrap_or(false));
-                crate::pick_color(app, on_screen);
-            } else {
-                toggle(app);
-            }
+            let color = app.try_state::<Shortcuts>().is_some_and(|s| {
+                matches!(&s.lock()[Slot::Color as usize], Binding::Registered(c) if c == shortcut)
+            });
+            run_shortcut(app, if color { Slot::Color } else { Slot::Launcher });
         })
         .build()
+}
+
+fn run_shortcut(app: &AppHandle, slot: Slot) {
+    match slot {
+        Slot::Launcher => toggle(app),
+        Slot::Color => {
+            // With the launcher hidden the loupe can appear at once.
+            let on_screen = window(app).is_some_and(|w| w.is_visible().unwrap_or(false));
+            crate::pick_color(app, on_screen);
+        }
+    }
+}
+
+/// Call once, before the first `bind`.
+pub fn setup_shortcuts(app: &AppHandle) {
+    app.manage(Shortcuts::default());
+    let app = app.clone();
+    keyhook::init(move |slot| {
+        let slot = if slot == Slot::Color as usize {
+            Slot::Color
+        } else {
+            Slot::Launcher
+        };
+        let handle = app.clone();
+        let _ = app.run_on_main_thread(move || run_shortcut(&handle, slot));
+    });
 }
 
 pub fn parse_hotkey(hotkey: &str) -> Result<Shortcut, String> {
@@ -45,33 +115,60 @@ pub fn parse_hotkey(hotkey: &str) -> Result<Shortcut, String> {
         .map_err(|e| format!("\"{hotkey}\" is not a valid shortcut: {e}"))
 }
 
-pub fn register_hotkey(app: &AppHandle, hotkey: &str) -> Result<(), String> {
-    let shortcut = parse_hotkey(hotkey)?;
-    app.global_shortcut()
-        .register(shortcut)
-        .map_err(|e| format!("could not register {hotkey} (in use by another app?): {e}"))
+fn chord(shortcut: Shortcut) -> Option<keyhook::Chord> {
+    let has = |m: Modifiers| shortcut.mods.intersects(m);
+    Some(keyhook::Chord {
+        mods: keyhook::Mods {
+            win: has(Modifiers::SUPER | Modifiers::META),
+            shift: has(Modifiers::SHIFT),
+            ctrl: has(Modifiers::CONTROL),
+            alt: has(Modifiers::ALT),
+        },
+        vk: keyhook::vk_from_code(&shortcut.key.to_string())?,
+    })
 }
 
-/// Swaps the global hotkey; on failure the old one stays registered.
-pub fn replace_hotkey(app: &AppHandle, old: &str, new: &str) -> Result<(), String> {
-    let new_shortcut = parse_hotkey(new)?;
-    let old_shortcut = parse_hotkey(old).ok();
-    if old_shortcut == Some(new_shortcut) {
-        return Ok(());
-    }
-    let gs = app.global_shortcut();
-    if let Some(old) = old_shortcut {
-        let _ = gs.unregister(old);
-    }
-    if let Err(e) = gs.register(new_shortcut) {
-        if let Some(old) = old_shortcut {
-            let _ = gs.register(old);
+/// Points `slot` at `hotkey`: registered with Windows if it allows, otherwise
+/// through the keyboard hook. On failure a working old shortcut stays.
+pub fn bind(app: &AppHandle, slot: Slot, hotkey: &str) -> Result<(), String> {
+    let shortcuts = app.state::<Shortcuts>();
+    let old = shortcuts.lock()[slot as usize].clone();
+    let result = parse_hotkey(hotkey).and_then(|new| {
+        // Not held across these calls: the plugin's handler takes the lock.
+        if matches!(old, Binding::Registered(s) if s == new) {
+            return Ok(Binding::Registered(new));
         }
-        return Err(format!(
-            "could not register {new} (in use by another app?): {e}"
-        ));
+        let binding = match app.global_shortcut().register(new) {
+            Ok(()) => {
+                keyhook::set(slot as usize, None)?;
+                Binding::Registered(new)
+            }
+            Err(e) => {
+                let chord = chord(new).ok_or_else(|| {
+                    format!("could not register {hotkey} (in use by another app?): {e}")
+                })?;
+                keyhook::set(slot as usize, Some(chord))?;
+                Binding::Hooked
+            }
+        };
+        if let Binding::Registered(old) = old {
+            let _ = app.global_shortcut().unregister(old);
+        }
+        Ok(binding)
+    });
+    let mut bindings = shortcuts.lock();
+    match result {
+        Ok(binding) => {
+            bindings[slot as usize] = binding;
+            Ok(())
+        }
+        Err(e) => {
+            if matches!(old, Binding::Unbound | Binding::Failed(_)) {
+                bindings[slot as usize] = Binding::Failed(e.clone());
+            }
+            Err(e)
+        }
     }
-    Ok(())
 }
 
 fn window(app: &AppHandle) -> Option<WebviewWindow> {

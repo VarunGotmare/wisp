@@ -119,6 +119,15 @@ fn user_folders(app: &tauri::App) -> Vec<PathBuf> {
     .collect()
 }
 
+/// Debug builds only: `KIT_DEV_FILES=<folder>` indexes just that folder, with
+/// its own caches, no usage history and no drive indexing, so screenshots show
+/// sample data instead of personal files.
+fn demo_folder() -> Option<PathBuf> {
+    cfg!(debug_assertions)
+        .then(|| std::env::var_os("KIT_DEV_FILES").map(PathBuf::from))
+        .flatten()
+}
+
 /// The `--indexer` mode of the executable (runs elevated, no UI).
 pub fn run_indexer(user_sid: &str) -> i32 {
     #[cfg(windows)]
@@ -130,9 +139,24 @@ pub fn run_indexer(user_sid: &str) -> i32 {
     }
 }
 
+#[derive(serde::Serialize)]
+#[serde(rename_all = "camelCase")]
+struct Look {
+    glass: bool,
+    rounded_backdrop: bool,
+}
+
 #[tauri::command]
-fn glass_enabled() -> bool {
-    win::appearance::glass_enabled()
+fn appearance() -> Look {
+    Look {
+        glass: win::appearance::glass_enabled(),
+        rounded_backdrop: win::appearance::rounded_backdrop(),
+    }
+}
+
+#[tauri::command]
+fn fit_window(height: f64, app: AppHandle) {
+    launcher::fit(&app, height);
 }
 
 #[tauri::command]
@@ -176,11 +200,17 @@ pub fn run() {
 
             let apps = AppsProvider::new(cache_dir.join("icons"));
             apps.reindex();
-            let files = FileSearch::start(
-                user_folders(app),
-                app.path().app_local_data_dir()?.join("files-index.bin"),
-                settings.full_drive_index,
-            );
+            let demo = demo_folder();
+            let files = match &demo {
+                Some(dir) => {
+                    FileSearch::start(vec![dir.join("files")], dir.join("files-index.bin"), false)
+                }
+                None => FileSearch::start(
+                    user_folders(app),
+                    app.path().app_local_data_dir()?.join("files-index.bin"),
+                    settings.full_drive_index,
+                ),
+            };
             let engine = Engine::new(
                 vec![
                     Box::new(CalcProvider),
@@ -189,7 +219,7 @@ pub fn run() {
                     Box::new(FilesProvider(files.clone())),
                     Box::new(WebSearchProvider),
                 ],
-                usage::UsageStore::load(data_dir.join("usage.json")),
+                usage::UsageStore::load(demo.unwrap_or(data_dir).join("usage.json")),
             );
 
             if let Err(e) = launcher::register_hotkey(app.handle(), &settings.hotkey) {
@@ -214,7 +244,8 @@ pub fn run() {
         })
         .invoke_handler(tauri::generate_handler![
             search,
-            glass_enabled,
+            appearance,
+            fit_window,
             run_action,
             hide_launcher,
             get_settings,

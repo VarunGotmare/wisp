@@ -1,23 +1,43 @@
-//! The "bit of glass": native Windows acrylic behind the launcher card, with a
-//! solid fallback when transparency effects are off or battery saver is on.
+//! Liquid glass behind the launcher card, with a solid fallback when
+//! transparency effects are off or battery saver is on.
 //!
-//! WebView2 cannot blur the desktop from CSS, so the blur comes from DWM. The
-//! window is exactly the card, because DWM paints the whole window rectangle.
+//! WebView2 cannot blur the desktop from CSS, so the blur is native: our own
+//! backdrop clipped to the card's corners (`backdrop`), or, if that cannot be
+//! created, system acrylic with Windows' own 8px corners.
 
+use std::sync::atomic::{AtomicBool, Ordering};
 use tauri::window::{Effect, EffectsBuilder};
 use tauri::WebviewWindow;
 
-/// Square corners and no 1px DWM border around the frameless window.
+static ROUNDED_BACKDROP: AtomicBool = AtomicBool::new(false);
+
+/// True when the window has the large-radius backdrop of its own.
+pub fn rounded_backdrop() -> bool {
+    ROUNDED_BACKDROP.load(Ordering::Relaxed)
+}
+
+/// Removes the DWM border, then creates the backdrop. Call once, on the UI
+/// thread.
 #[cfg(windows)]
-pub fn square_frame(win: &WebviewWindow) {
+pub fn setup_frame(win: &WebviewWindow) {
     use windows::Win32::Graphics::Dwm::{
         DwmSetWindowAttribute, DWMWA_BORDER_COLOR, DWMWA_COLOR_NONE,
-        DWMWA_WINDOW_CORNER_PREFERENCE, DWMWCP_DONOTROUND,
+        DWMWA_WINDOW_CORNER_PREFERENCE, DWMWCP_DONOTROUND, DWMWCP_ROUND,
     };
     let Ok(hwnd) = win.hwnd() else { return };
     // Tauri may use a different `windows` version, so re-wrap the raw handle.
     let hwnd = windows::Win32::Foundation::HWND(hwnd.0);
-    let corner = DWMWCP_DONOTROUND;
+    let corner = match super::backdrop::install(hwnd) {
+        Ok(()) => {
+            ROUNDED_BACKDROP.store(true, Ordering::Relaxed);
+            // The backdrop and the card draw the corners themselves.
+            DWMWCP_DONOTROUND
+        }
+        Err(e) => {
+            log::warn!("rounded backdrop: {e}; using acrylic");
+            DWMWCP_ROUND
+        }
+    };
     let border = DWMWA_COLOR_NONE;
     // Both are Windows 11 attributes; older builds reject them harmlessly.
     unsafe {
@@ -37,14 +57,34 @@ pub fn square_frame(win: &WebviewWindow) {
 }
 
 #[cfg(not(windows))]
-pub fn square_frame(_win: &WebviewWindow) {}
+pub fn setup_frame(_win: &WebviewWindow) {}
 
-/// Adds or removes the acrylic backdrop to match the Windows setting.
+/// Shows or removes the blur to match the Windows setting.
 pub fn apply_glass(win: &WebviewWindow) {
-    let effects = glass_enabled().then(|| EffectsBuilder::new().effect(Effect::Acrylic).build());
+    let enabled = glass_enabled();
+    #[cfg(windows)]
+    if rounded_backdrop() {
+        super::backdrop::set_visible(enabled);
+        return;
+    }
+    let effects = enabled.then(|| EffectsBuilder::new().effect(Effect::Acrylic).build());
     if let Err(e) = win.set_effects(effects) {
         log::warn!("acrylic: {e}");
     }
+}
+
+/// Clips the backdrop to the card the page has drawn (logical px).
+pub fn set_card(width: f64, height: f64) {
+    #[cfg(windows)]
+    super::backdrop::set_card(width as f32, height as f32);
+    #[cfg(not(windows))]
+    let _ = (width, height);
+}
+
+/// Re-fits the backdrop after the window changes size or DPI.
+pub fn resized() {
+    #[cfg(windows)]
+    super::backdrop::update();
 }
 
 /// False when "Transparency effects" is off or battery saver is on.

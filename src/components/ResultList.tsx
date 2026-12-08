@@ -60,7 +60,7 @@ export function ResultList({ sections, selected, query, onSelect, onRun }: Props
         <ul key={section.label} role="group" aria-label={section.label}>
           <li className="kit-group" role="presentation">
             {section.label}
-            <span className="kit-badge">{String(section.items.length).padStart(2, "0")}</span>
+            <span className="kit-badge">{section.items.length}</span>
           </li>
           {section.items.map((item, i) => (
             <ResultRow

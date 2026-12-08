@@ -249,7 +249,7 @@ export default function App() {
   const calc = rows[0]?.kind === "calc" ? rows[0] : null;
   const showChips = !query || scope !== "all";
   const hasBody = rows.length > 0 || isEmpty || error !== null || scope === "files";
-  const count = `${String(rows.length).padStart(2, "0")} results`;
+  const count = `${rows.length} result${rows.length === 1 ? "" : "s"}`;
   const status =
     scope === "files" && index ? (index.problem ?? describeIndex(index)) : count;
 
@@ -267,7 +267,13 @@ export default function App() {
           <SettingsPanel onClose={() => setView("search")} />
         ) : (
           <>
-            <SearchBar ref={inputRef} value={query} scope={scope} onChange={changeQuery} />
+            <SearchBar
+              ref={inputRef}
+              value={query}
+              scope={scope}
+              count={rows.length}
+              onChange={changeQuery}
+            />
             {showChips && <FilterChips scope={scope} onChange={changeScope} />}
             {calc && (
               <CalculatorResult
@@ -298,13 +304,14 @@ export default function App() {
               <Footer
                 status={status}
                 hints={hints}
+                activeLabel={panel !== null ? "Actions" : undefined}
                 confirm={confirm}
                 error={error}
               />
             )}
             {panel !== null && selectedItem && (
               <ActionPanel
-                title={selectedItem.title}
+                item={selectedItem}
                 actions={menu}
                 selected={panel}
                 onHover={setPanel}

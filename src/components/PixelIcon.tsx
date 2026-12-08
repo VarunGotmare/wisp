@@ -23,29 +23,29 @@ export function PixelIcon({ glyph }: { glyph: Glyph }) {
   );
 }
 
-/** Category (colour), section heading and four-letter code for a row. */
+/** Category (colour), section heading and kind word for a row. */
 export function describe(item: ResultItem): { cat: string; section: string; code: string; glyph: Glyph } {
   switch (item.kind) {
     case "app":
-      return { cat: "app", section: "Apps", code: "APP", glyph: "box" };
+      return { cat: "app", section: "Applications", code: "App", glyph: "box" };
     case "calc":
-      return { cat: "calc", section: "Calculator", code: "CALC", glyph: "calc" };
+      return { cat: "calc", section: "Calculator", code: "Calc", glyph: "calc" };
     case "system":
-      return { cat: "sys", section: "Commands", code: "SYS", glyph: "moon" };
+      return { cat: "sys", section: "Commands", code: "System", glyph: "moon" };
     case "web":
-      return { cat: "web", section: "Web", code: "WEB", glyph: "globe" };
+      return { cat: "web", section: "Web", code: "Web", glyph: "globe" };
     case "file": {
       const ext = /\.([a-z0-9]{1,4})$/i.exec(item.title)?.[1];
-      return { cat: "file", section: "Files", code: ext?.toUpperCase() ?? "FILE", glyph: "file" };
+      return { cat: "file", section: "Files", code: ext?.toUpperCase() ?? "File", glyph: "file" };
     }
     case "folder":
-      return { cat: "file", section: "Files", code: "DIR", glyph: "folder" };
+      return { cat: "file", section: "Files", code: "Folder", glyph: "folder" };
     case "scope":
-      return { cat: "cmd", section: "Scopes", code: "CMD", glyph: "search" };
+      return { cat: "cmd", section: "Scopes", code: "Command", glyph: "search" };
   }
 }
 
-/** The real app icon if cached, otherwise a pixel glyph in a bordered well. */
+/** The real app icon if cached, otherwise a pixel glyph on a soft tile. */
 export function ResultIcon({ item }: { item: ResultItem }) {
   const { cat, glyph } = describe(item);
   return (

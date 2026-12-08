@@ -49,11 +49,20 @@ export const ResultRow = memo(function ResultRow({ item, index, selected, query,
       </div>
       <span className="kit-row__meta">
         {selected ? (
-          <span className="kit-row__hint">↵ {enterLabel(item)}</span>
+          <>
+            <span className="kit-row__hint">{enterLabel(item)}</span>
+            <kbd>↵</kbd>
+          </>
         ) : (
-          index < 9 && <span>Alt {index + 1}</span>
+          <>
+            {item.kind === "web" ? (
+              <span className="kit-row__ext">Browser</span>
+            ) : (
+              index < 9 && <span>Alt {index + 1}</span>
+            )}
+            <span className="kit-row__code">{code}</span>
+          </>
         )}
-        <span className="kit-row__code">{code}</span>
       </span>
     </li>
   );

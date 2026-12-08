@@ -7,12 +7,14 @@ interface Props {
   status: string;
   /** The first hint is the primary one. Five at most. */
   hints: Hint[];
+  /** Hint whose keys are lit, e.g. while its panel is open. */
+  activeLabel?: string;
   /** Prompt shown while waiting for a second Enter on a destructive command. */
   confirm: string | null;
   error: string | null;
 }
 
-export function Footer({ status, hints, confirm, error }: Props) {
+export function Footer({ status, hints, activeLabel, confirm, error }: Props) {
   if (error || confirm) {
     return (
       <footer className="kit-footer">
@@ -23,10 +25,10 @@ export function Footer({ status, hints, confirm, error }: Props) {
         {confirm && !error && (
           <>
             <span className="kit-hint is-primary">
-              <kbd>↵</kbd> Confirm
+              <kbd>↵</kbd>Confirm
             </span>
             <span className="kit-hint">
-              <kbd>Esc</kbd> Cancel
+              <kbd>Esc</kbd>Cancel
             </span>
           </>
         )}
@@ -36,12 +38,12 @@ export function Footer({ status, hints, confirm, error }: Props) {
   return (
     <footer className="kit-footer">
       <span className="kit-footer__status">
-        <span className="kit-mark is-small" />
+        <span className="kit-footer__mark" />
         {status}
       </span>
       <span className="kit-footer__spacer" />
       {hints.slice(0, 5).map((h, i) => (
-        <span key={h.label} className={`kit-hint${i === 0 ? " is-primary" : ""}`}>
+        <span key={h.label} className={`kit-hint${i === 0 ? " is-primary" : ""}${h.label === activeLabel ? " is-active" : ""}`}>
           <span className="kit-keys">
             {h.keys.map((k) => (
               <kbd key={k}>{k}</kbd>

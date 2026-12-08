@@ -140,21 +140,25 @@ src-tauri/src/
   providers/               apps, calc, system, files, web (the Provider trait)
   files/                   filename index: matcher, MFT/USN reader, elevated
                            helper and pipe protocol, folder-walk fallback
-  win/                     Windows code: launching, Store apps, icons, acrylic
+  win/                     Windows code: launching, Store apps, icons, glass
 ```
 
 ### Look
 
-The design lives in `design/` ("pxl with a bit of glass"); the app's
-`src/styles/tokens.css` is a copy of `design/tokens.css`, so edit the design
-file first. Kit follows the Windows light/dark setting live. The blur is native
-Windows acrylic (CSS cannot blur the desktop from WebView2), so the window is
-exactly the size of the card: no outer shadow, nothing painted outside it. With
+The design lives in `design/` (liquid glass); the app's `src/styles/tokens.css`
+is a copy of `design/tokens.css`, so edit the design file first. Kit follows the
+Windows light/dark setting live. CSS cannot blur the desktop from WebView2, so
+the blur is native: a composition backdrop behind the webview, clipped to the
+card's 22px corners (`win/backdrop.rs`). If that cannot be created Kit falls
+back to system acrylic with Windows' 8px corners. There is no outer shadow. With
 Windows transparency effects off, or on battery saver, the card turns solid.
-Fonts (JetBrains Mono, Inter Tight, SIL OFL 1.1) are bundled from Fontsource.
+Fonts (Inter, JetBrains Mono, SIL OFL 1.1) are bundled from Fontsource; licence
+texts are in `public/licenses/`.
 
-In a debug build, `KIT_DEV_SHOW=1` shows the window at startup and keeps it
-open for visual checks.
+In a debug build, `KIT_DEV_SHOW=1` shows the window at startup, without taking
+focus, and keeps it open for visual checks. `KIT_DEV_FILES=<folder>` indexes
+only `<folder>iles`, with no usage history or drive indexing, for screenshots
+with sample data.
 
 ### Adding a provider
 

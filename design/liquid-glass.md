@@ -45,7 +45,7 @@ Sources:
 | Increased contrast, reduced motion | `prefers-contrast: more` and `prefers-reduced-motion` blocks in `tokens.css` | Exact | None |
 | Mica | Not used: it tints from the wallpaper only and doesn't show what is behind, wrong for a pop-up launcher | | |
 
-## The window corner: decision needed
+## The window corner
 
 Acrylic is painted by Windows over the whole window rectangle, and the window is exactly the card. Windows 11 rounds a window at about 8px (or 4px), not 22. A 22px CSS card on top of native acrylic would show acrylic spilling past its corners.
 
@@ -55,7 +55,9 @@ Acrylic is painted by Windows over the whole window rectangle, and the window is
 | **B. Own rounded backdrop** | 22px | Yes | Native code: a composition backdrop clipped to a rounded rect behind the webview | Unproven; needs a spike first |
 | **C. No acrylic** (`data-corners="liquid"` + a surface around .92) | 22px | No, a near-solid frosted look | Small: drop `set_effects`, pad the window so the CSS shadow shows | Low; the desktop barely reads through |
 
-Suggestion: ship A, then try B as a spike. Everything inside the card (capsules, rim, concentric rows, panel lens) is the same in all three.
+**Decided: B is shipped** (`src-tauri/src/win/backdrop.rs`: a host-backdrop composition visual behind the webview with an anti-aliased rounded clip), with A as the automatic fallback if it can't be created.
+
+Original suggestion: ship A, then try B as a spike. Everything inside the card (capsules, rim, concentric rows, panel lens) is the same in all three.
 
 ## Do
 

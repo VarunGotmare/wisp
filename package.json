@@ -10,7 +10,7 @@
     "tauri": "tauri"
   },
   "dependencies": {
-    "@fontsource/inter-tight": "^5.3.1",
+    "@fontsource/inter": "^5.3.1",
     "@fontsource/jetbrains-mono": "^5.3.1",
     "@tauri-apps/api": "^2.13.0",
     "react": "^19.3.1",

@@ -5,7 +5,9 @@ use crate::AppState;
 use std::time::Duration;
 use tauri::menu::{Menu, MenuItem, PredefinedMenuItem};
 use tauri::tray::{MouseButton, MouseButtonState, TrayIconBuilder, TrayIconEvent};
-use tauri::{AppHandle, Emitter, Manager, PhysicalPosition, WebviewWindow, WindowEvent};
+use tauri::{
+    AppHandle, Emitter, LogicalSize, Manager, PhysicalPosition, WebviewWindow, WindowEvent,
+};
 use tauri_plugin_global_shortcut::{GlobalShortcutExt, Shortcut, ShortcutState};
 
 const WINDOW: &str = "main";
@@ -72,10 +74,11 @@ pub fn pinned() -> bool {
 
 pub fn setup_window(app: &AppHandle) {
     let Some(win) = window(app) else { return };
-    appearance::square_frame(&win);
+    appearance::setup_frame(&win);
     appearance::apply_glass(&win);
     let handle = app.clone();
     win.on_window_event(move |event| match event {
+        WindowEvent::Resized(_) | WindowEvent::ScaleFactorChanged { .. } => appearance::resized(),
         // Dismiss when the user clicks elsewhere.
         WindowEvent::Focused(false) if !pinned() => hide(&handle),
         // Alt+F4 must not destroy the only window; Quit lives in the tray.
@@ -85,6 +88,15 @@ pub fn setup_window(app: &AppHandle) {
         }
         _ => {}
     });
+}
+
+/// Fits the window and its blur to the card's height (logical px). Must run on
+/// the UI thread.
+pub fn fit(app: &AppHandle, height: f64) {
+    let Some(win) = window(app) else { return };
+    // The tolerance stops float noise (96.000008) adding a pixel row.
+    let _ = win.set_size(LogicalSize::new(WIDTH, (height - 0.01).ceil()));
+    appearance::set_card(WIDTH, height);
 }
 
 pub fn toggle(app: &AppHandle) {
@@ -102,7 +114,10 @@ pub fn show(app: &AppHandle) {
     appearance::apply_glass(&win);
     let _ = win.show();
     let _ = win.unminimize();
-    let _ = win.set_focus();
+    // A pinned (debug) window must not take the keyboard from other apps.
+    if !pinned() {
+        let _ = win.set_focus();
+    }
     let _ = win.emit("launcher://shown", ());
     if let Some(state) = app.try_state::<AppState>() {
         state.apps.reindex_if_older_than(REINDEX_AFTER);

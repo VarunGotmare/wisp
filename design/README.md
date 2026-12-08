@@ -5,7 +5,7 @@
 - `mockup.html`: nine states (collapsed bar, open with suggestions and chips, typing, scope token, no matches, calculator, action panel, clipboard history, key-cap footer). Tabs switch theme, corners, accent, wallpaper and glass. Its `<style>` starts with a verbatim copy of `tokens.css`, so edit `tokens.css` first and copy the change across.
 - `pxl-language.md`: superseded. Kept for the pixel icon rules.
 
-This is the design only. `src/styles/` still has the previous look. Token names the app uses are unchanged, so the new `tokens.css` resolves there, but `app.css` needs the component changes below.
+The app implements this design: `src/styles/tokens.css` is a copy of `tokens.css`, so change both together. Screenshots of the running app are in `docs/screenshots/`.
 
 ## Layout
 

@@ -1,7 +1,11 @@
-import type { ItemAction } from "../lib/types";
+import { useLayoutEffect, useRef } from "react";
+import { drawLens } from "../lib/lens";
+import type { ItemAction, ResultItem } from "../lib/types";
+import { describe } from "./PixelIcon";
 
 interface Props {
-  title: string;
+  /** The row the actions belong to. */
+  item: ResultItem;
   actions: ItemAction[];
   selected: number;
   onHover: (index: number) => void;
@@ -9,10 +13,26 @@ interface Props {
 }
 
 /** The raised Ctrl+K menu over the footer. Keys are handled by the launcher. */
-export function ActionPanel({ title, actions, selected, onHover, onRun }: Props) {
+export function ActionPanel({ item, actions, selected, onHover, onRun }: Props) {
+  const panelRef = useRef<HTMLDivElement>(null);
+  const mapRef = useRef<SVGFEImageElement>(null);
+
+  useLayoutEffect(() => {
+    if (panelRef.current && mapRef.current) drawLens(panelRef.current, mapRef.current);
+  }, [actions.length]);
+
   return (
-    <div className="kit-actions" role="menu" aria-label={`Actions for ${title}`}>
-      <div className="kit-actions__head">{title}</div>
+    <div ref={panelRef} className="kit-actions" role="menu" aria-label={`Actions for ${item.title}`}>
+      <svg width="0" height="0" style={{ position: "absolute" }} aria-hidden="true">
+        <filter id="kit-lens" x="0" y="0" width="100%" height="100%" colorInterpolationFilters="sRGB">
+          <feImage ref={mapRef} x="0" y="0" preserveAspectRatio="none" result="map" />
+          <feDisplacementMap in="SourceGraphic" in2="map" scale="34" xChannelSelector="R" yChannelSelector="G" />
+        </filter>
+      </svg>
+      <div className={`kit-actions__head c-${describe(item).cat}`}>
+        <span className="kit-sq" />
+        <span>{item.title}</span>
+      </div>
       {actions.map((a, i) => (
         <button
           key={a.label}

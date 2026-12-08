@@ -18,5 +18,6 @@ export function useIndexStatus(active: boolean): IndexStatus | null {
 export function describeIndex(s: IndexStatus): string {
   const where = s.drives ? "all drives" : "your folders";
   const count = `${s.files.toLocaleString("en-GB")} files`;
-  return s.indexing ? `indexing ${where} · ${count}` : `${where} · ${count}`;
+  const text = s.indexing ? `indexing ${where} · ${count}` : `${where} · ${count}`;
+  return text[0].toUpperCase() + text.slice(1);
 }

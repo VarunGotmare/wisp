@@ -1,3 +1,5 @@
+import { KitMark } from "./KitMark";
+
 export interface Hint {
   keys: string[];
   label: string;
@@ -38,7 +40,7 @@ export function Footer({ status, hints, activeLabel, confirm, error }: Props) {
   return (
     <footer className="kit-footer">
       <span className="kit-footer__status">
-        <span className="kit-footer__mark" />
+        <KitMark className="kit-footer__mark" />
         {status}
       </span>
       <span className="kit-footer__spacer" />

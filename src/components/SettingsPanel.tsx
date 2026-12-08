@@ -3,6 +3,7 @@ import { api } from "../lib/api";
 import { formatHotkey, hotkeyFromEvent } from "../lib/hotkey";
 import { describeIndex, useIndexStatus } from "../lib/indexStatus";
 import type { ColorFormat, FilesBackend, Settings, ShortcutState, ShortcutStatuses } from "../lib/types";
+import { KitMark } from "./KitMark";
 
 const BACKENDS: { id: FilesBackend; label: string }[] = [
   { id: "auto", label: "Auto" },
@@ -125,7 +126,10 @@ export function SettingsPanel({ onClose }: Props) {
   return (
     <section className="kit-settings" aria-label="Settings">
       <header className="kit-settings__header">
-        <h1>Settings</h1>
+        <h1>
+          <KitMark />
+          Settings
+        </h1>
         <button className="kit-button" onClick={onClose}>
           Back <kbd>Esc</kbd>
         </button>

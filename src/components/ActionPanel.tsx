@@ -1,7 +1,7 @@
 import { useLayoutEffect, useRef } from "react";
 import { drawLens } from "../lib/lens";
 import type { ItemAction, ResultItem } from "../lib/types";
-import { describe } from "./PixelIcon";
+import { describe } from "./icons";
 
 interface Props {
   /** The row the actions belong to. */

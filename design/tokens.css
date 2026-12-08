@@ -57,7 +57,7 @@
   --kit-focus-ring: 2px solid var(--kit-accent);
   --kit-focus-offset: 2px;
 
-  /* ---- Category colours: only on the 8x8 pixel icons and tiny dots ----- */
+  /* ---- Category colours: only on tool icons and tiny dots ----- */
   --kit-cat-app: #22e4ff;
   --kit-cat-file: #ffe14d;
   --kit-cat-command: #a77bff;
@@ -108,7 +108,6 @@
   --kit-list-max-rows: 8;
   --kit-action-panel-width: 300px;
   --kit-preview-split: 42%;
-  --kit-chips-height: 40px;
   --kit-chip-height: 26px;
   --kit-scope-height: 28px;
   --kit-empty-height: 288px;

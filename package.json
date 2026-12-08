@@ -7,12 +7,13 @@
     "dev": "vite",
     "build": "tsc --noEmit && vite build",
     "typecheck": "tsc --noEmit",
-    "test": "node --experimental-strip-types --test src/lib/confirm.test.ts",
+    "test": "node --experimental-strip-types --test src/lib/confirm.test.ts src/lib/scopes.test.ts",
     "tauri": "tauri"
   },
   "dependencies": {
     "@fontsource/inter": "^5.3.1",
     "@fontsource/jetbrains-mono": "^5.3.1",
+    "@phosphor-icons/react": "^2.1.10",
     "@tauri-apps/api": "^2.13.0",
     "react": "^19.3.1",
     "react-dom": "^19.3.1"

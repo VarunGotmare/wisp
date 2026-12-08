@@ -1,13 +1,25 @@
-// Scopes behind the filter chips and the `/name` token in the search field.
+// Scopes behind the tool strip and the `/name` token in the search field.
 import type { ResultItem, Scope } from "./types";
 
-export const SCOPES: { id: Scope; label: string; cat: string; hint: string }[] = [
-  { id: "all", label: "All", cat: "fg", hint: "Search everything" },
-  { id: "apps", label: "Apps", cat: "app", hint: "Installed applications" },
-  { id: "files", label: "Files", cat: "file", hint: "Files and folders on this PC" },
-  { id: "commands", label: "Commands", cat: "cmd", hint: "System commands" },
-  { id: "color", label: "Colour", cat: "color", hint: "Pick, convert and copy colours" },
+/** `key`: Alt plus this opens the tool. A new tool is a new entry here. */
+export const SCOPES: { id: Scope; label: string; key: string; cat: string; hint: string }[] = [
+  { id: "all", label: "All", key: "0", cat: "fg", hint: "Search everything" },
+  { id: "apps", label: "Apps", key: "A", cat: "app", hint: "Installed applications" },
+  { id: "files", label: "Files", key: "F", cat: "file", hint: "Files and folders on this PC" },
+  { id: "commands", label: "Commands", key: "P", cat: "cmd", hint: "System commands" },
+  { id: "color", label: "Colour", key: "C", cat: "color", hint: "Pick, convert and copy colours" },
 ];
+
+type KeyPress = Pick<KeyboardEvent, "key" | "code" | "altKey" | "ctrlKey" | "metaKey" | "shiftKey" | "getModifierState">;
+
+/** The tool an Alt+letter chord opens, if any. */
+export function scopeForKey(e: KeyPress): Scope | null {
+  // AltGr arrives as Ctrl+Alt and types characters: never a shortcut.
+  if (!e.altKey || e.ctrlKey || e.metaKey || e.shiftKey || e.getModifierState("AltGraph")) return null;
+  // The letter on the key cap; by position on layouts without Latin letters.
+  const pressed = /^[a-z0-9]$/i.test(e.key) ? e.key : e.code.replace(/^(Key|Digit)/, "");
+  return SCOPES.find((s) => s.key === pressed.toUpperCase())?.id ?? null;
+}
 
 export function nextScope(current: Scope, step: 1 | -1): Scope {
   const i = SCOPES.findIndex((s) => s.id === current);

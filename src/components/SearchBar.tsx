@@ -1,7 +1,8 @@
+import { MagnifyingGlassIcon } from "@phosphor-icons/react";
 import { forwardRef } from "react";
 import { SCOPES } from "../lib/scopes";
 import type { Scope } from "../lib/types";
-import { PixelIcon } from "./PixelIcon";
+import { SCOPE_ICONS } from "./icons";
 
 interface Props {
   value: string;
@@ -18,15 +19,17 @@ export const SearchBar = forwardRef<HTMLInputElement, Props>(function SearchBar(
 ) {
   const token = scope === "all" ? null : SCOPES.find((s) => s.id === scope)!;
 
+  const TokenIcon = token && SCOPE_ICONS[token.id];
+
   return (
     <div className="kit-search">
       <span className="kit-search__icon">
-        <PixelIcon glyph="search" />
+        <MagnifyingGlassIcon size={20} aria-hidden="true" />
       </span>
       {token && (
         <span className={`kit-scope c-${token.cat}`}>
-          <span className="kit-sq" />
-          {token.label}
+          {TokenIcon && <TokenIcon size={18} weight="fill" aria-hidden="true" />}
+          <span className="kit-scope__name">{token.label}</span>
         </span>
       )}
       <input

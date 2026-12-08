@@ -3,18 +3,18 @@ import { ActionPanel } from "./components/ActionPanel";
 import { CalculatorResult } from "./components/CalculatorResult";
 import { ColorView } from "./components/ColorView";
 import { EmptyState } from "./components/EmptyState";
-import { FilterChips } from "./components/FilterChips";
 import { Footer, type Hint } from "./components/Footer";
 import { ResultList, toSections } from "./components/ResultList";
 import { enterLabel } from "./components/ResultRow";
 import { SearchBar } from "./components/SearchBar";
 import { SettingsPanel } from "./components/SettingsPanel";
+import { ToolStrip } from "./components/ToolStrip";
 import { api, onColorPicked, onLauncher } from "./lib/api";
 import { looksLikeColor } from "./lib/color";
 import { confirmStep, type Armed } from "./lib/confirm";
 import { onFileDrop } from "./lib/drag";
 import { describeIndex, useIndexStatus } from "./lib/indexStatus";
-import { nextScope, parseScopeToken, scopeRows } from "./lib/scopes";
+import { nextScope, parseScopeToken, scopeForKey, scopeRows } from "./lib/scopes";
 import type { ColorInfo, ItemAction, Picked, ResultItem, Scope } from "./lib/types";
 
 type View = "search" | "settings";
@@ -254,6 +254,14 @@ export default function App() {
         return;
       }
       if (view !== "search") return;
+      const tool = panel === null ? scopeForKey(e) : null;
+      if (tool) {
+        e.preventDefault();
+        // A half-typed "/…" is only a way of choosing a scope.
+        if (query.startsWith("/")) setQuery("");
+        changeScope(tool);
+        return;
+      }
       // The colour view handles its own keys; these two stay launcher-wide.
       if (colorView && e.key !== "Tab" && e.key !== "Backspace") return;
       const key = e.key.toLowerCase();
@@ -286,7 +294,7 @@ export default function App() {
       } else if (e.key === "Tab") {
         e.preventDefault();
         // Autocomplete only when the selected command takes arguments;
-        // otherwise Tab walks the scope chips.
+        // otherwise Tab walks the tool strip.
         const completion = e.shiftKey ? undefined : rows[selected]?.completion;
         if (completion) changeQuery(completion);
         else if (isEmpty) setScope("all");
@@ -306,7 +314,7 @@ export default function App() {
         run(Number(e.code.slice(5)) - 1, e.repeat);
       }
     },
-    [view, query, scope, rows, selected, confirming, isEmpty, run, changeQuery, panel, menu, runMenu, colorView],
+    [view, query, scope, rows, selected, confirming, isEmpty, run, changeQuery, changeScope, panel, menu, runMenu, colorView],
   );
 
   useEffect(() => {
@@ -316,7 +324,7 @@ export default function App() {
 
   const confirm = selectedItem && confirming?.id === selectedItem.id ? selectedItem.confirm : null;
   const calc = rows[0]?.kind === "calc" ? rows[0] : null;
-  const showChips = !query || scope !== "all";
+  const showTools = !query || scope !== "all";
   const hasBody = rows.length > 0 || isEmpty || error !== null || scope === "files";
   const count = `${rows.length} result${rows.length === 1 ? "" : "s"}`;
   const status =
@@ -325,7 +333,7 @@ export default function App() {
   const hints: Hint[] = [];
   if (selectedItem) hints.push({ keys: ["↵"], label: enterLabel(selectedItem) });
   hints.push({ keys: ["↑", "↓"], label: "Move" });
-  hints.push({ keys: ["Tab"], label: selectedItem?.completion ? "Complete" : "Scope" });
+  hints.push({ keys: ["Tab"], label: selectedItem?.completion ? "Complete" : "Tools" });
   if (menu.length) hints.push({ keys: ["Ctrl", "K"], label: "Actions" });
   hints.push({ keys: ["Esc"], label: query || scope !== "all" ? "Clear" : "Close" });
 
@@ -343,7 +351,7 @@ export default function App() {
               count={rows.length}
               onChange={changeQuery}
             />
-            {showChips && <FilterChips scope={scope} onChange={changeScope} />}
+            {showTools && <ToolStrip scope={scope} onChange={changeScope} />}
             {colorView && (
               <ColorView
                 typed={typed?.info ?? null}

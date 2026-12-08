@@ -2,7 +2,7 @@ import { memo, useRef, type PointerEvent } from "react";
 import { startDrag } from "../lib/drag";
 import type { ResultItem } from "../lib/types";
 import { Highlight } from "./Highlight";
-import { describe, ResultIcon } from "./PixelIcon";
+import { describe, ResultIcon } from "./icons";
 
 interface Props {
   item: ResultItem;
@@ -78,7 +78,7 @@ export const ResultRow = memo(function ResultRow({ item, index, selected, query,
         press.current = null;
       }}
     >
-      <ResultIcon item={item} />
+      <ResultIcon item={item} selected={selected} />
       <div className="kit-row__text">
         <span className="kit-row__title">
           <Highlight text={item.title} query={query} />

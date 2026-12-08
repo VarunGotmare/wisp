@@ -4,6 +4,7 @@ use crate::win::{appearance, dragout, keyhook};
 use crate::AppState;
 use std::sync::{Mutex, MutexGuard};
 use std::time::Duration;
+use tauri::image::Image;
 use tauri::menu::{Menu, MenuItem, PredefinedMenuItem};
 use tauri::tray::{MouseButton, MouseButtonState, TrayIconBuilder, TrayIconEvent};
 use tauri::{
@@ -307,6 +308,35 @@ fn place_on_active_monitor(win: &WebviewWindow) {
     let _ = win.set_position(PhysicalPosition::new(x, y));
 }
 
+/// The pocket knife for the tray: white on a dark taskbar, black on a light one,
+/// drawn for each display scale. See design/logo/final.
+fn tray_png(light: bool, dpi: u32) -> &'static [u8] {
+    macro_rules! png {
+        ($name:literal) => {
+            include_bytes!(concat!("../../design/logo/final/", $name))
+        };
+    }
+    // 100, 125, 150 and 200% scaling want 16, 20, 24 and 32px.
+    match (light, dpi) {
+        (false, ..=108) => png!("tray-dark-16.png"),
+        (false, ..=132) => png!("tray-dark-20.png"),
+        (false, ..=168) => png!("tray-dark-24.png"),
+        (false, _) => png!("tray-dark-32.png"),
+        (true, ..=108) => png!("tray-light-16.png"),
+        (true, ..=132) => png!("tray-light-20.png"),
+        (true, ..=168) => png!("tray-light-24.png"),
+        (true, _) => png!("tray-light-32.png"),
+    }
+}
+
+fn tray_icon(light: bool) -> tauri::Result<Image<'static>> {
+    #[cfg(windows)]
+    let dpi = unsafe { windows::Win32::UI::HiDpi::GetDpiForSystem() };
+    #[cfg(not(windows))]
+    let dpi = 96;
+    Image::from_bytes(tray_png(light, dpi))
+}
+
 pub fn setup_tray(app: &AppHandle) -> tauri::Result<()> {
     let show_item = MenuItem::with_id(app, "show", "Show Kit", true, None::<&str>)?;
     let settings_item = MenuItem::with_id(app, "settings", "Settings…", true, None::<&str>)?;
@@ -314,7 +344,7 @@ pub fn setup_tray(app: &AppHandle) -> tauri::Result<()> {
     let separator = PredefinedMenuItem::separator(app)?;
     let menu = Menu::with_items(app, &[&show_item, &settings_item, &separator, &quit_item])?;
 
-    let mut builder = TrayIconBuilder::with_id("kit")
+    let builder = TrayIconBuilder::with_id("kit")
         .tooltip("Kit")
         .menu(&menu)
         .show_menu_on_left_click(false)
@@ -337,9 +367,30 @@ pub fn setup_tray(app: &AppHandle) -> tauri::Result<()> {
                 show(tray.app_handle());
             }
         });
-    if let Some(icon) = app.default_window_icon() {
-        builder = builder.icon(icon.clone());
-    }
-    builder.build(app)?;
+    let tray = builder
+        .icon(tray_icon(appearance::taskbar_is_light())?)
+        .build(app)?;
+    appearance::watch_taskbar_theme(move |light| {
+        if let Err(e) = tray_icon(light).and_then(|icon| tray.set_icon(Some(icon))) {
+            log::warn!("tray icon: {e}");
+        }
+    });
     Ok(())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn tray_icon_follows_theme_and_scale() {
+        for (dpi, size) in [(96, 16), (120, 20), (144, 24), (192, 32)] {
+            for (light, shade) in [(false, 255), (true, 0)] {
+                let icon = Image::from_bytes(tray_png(light, dpi)).unwrap();
+                assert_eq!((icon.width(), icon.height()), (size, size));
+                let mark = icon.rgba().chunks(4).find(|p| p[3] == 255).unwrap();
+                assert_eq!(&mark[..3], [shade; 3]);
+            }
+        }
+    }
 }

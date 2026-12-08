@@ -1,6 +1,6 @@
 import { useEffect, useRef } from "react";
 import type { ResultItem } from "../lib/types";
-import { describe } from "./PixelIcon";
+import { describe } from "./icons";
 import { ResultRow } from "./ResultRow";
 
 export interface Section {

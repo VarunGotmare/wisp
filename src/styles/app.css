@@ -86,7 +86,7 @@ button {
 ::-webkit-scrollbar-thumb { border-radius: var(--kit-radius-pill); background: var(--kit-line-faint); }
 ::-webkit-scrollbar-thumb:hover { background: var(--kit-line-hover); }
 
-/* Category colours: only on dots and pixel glyphs. */
+/* Category colours: only on dots and icons. */
 .c-app { --c: var(--kit-cat-app); }
 .c-file { --c: var(--kit-cat-file); }
 .c-cmd { --c: var(--kit-cat-command); }
@@ -143,7 +143,7 @@ kbd {
   color: var(--kit-fg-muted);
 }
 
-.kit-search__icon svg { display: block; width: 16px; height: 16px; }
+.kit-search__icon svg { display: block; }
 
 .kit-search__input {
   flex: 1;
@@ -179,37 +179,84 @@ kbd {
   background: var(--kit-glass-field);
 }
 
+/* The open tool: flat, with the tab strip's accent underline. */
 .kit-scope {
   display: inline-flex;
   align-items: center;
-  gap: 7px;
+  gap: 8px;
   flex: none;
-  height: var(--kit-scope-height);
-  margin-right: -4px;
-  padding: 0 11px 0 10px;
-  font: var(--kit-text-meta);
-  border-radius: var(--kit-radius-pill);
-  background: var(--kit-glass-selected);
-  box-shadow: var(--kit-glass-selected-rim);
+  align-self: stretch;
+  margin-bottom: -1px;
+  border-bottom: 2px solid var(--kit-accent);
+  font: 600 13px/1 var(--kit-font-sans);
 }
 
-/* --- Filter chips --- */
-.kit-chips {
+.kit-scope svg { color: var(--c); }
+
+/* --- Tool strip: no containers, hairlines between names --- */
+.kit-tabs {
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(0, 1fr);
+  height: 47px; /* 46 and the divider */
+  padding: 0 var(--kit-inset);
+  border-bottom: 1px solid var(--kit-glass-divider);
+}
+
+/* At the foot of the card: lift the underline clear of the rounded corners. */
+.kit-tabs:last-child { height: 52px; padding-bottom: 6px; border-bottom: 0; }
+
+.kit-tab {
+  position: relative;
   display: flex;
   align-items: center;
-  gap: 6px;
-  height: var(--kit-chips-height);
-  padding: 0 var(--kit-space-3);
+  justify-content: center;
+  gap: 7px;
+  min-width: 0;
+  padding-top: 3px;
+  font: 500 12px/1 var(--kit-font-sans);
+  color: var(--kit-fg-muted);
+  cursor: pointer;
 }
 
-.kit-chips:not(:last-child) { border-bottom: 1px solid var(--kit-glass-divider); }
+.kit-tab svg { flex: none; color: var(--c); }
+.kit-tab__name { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
 
-.kit-chips__label {
-  margin: 0 4px 0 8px;
-  font: var(--kit-text-label);
+.kit-tab__key {
+  position: absolute;
+  top: 5px;
+  right: 7px;
+  font: 600 9px/1 var(--kit-font-mono);
   color: var(--kit-fg-subtle);
 }
 
+.kit-tab + .kit-tab::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  top: 16px;
+  width: 1px;
+  height: 18px;
+  background: var(--kit-glass-divider);
+}
+
+.kit-tab::after {
+  content: "";
+  position: absolute;
+  left: 12px;
+  right: 12px;
+  bottom: -1px;
+  height: 2px;
+}
+
+.kit-tabs:last-child .kit-tab::after { bottom: 0; }
+.kit-tab:hover { color: var(--kit-fg); }
+.kit-tab:hover::after { background: var(--kit-fg-subtle); }
+.kit-tab.is-on { color: var(--kit-fg); font-weight: 600; }
+.kit-tab.is-on::after { left: 8px; right: 8px; background: var(--kit-accent); }
+.kit-tab.is-on .kit-tab__key { color: var(--kit-accent); }
+
+/* Settings choices. */
 .kit-chip {
   display: inline-flex;
   align-items: center;
@@ -224,7 +271,6 @@ kbd {
   transition: color var(--kit-dur-base), background var(--kit-dur-base);
 }
 
-.kit-chip .kit-sq { width: 6px; height: 6px; }
 .kit-chip:hover { color: var(--kit-fg); }
 
 .kit-chip.is-on {
@@ -232,8 +278,6 @@ kbd {
   background: var(--kit-accent-soft);
   box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--kit-accent) 38%, transparent);
 }
-
-.kit-chip__x { margin-left: 1px; font-size: 10px; color: var(--kit-fg-muted); }
 
 /* --- Result list --- */
 .kit-list {
@@ -296,7 +340,8 @@ kbd {
   background: var(--kit-glass-field);
 }
 
-.kit-well svg,
+.kit-well svg { display: block; }
+
 .kit-well img {
   display: block;
   width: 16px;
@@ -441,7 +486,7 @@ kbd {
 
 :root[data-corners="native"] .kit-empty__icon { border-radius: var(--kit-radius-card); }
 
-.kit-empty__icon svg { display: block; width: 24px; height: 24px; }
+.kit-empty__icon svg { display: block; }
 
 .kit-empty__title {
   max-width: 600px;
@@ -504,13 +549,7 @@ kbd {
   font-variant-numeric: tabular-nums;
 }
 
-.kit-footer__mark {
-  width: 6px;
-  height: 6px;
-  flex: none;
-  border-radius: 50%;
-  background: var(--kit-fg-subtle);
-}
+.kit-footer__mark { flex: none; }
 
 .kit-footer__spacer { flex: 1; }
 .kit-footer__message { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
@@ -703,7 +742,7 @@ kbd {
 .kit-color__action { flex: none; padding: 0 var(--kit-space-2); cursor: pointer; }
 .kit-color__action:hover { color: var(--kit-fg); }
 .kit-color__pick { margin: 0; height: 26px; color: var(--kit-fg); }
-.kit-color__pick svg { width: 12px; height: 12px; color: var(--kit-cat-color); }
+.kit-color__pick svg { color: var(--kit-cat-color); }
 
 .kit-toast {
   position: absolute;
@@ -739,7 +778,7 @@ kbd {
   padding: var(--kit-space-1) 0 0 var(--kit-space-3);
 }
 
-.kit-settings__header h1 { margin: 0; font: var(--kit-text-label); color: var(--kit-fg-muted); }
+.kit-settings__header h1 { display: flex; align-items: center; gap: 8px; margin: 0; font: var(--kit-text-label); color: var(--kit-fg-muted); }
 .kit-settings .kit-button { margin-top: 0; }
 
 .kit-settings__row {

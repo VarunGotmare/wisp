@@ -1,10 +1,10 @@
 // The colour view: swatch, editor, contrast, formats and pick history. All the
 // colour maths is in src-tauri/src/color.rs.
+import { EyedropperIcon } from "@phosphor-icons/react";
 import { useCallback, useEffect, useState } from "react";
 import { api } from "../lib/api";
 import type { ColorFormat, ColorInfo, Picked } from "../lib/types";
 import { Footer } from "./Footer";
-import { PixelIcon } from "./PixelIcon";
 
 /** Shown before anything has been picked. */
 const FALLBACK = "#6FD69A";
@@ -220,7 +220,7 @@ export function ColorView({ typed, invalid, picked, onTyped }: Props) {
             </button>
           )}
           <button type="button" tabIndex={-1} className="kit-button kit-color__pick" onClick={() => api.pickColor().catch(fail)}>
-            <PixelIcon glyph="dropper" />
+            <EyedropperIcon size={14} aria-hidden="true" />
             Pick
           </button>
         </div>

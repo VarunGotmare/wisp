@@ -1,6 +1,6 @@
+import { MagnifyingGlassIcon } from "@phosphor-icons/react";
 import { SCOPES } from "../lib/scopes";
 import type { Scope } from "../lib/types";
-import { PixelIcon } from "./PixelIcon";
 
 const W = 750;
 const H = 288;
@@ -26,7 +26,7 @@ export function EmptyState({ query, scope, note, onClear, onWiden }: Props) {
       </svg>
       <div className="kit-empty__body">
         <span className="kit-empty__icon">
-          <PixelIcon glyph="search" />
+          <MagnifyingGlassIcon size={24} aria-hidden="true" />
         </span>
         <span className="kit-empty__title">
           Nothing {scope === "all" ? "" : `in ${label} `}matches “{query}”

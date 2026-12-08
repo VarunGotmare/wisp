@@ -29,7 +29,8 @@ Built with Tauri 2 (Rust), React and TypeScript (Vite).
 | Alt+1 … Alt+9 | Run result 1 to 9 |
 | Ctrl+K | Actions for the selected file |
 | Ctrl+Enter | Open the containing folder |
-| Tab / Shift+Tab | Complete a row that takes arguments, otherwise next / previous scope chip |
+| Tab / Shift+Tab | Complete a row that takes arguments, otherwise next / previous tool in the tab strip |
+| Alt+A / F / P / C, Alt+0 | Open Apps, Files, Commands, Colour, or All |
 | `/apps `, `/files `, `/commands ` | Search inside one scope (Backspace removes it) |
 | Esc | Cancel a confirmation, clear the query or scope, then hide Kit |
 
@@ -198,7 +199,7 @@ when Kit opens if it is more than 10 minutes old.
 ```
 src/                       React UI
   App.tsx                  state, keyboard handling, window sizing
-  components/              SearchBar, FilterChips, ResultList, ResultRow,
+  components/              SearchBar, ToolStrip, ResultList, ResultRow,
                            EmptyState, Footer, SettingsPanel, …
   lib/api.ts               typed wrappers for Tauri commands and events
   lib/types.ts             mirrors the Rust result types

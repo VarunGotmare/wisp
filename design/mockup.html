@@ -1174,6 +1174,10 @@ kbd { display: inline-flex; align-items: center; justify-content: center; min-wi
     });
   });
   pixelWallpaper(); spec(); lens(); play();
+
+  // Narrow viewers: scale the whole page so the 750px card is never clipped.
+  function fit() { document.querySelector(".page").style.zoom = Math.min(1, root.clientWidth / 910); }
+  addEventListener("resize", fit); fit();
 })();
 </script>
 </body>

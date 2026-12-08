@@ -1,109 +1,108 @@
 <!doctype html>
-<html lang="en" data-theme="dark" data-glass="on">
+<html lang="en" data-theme="dark" data-glass="on" data-corners="liquid" data-accent="mint">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Kit — launcher mockup · pxl glass</title>
-<!-- Fonts: JetBrains Mono + Inter Tight (both SIL OFL 1.1), via Fontsource on jsDelivr.
-     The app bundles the same files locally; see design/README.md. -->
-<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/jetbrains-mono@5/300.css">
+<title>Kit launcher – liquid glass</title>
+<!-- Fonts: Inter + JetBrains Mono (SIL OFL 1.1) via Fontsource on jsDelivr; the app bundles them. -->
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/inter@5/400.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/inter@5/500.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/inter@5/600.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/inter@5/700.css">
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/jetbrains-mono@5/400.css">
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/jetbrains-mono@5/500.css">
-<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/inter-tight@5/400.css">
-<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/inter-tight@5/500.css">
 <style>
 /* ---- Inlined from design/tokens.css (source of truth) — keep identical ---- */
 /* ==========================================================================
-   Kit — design tokens · pxl design language
+   Kit — design tokens · liquid glass
    Source of truth for colour, type, radius, spacing, shadow, blur, motion.
-   Values marked [site] are copied from brainy.pxlvzn.in (base.css, style.css,
-   views.css, app.js). Values marked [kit] are launcher additions in the same
-   spirit. See design/pxl-language.md for the rules.
+   See design/liquid-glass.md for the rules and what Windows can reproduce.
 
-   Dark is the language. The site has no light mode, so the light variant
-   below is derived [kit] and applies with data-theme="light" on <html>;
-   the app sets that attribute from the Windows light/dark setting.
-   It does not follow the OS on its own.
+   Dark is the default. The app sets data-theme="light" on <html> from the
+   Windows app theme, data-glass="off" when transparency is off, and
+   data-corners="native" while the window uses Windows' own 8px corners.
+   Token names match the previous set so app.css keeps resolving.
    ========================================================================== */
 
 :root {
   color-scheme: dark;
 
-  /* ---- Type ------------------------------------------------------------ */
-  /* [site] JetBrains Mono for all chrome; Inter Tight for content text.     */
+  /* ---- Type: system-like sans everywhere, mono only for keys and code --- */
+  --kit-font-sans: "Inter", "Segoe UI Variable Text", "Segoe UI", system-ui, sans-serif;
   --kit-font-mono: "JetBrains Mono", "Cascadia Mono", ui-monospace, Consolas, monospace;
-  --kit-font-sans: "Inter Tight", "Segoe UI Variable Text", "Segoe UI", system-ui, sans-serif;
 
-  --kit-text-query: 300 20px/28px var(--kit-font-mono);      /* [kit] search input */
-  --kit-text-title: 400 14px/20px var(--kit-font-sans);      /* [site] .pal li .t */
-  --kit-text-body: 400 13px/18px var(--kit-font-sans);       /* [site] .results li */
-  --kit-text-small: 400 12px/16px var(--kit-font-sans);      /* [site] .rs-w, .pk-s */
-  --kit-text-label: 400 10px/14px var(--kit-font-mono);      /* [site] .md h2, .vnav a */
-  --kit-text-code: 400 11px/14px var(--kit-font-mono);       /* [site] .legend li, .p-meta */
-  --kit-text-kbd: 400 9.5px/1 var(--kit-font-mono);          /* [site] .ctx kbd */
-  --kit-text-result: 500 40px/44px var(--kit-font-sans);     /* [site] h1 / .tile b weight */
-  --kit-text-stat: 300 20px/1 var(--kit-font-mono);          /* [site] .stat-v */
+  --kit-text-query: 400 20px/28px var(--kit-font-sans);
+  --kit-text-title: 500 14px/20px var(--kit-font-sans);
+  --kit-text-body: 400 13px/18px var(--kit-font-sans);
+  --kit-text-small: 400 12px/16px var(--kit-font-sans);
+  --kit-text-label: 600 11px/14px var(--kit-font-sans);    /* group heads */
+  --kit-text-meta: 500 11px/14px var(--kit-font-sans);     /* row status, footer */
+  --kit-text-code: 400 12px/19px var(--kit-font-mono);     /* clipboard preview */
+  --kit-text-kbd: 500 10px/1 var(--kit-font-mono);
+  --kit-text-result: 600 40px/44px var(--kit-font-sans);
+  --kit-text-stat: 400 22px/1 var(--kit-font-sans);
 
-  --kit-track-label: 0.2em;    /* [site] caps labels, tabs, dock headers */
-  --kit-track-hint: 0.14em;    /* [site] buttons, kbd hints */
-  --kit-track-code: 0.08em;    /* [site] counts, coords, type codes */
-  --kit-track-title: -0.015em; /* [site] .p-title */
+  --kit-track-label: 0.005em;
+  --kit-track-hint: 0;
+  --kit-track-code: 0.02em;
+  --kit-track-title: -0.011em;
 
-  /* ---- Surface (dark) [site] ------------------------------------------ */
-  --kit-bg: #050505;                                   /* base.css --bg */
-  --kit-bg-card: linear-gradient(180deg, rgba(14, 14, 14, 0.97), rgba(6, 6, 6, 0.99)); /* .pal */
-  --kit-bg-card-solid: #0b0b0b;                        /* .card, .menu-mv */
-  --kit-bg-elevated: linear-gradient(180deg, rgba(16, 16, 16, 0.96), rgba(7, 7, 7, 0.98)); /* .ctx */
-  --kit-bg-glass: rgba(10, 10, 10, 0.72);              /* base.css --glass */
-  --kit-bg-inset: rgba(255, 255, 255, 0.04);           /* .md pre */
-  --kit-bg-field: rgba(255, 255, 255, 0.03);           /* inputs */
-  --kit-bg-hover: rgba(255, 255, 255, 0.025);          /* .list li:hover */
-  --kit-bg-selected: rgba(255, 255, 255, 0.06);        /* .results li.active, .pal li.on */
-  --kit-bg-menu-hover: rgba(255, 255, 255, 0.07);      /* .ctx button:hover */
+  /* ---- Text and lines (dark) ------------------------------------------- */
+  --kit-fg: #f5f5f7;
+  --kit-fg-body: rgba(245, 245, 247, 0.88);
+  --kit-fg-muted: rgba(235, 235, 245, 0.64);
+  --kit-fg-subtle: rgba(235, 235, 245, 0.42);
+  --kit-fg-on-fg: #141416;
 
-  --kit-line: rgba(242, 242, 242, 0.1);                /* --line: every border */
-  --kit-line-faint: rgba(242, 242, 242, 0.14);         /* --faint: kbd borders */
-  --kit-line-hover: rgba(242, 242, 242, 0.4);          /* border on hover/focus */
+  --kit-line: rgba(255, 255, 255, 0.1);
+  --kit-line-faint: rgba(255, 255, 255, 0.13);
+  --kit-line-hover: rgba(255, 255, 255, 0.24);
 
-  --kit-fg: #f2f2f2;                                   /* --fg */
-  --kit-fg-body: rgba(242, 242, 242, 0.86);            /* .md */
-  --kit-fg-muted: rgba(242, 242, 242, 0.5);            /* --dim */
-  --kit-fg-subtle: rgba(242, 242, 242, 0.3);           /* .dock-n, .build, placeholder */
-  --kit-fg-on-fg: #050505;                             /* text on inverted chips */
+  --kit-bg: #101014;
+  --kit-bg-card-solid: #242428;
+  --kit-bg-raised-solid: #2e2e33;
+  --kit-bg-inset: rgba(0, 0, 0, 0.22);
+  --kit-bg-menu-hover: rgba(255, 255, 255, 0.11);
 
-  /* ---- Accent: one neon green [site] ---------------------------------- */
-  --kit-accent: #39ff6a;                               /* --accent */
-  --kit-accent-soft: rgba(57, 255, 106, 0.08);         /* .st-chips button.on */
-  --kit-accent-select: rgba(57, 255, 106, 0.28);       /* ::selection */
-  --kit-accent-glow: 0 0 12px var(--kit-accent);       /* .panel::before */
-  --kit-focus-ring: 1px solid var(--kit-accent);       /* :focus-visible outline */
+  /* ---- Accent: one calm green, used sparingly, never glowing ----------- */
+  --kit-accent: #6fd69a;
+  --kit-accent-soft: rgba(111, 214, 154, 0.16);
+  --kit-accent-select: rgba(111, 214, 154, 0.3);
+  --kit-accent-glow: 0 0 0 transparent;
+  --kit-focus-ring: 2px solid var(--kit-accent);
   --kit-focus-offset: 2px;
 
-  /* ---- Category colours [site] app.js PALETTE --------------------------
-     Only on 7-8px squares, pixel glyphs and swatches, with a glow.
-     Never as text colour or as a fill bigger than a glyph.               */
-  --kit-cat-app: #22e4ff;        /* productivity cyan */
-  --kit-cat-file: #ffe14d;       /* business yellow */
-  --kit-cat-command: #a77bff;    /* learning violet */
-  --kit-cat-clipboard: #ff4fd8;  /* design pink */
-  --kit-cat-calc: #ffa94d;       /* life orange */
-  --kit-cat-web: #4d6bff;        /* ai blue */
-  --kit-cat-system: #a0a4ab;     /* misc grey */
-  --kit-cat-glow: 10px;          /* .legend li .sq box-shadow blur */
+  /* ---- Category colours: only on the 8x8 pixel icons and tiny dots ----- */
+  --kit-cat-app: #22e4ff;
+  --kit-cat-file: #ffe14d;
+  --kit-cat-command: #a77bff;
+  --kit-cat-clipboard: #ff4fd8;
+  --kit-cat-calc: #ffa94d;
+  --kit-cat-web: #4d6bff;
+  --kit-cat-system: #a0a4ab;
+  --kit-cat-glow: 0px;
 
-  /* ---- Status [site] -------------------------------------------------- */
-  --kit-success: #39ff6a;        /* accent doubles as success */
-  --kit-warning: #ffb44d;        /* search.html #state.off */
-  --kit-danger: #ff5f6d;         /* .m-err, danger buttons */
-  --kit-danger-menu: #ff6b78;    /* .ctx button.danger */
-  --kit-danger-soft: rgba(255, 95, 109, 0.12);
+  /* ---- Status ----------------------------------------------------------- */
+  --kit-success: var(--kit-accent);
+  --kit-warning: #ffbe5c;
+  --kit-danger: #ff6961;
+  --kit-danger-menu: #ff7a73;
+  --kit-danger-soft: rgba(255, 105, 97, 0.18);
 
-  /* ---- Radius [site] -------------------------------------------------- */
-  /* Everything is square. The only round thing on the site is a 1px ring
-     marker (.sq.ring). Do not add radius.                                   */
-  --kit-radius: 0;
+  /* ---- Radius: concentric (child = parent radius - inset) -------------- */
+  --kit-radius-bar: 28px;        /* collapsed bar: a capsule */
+  --kit-radius-card: 22px;       /* expanded launcher */
+  --kit-inset: 8px;              /* gap between the card edge and what's in it */
+  --kit-radius-row: calc(var(--kit-radius-card) - var(--kit-inset));            /* 14 */
+  --kit-radius-popover: 16px;
+  --kit-popover-pad: 6px;
+  --kit-radius-menu-item: calc(var(--kit-radius-popover) - var(--kit-popover-pad)); /* 10 */
+  --kit-radius-well: 7px;        /* icon tile inside a row */
+  --kit-radius-kbd: 6px;
+  --kit-radius-pill: 999px;      /* chips, scope token, buttons, badges */
+  --kit-radius: var(--kit-radius-kbd);   /* old name, still used by app.css */
 
-  /* ---- Spacing (4px grid) [kit], site paddings noted in pxl-language.md - */
+  /* ---- Spacing (4px grid) ---------------------------------------------- */
   --kit-space-1: 4px;
   --kit-space-2: 8px;
   --kit-space-3: 12px;
@@ -112,96 +111,93 @@
   --kit-space-6: 24px;
   --kit-space-8: 32px;
 
-  /* ---- Layout [kit] --------------------------------------------------- */
+  /* ---- Layout (unchanged from the previous design) --------------------- */
   --kit-launcher-width: 750px;
   --kit-search-height: 56px;
   --kit-row-height: 40px;
   --kit-group-header-height: 28px;
-  --kit-footer-height: 34px;
-  --kit-icon-well: 24px;         /* 1px-bordered square holding a 16px pixel glyph */
-  --kit-pixel: 2px;              /* one glyph pixel: 8x8 grid at 2px = 16px */
-  --kit-marker: 8px;             /* category square (.sq) */
+  --kit-footer-height: 36px;
+  --kit-icon-well: 26px;
+  --kit-pixel: 2px;
+  --kit-marker: 7px;
   --kit-list-max-rows: 8;
   --kit-action-panel-width: 300px;
   --kit-preview-split: 42%;
+  --kit-chips-height: 40px;
+  --kit-chip-height: 26px;
+  --kit-scope-height: 28px;
+  --kit-empty-height: 288px;
 
-  /* ---- Shadow, blur, texture [site] ----------------------------------- */
-  --kit-blur-card: 18px;                                   /* .panel */
-  --kit-blur-popover: 14px;                                /* .ctx */
-  --kit-shadow-card: 0 0 0 1px rgba(0, 0, 0, 0.6), 0 30px 90px rgba(0, 0, 0, 0.7);  /* .modal-card + .pal */
-  --kit-shadow-popover: 0 18px 50px rgba(0, 0, 0, 0.65);   /* .ctx */
-  --kit-grain-opacity: 0.06;                               /* .grain */
+  /* ---- Glass: the card -------------------------------------------------- */
+  --kit-glass-surface: rgba(30, 30, 36, 0.58);
+  --kit-glass-blur: 40px;                    /* mockup only; DWM acrylic in the app */
+  --kit-glass-saturate: 1.7;
+  --kit-glass-tint:
+    radial-gradient(120% 70% at 12% -12%, rgba(255, 255, 255, 0.11), rgba(255, 255, 255, 0) 55%),
+    linear-gradient(180deg, rgba(255, 255, 255, 0.05), rgba(255, 255, 255, 0) 30%);
+  --kit-glass-edge: rgba(255, 255, 255, 0.06);
+  /* specular rim: bright where the light enters (top-left) and leaves (bottom-right) */
+  --kit-glass-rim: linear-gradient(145deg,
+    rgba(255, 255, 255, 0.52) 0%, rgba(255, 255, 255, 0.1) 22%,
+    rgba(255, 255, 255, 0.04) 55%, rgba(255, 255, 255, 0.08) 78%,
+    rgba(255, 255, 255, 0.3) 100%);
+  /* thickness: a soft lit lip just inside the edge */
+  --kit-glass-highlight:
+    inset 0 1px 1px rgba(255, 255, 255, 0.1),
+    inset 0 0 18px rgba(255, 255, 255, 0.045),
+    inset 0 -1px 1px rgba(255, 255, 255, 0.05);
+  --kit-glass-shadow: 0 2px 6px rgba(0, 0, 0, 0.18), 0 24px 60px rgba(0, 0, 0, 0.38);
+  --kit-glass-divider: rgba(255, 255, 255, 0.09);
+  --kit-glass-grain: 0.025;
   --kit-grain: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
 
-  /* ---- Glass layer [kit] ----------------------------------------------
-     "pxl with a bit of glass": the card is a translucent near-black sheet
-     over the wallpaper (Windows Acrylic feel). Square, hairline, one accent
-     stay. The grain above doubles as the acrylic noise. See pxl-language.md
-     "Glass layer". With data-glass="off" (Windows transparency effects off,
-     battery saver) the same tokens fall back to solid surfaces.           */
-  --kit-glass-surface: rgba(8, 8, 9, 0.64);            /* launcher card */
-  --kit-glass-surface-raised: rgba(14, 14, 15, 0.8);   /* action panel, menus */
-  --kit-glass-blur: 32px;                              /* card backdrop blur */
-  --kit-glass-blur-raised: 20px;                       /* popover over the card */
-  --kit-glass-saturate: 1.15;                          /* lets wallpaper hue in a little */
-  --kit-glass-tint: linear-gradient(180deg, rgba(255, 255, 255, 0.035), rgba(255, 255, 255, 0) 38%); /* top sheen */
-  --kit-glass-edge: rgba(242, 242, 242, 0.13);         /* outer 1px border */
-  --kit-glass-highlight: inset 0 1px 0 rgba(255, 255, 255, 0.08), inset 0 0 0 1px rgba(255, 255, 255, 0.02); /* inner top light + inner hairline */
-  --kit-glass-shadow: 0 0 0 1px rgba(0, 0, 0, 0.45), 0 24px 70px rgba(0, 0, 0, 0.55);
-  --kit-glass-divider: rgba(242, 242, 242, 0.08);      /* rules inside the card */
-  --kit-glass-field: rgba(255, 255, 255, 0.04);        /* chips, scope token, buttons */
-  --kit-glass-hover: rgba(255, 255, 255, 0.035);
-  --kit-glass-selected: rgba(255, 255, 255, 0.075);    /* selected row fill */
-  --kit-glass-grain: 0.05;                             /* grain inside the card */
+  /* ---- Glass: things on the card (fills, never a second blur) ---------- */
+  --kit-glass-field: rgba(255, 255, 255, 0.075);   /* chips, tiles, buttons */
+  --kit-glass-hover: rgba(255, 255, 255, 0.055);
+  --kit-glass-selected: rgba(255, 255, 255, 0.11); /* selected row lozenge */
+  --kit-glass-selected-rim:
+    inset 0 1px 0 rgba(255, 255, 255, 0.13),
+    inset 0 0 0 1px rgba(255, 255, 255, 0.05);
+  --kit-glass-key: rgba(255, 255, 255, 0.09);
 
-  /* ---- Glass-layer components [kit] ------------------------------------ */
-  --kit-chips-height: 40px;      /* filter / scope chip row under the search bar */
-  --kit-chip-height: 24px;
-  --kit-scope-height: 26px;      /* scope token inside the search field */
-  --kit-empty-height: 288px;     /* empty-state body */
-  --kit-ring-pixel: 3px;         /* one dot of the dithered empty-state rings */
+  /* ---- Glass: floating layer (action panel, menus) --------------------- */
+  --kit-glass-surface-raised: rgba(52, 52, 60, 0.7);
+  --kit-glass-blur-raised: 16px;
+  --kit-glass-lens: url(#kit-lens);          /* edge refraction; WebView2 only */
+  --kit-shadow-popover: 0 2px 8px rgba(0, 0, 0, 0.2), 0 18px 44px rgba(0, 0, 0, 0.42);
 
-  /* ---- Motion [site] -------------------------------------------------- */
-  --kit-ease: cubic-bezier(0.16, 1, 0.3, 1);   /* --ease, used for everything */
-  --kit-dur-fast: 160ms;     /* .ctx-in: menus, action panel */
-  --kit-dur-base: 200ms;     /* hover colour/border transitions */
-  --kit-dur-slow: 350ms;     /* .toast */
-  --kit-dur-scramble: 420ms; /* label decode (app.js scrambled) */
-  --kit-dur-pulse: 2.4s;     /* brand-mark pulse */
-  --kit-scramble-glyphs: "!<>-_\\/[]{}=+*^?#01ABCDEFXYZ"; /* app.js GLYPHS, for JS */
+  /* ---- Motion ----------------------------------------------------------- */
+  --kit-ease: cubic-bezier(0.32, 0.72, 0, 1);      /* settle */
+  --kit-ease-spring: cubic-bezier(0.34, 1.3, 0.5, 1); /* morph, small overshoot */
+  --kit-dur-fast: 180ms;     /* action panel */
+  --kit-dur-base: 160ms;     /* hover */
+  --kit-dur-slow: 320ms;     /* open, expand, toast */
+  --kit-dur-pulse: 0s;       /* no pulsing mark any more */
 }
 
-/* ---- Light variant [kit, derived — not on the site] ---------------------
-   Inverts the site's two neutrals. Green fails contrast on light, so the
-   accent becomes a darker green for lines and text, and loses its glow.   */
+/* ---- Light --------------------------------------------------------------- */
 :root[data-theme="light"] {
   color-scheme: light;
 
-  --kit-bg: #f2f2f2;
-  --kit-bg-card: linear-gradient(180deg, rgba(250, 250, 248, 0.97), rgba(242, 242, 240, 0.99));
-  --kit-bg-card-solid: #f7f7f5;
-  --kit-bg-elevated: linear-gradient(180deg, rgba(255, 255, 255, 0.98), rgba(246, 246, 244, 0.99));
-  --kit-bg-glass: rgba(246, 246, 244, 0.78);
-  --kit-bg-inset: rgba(5, 5, 5, 0.035);
-  --kit-bg-field: rgba(5, 5, 5, 0.03);
-  --kit-bg-hover: rgba(5, 5, 5, 0.03);
-  --kit-bg-selected: rgba(5, 5, 5, 0.06);
-  --kit-bg-menu-hover: rgba(5, 5, 5, 0.06);
+  --kit-fg: #1d1d1f;
+  --kit-fg-body: rgba(29, 29, 31, 0.9);
+  --kit-fg-muted: rgba(29, 29, 31, 0.68);
+  --kit-fg-subtle: rgba(29, 29, 31, 0.5);
+  --kit-fg-on-fg: #ffffff;
 
-  --kit-line: rgba(5, 5, 5, 0.12);
-  --kit-line-faint: rgba(5, 5, 5, 0.18);
-  --kit-line-hover: rgba(5, 5, 5, 0.45);
+  --kit-line: rgba(0, 0, 0, 0.09);
+  --kit-line-faint: rgba(0, 0, 0, 0.12);
+  --kit-line-hover: rgba(0, 0, 0, 0.24);
 
-  --kit-fg: #050505;
-  --kit-fg-body: rgba(5, 5, 5, 0.84);
-  --kit-fg-muted: rgba(5, 5, 5, 0.56);
-  --kit-fg-subtle: rgba(5, 5, 5, 0.38);
-  --kit-fg-on-fg: #f2f2f2;
+  --kit-bg: #f2f2f5;
+  --kit-bg-card-solid: #f4f4f6;
+  --kit-bg-raised-solid: #ffffff;
+  --kit-bg-inset: rgba(255, 255, 255, 0.55);
+  --kit-bg-menu-hover: rgba(0, 0, 0, 0.065);
 
-  --kit-accent: #00a83a;
-  --kit-accent-soft: rgba(0, 168, 58, 0.1);
-  --kit-accent-select: rgba(0, 168, 58, 0.22);
-  --kit-accent-glow: 0 0 0 transparent;
+  --kit-accent: #14743f;
+  --kit-accent-soft: rgba(20, 116, 63, 0.13);
+  --kit-accent-select: rgba(20, 116, 63, 0.22);
 
   --kit-cat-app: #0099b8;
   --kit-cat-file: #b89400;
@@ -210,44 +206,98 @@
   --kit-cat-calc: #d97400;
   --kit-cat-web: #2a46e0;
   --kit-cat-system: #6b6f76;
-  --kit-cat-glow: 0px;
 
-  --kit-success: #00a83a;
-  --kit-warning: #c77a00;
-  --kit-danger: #d92e3e;
-  --kit-danger-menu: #d92e3e;
-  --kit-danger-soft: rgba(217, 46, 62, 0.1);
+  --kit-warning: #a15c00;
+  --kit-danger: #c9252d;
+  --kit-danger-menu: #c9252d;
+  --kit-danger-soft: rgba(201, 37, 45, 0.11);
 
-  --kit-shadow-card: 0 0 0 1px rgba(5, 5, 5, 0.08), 0 30px 90px rgba(5, 5, 5, 0.18);
-  --kit-shadow-popover: 0 18px 50px rgba(5, 5, 5, 0.16);
-  --kit-grain-opacity: 0.04;
-
-  --kit-glass-surface: rgba(250, 250, 248, 0.66);
-  --kit-glass-surface-raised: rgba(255, 255, 255, 0.82);
-  --kit-glass-saturate: 1.2;
-  --kit-glass-tint: linear-gradient(180deg, rgba(255, 255, 255, 0.4), rgba(255, 255, 255, 0) 38%);
-  --kit-glass-edge: rgba(5, 5, 5, 0.12);
-  --kit-glass-highlight: inset 0 1px 0 rgba(255, 255, 255, 0.9), inset 0 0 0 1px rgba(255, 255, 255, 0.35);
-  --kit-glass-shadow: 0 0 0 1px rgba(5, 5, 5, 0.05), 0 24px 70px rgba(5, 5, 5, 0.2);
-  --kit-glass-divider: rgba(5, 5, 5, 0.09);
-  --kit-glass-field: rgba(255, 255, 255, 0.45);
-  --kit-glass-hover: rgba(5, 5, 5, 0.035);
-  --kit-glass-selected: rgba(5, 5, 5, 0.065);
-  --kit-glass-grain: 0.035;
+  --kit-glass-surface: rgba(248, 248, 251, 0.64);
+  --kit-glass-saturate: 1.8;
+  --kit-glass-tint:
+    radial-gradient(120% 70% at 12% -12%, rgba(255, 255, 255, 0.55), rgba(255, 255, 255, 0) 55%),
+    linear-gradient(180deg, rgba(255, 255, 255, 0.25), rgba(255, 255, 255, 0) 30%);
+  --kit-glass-edge: rgba(0, 0, 0, 0.1);
+  --kit-glass-rim: linear-gradient(145deg,
+    rgba(255, 255, 255, 1) 0%, rgba(255, 255, 255, 0.55) 22%,
+    rgba(255, 255, 255, 0.15) 55%, rgba(255, 255, 255, 0.4) 78%,
+    rgba(255, 255, 255, 0.9) 100%);
+  --kit-glass-highlight:
+    inset 0 1px 1px rgba(255, 255, 255, 0.85),
+    inset 0 0 20px rgba(255, 255, 255, 0.38),
+    inset 0 -1px 1px rgba(255, 255, 255, 0.5);
+  --kit-glass-shadow: 0 2px 6px rgba(0, 0, 0, 0.08), 0 24px 60px rgba(20, 20, 50, 0.2);
+  --kit-glass-divider: rgba(0, 0, 0, 0.085);
+  --kit-glass-grain: 0.02;
+  --kit-glass-field: rgba(255, 255, 255, 0.55);
+  --kit-glass-hover: rgba(0, 0, 0, 0.035);
+  --kit-glass-selected: rgba(255, 255, 255, 0.72);
+  --kit-glass-selected-rim:
+    inset 0 1px 0 rgba(255, 255, 255, 0.9),
+    0 0 0 0.5px rgba(0, 0, 0, 0.08),
+    0 1px 3px rgba(0, 0, 0, 0.08);
+  --kit-glass-key: rgba(255, 255, 255, 0.7);
+  --kit-glass-surface-raised: rgba(255, 255, 255, 0.72);
+  --kit-shadow-popover: 0 2px 8px rgba(0, 0, 0, 0.08), 0 18px 44px rgba(20, 20, 50, 0.22);
 }
 
-/* ---- Glass off [kit] -----------------------------------------------------
-   Set data-glass="off" on <html> when Windows "Transparency effects" is off,
-   on battery saver, or when blur is unsupported. Solid card, no blur, no
-   sheen; works with either theme because it points at the theme tokens.  */
+/* ---- Accent options (mint is the default) -------------------------------- */
+:root[data-accent="blue"] {
+  --kit-accent: #5ea9ff;
+  --kit-accent-soft: rgba(94, 169, 255, 0.18);
+  --kit-accent-select: rgba(94, 169, 255, 0.32);
+}
+:root[data-theme="light"][data-accent="blue"] {
+  --kit-accent: #0061c9;
+  --kit-accent-soft: rgba(0, 97, 201, 0.12);
+  --kit-accent-select: rgba(0, 97, 201, 0.2);
+}
+:root[data-accent="graphite"] {
+  --kit-accent: #d6d6dc;
+  --kit-accent-soft: rgba(214, 214, 220, 0.18);
+  --kit-accent-select: rgba(214, 214, 220, 0.3);
+}
+:root[data-theme="light"][data-accent="graphite"] {
+  --kit-accent: #3a3a40;
+  --kit-accent-soft: rgba(58, 58, 64, 0.11);
+  --kit-accent-select: rgba(58, 58, 64, 0.2);
+}
+
+/* ---- Native corners ------------------------------------------------------
+   Windows acrylic fills the whole window rectangle, and DWM only rounds a
+   window at about 8px. Use this until the app can clip the backdrop itself. */
+:root[data-corners="native"] {
+  --kit-radius-bar: 8px;
+  --kit-radius-card: 8px;
+  --kit-inset: 4px;
+  --kit-radius-popover: 8px;
+  --kit-popover-pad: 4px;
+  --kit-radius-well: 4px;
+  --kit-radius-kbd: 4px;
+}
+
+/* ---- Glass off: solid surfaces, no blur, lens, sheen or noise ------------ */
 :root[data-glass="off"] {
   --kit-glass-surface: var(--kit-bg-card-solid);
-  --kit-glass-surface-raised: var(--kit-bg-card-solid);
+  --kit-glass-surface-raised: var(--kit-bg-raised-solid);
   --kit-glass-blur: 0px;
   --kit-glass-blur-raised: 0px;
   --kit-glass-saturate: 1;
-  --kit-glass-tint: none;
+  --kit-glass-tint: linear-gradient(transparent, transparent);
+  --kit-glass-rim: linear-gradient(var(--kit-line-faint), var(--kit-line-faint));
+  --kit-glass-highlight: inset 0 0 0 transparent;
+  --kit-glass-lens: ;
   --kit-glass-grain: 0;
+}
+
+@media (prefers-contrast: more) {
+  :root {
+    --kit-fg-muted: var(--kit-fg);
+    --kit-fg-subtle: var(--kit-fg);
+    --kit-glass-surface: var(--kit-bg-card-solid);
+    --kit-glass-surface-raised: var(--kit-bg-raised-solid);
+    --kit-glass-edge: var(--kit-fg);
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -255,248 +305,155 @@
     --kit-dur-fast: 0ms;
     --kit-dur-base: 0ms;
     --kit-dur-slow: 0ms;
-    --kit-dur-scramble: 0ms;
-    --kit-dur-pulse: 0s;
   }
 }
 
 
 /* ==========================================================================
-   Mockup page chrome (not part of the app) — mirrors the site's page shell
+   Mockup page chrome (not part of the app)
    ========================================================================== */
 * { box-sizing: border-box; margin: 0; padding: 0; }
 html, body { background: var(--kit-bg); }
-body {
-  font: var(--kit-text-body); color: var(--kit-fg); -webkit-font-smoothing: antialiased;
-  background-image:
-    linear-gradient(var(--kit-line) 1px, transparent 1px),
-    linear-gradient(90deg, var(--kit-line) 1px, transparent 1px);
-  background-size: 48px 48px; background-position: -1px -1px;
-}
-::selection { background: var(--kit-accent-select); color: var(--kit-fg); }
-.grain {
-  position: fixed; inset: -50%; pointer-events: none; z-index: 50; opacity: var(--kit-grain-opacity);
-  background-image: var(--kit-grain); animation: grain 1.2s steps(6) infinite;
-}
-@keyframes grain {
-  0% { transform: translate(0, 0); } 20% { transform: translate(-3%, 2%); }
-  40% { transform: translate(2%, -3%); } 60% { transform: translate(-2%, -1%); }
-  80% { transform: translate(3%, 3%); } 100% { transform: translate(0, 0); }
-}
-:root[data-theme="light"] body { background-image: linear-gradient(rgba(5,5,5,.05) 1px, transparent 1px), linear-gradient(90deg, rgba(5,5,5,.05) 1px, transparent 1px); }
-
-.page { max-width: 910px; margin: 0 auto; padding: 40px 40px 96px; position: relative; }
-.page-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 24px; margin-bottom: 56px; }
-.brand { display: flex; align-items: center; gap: 10px; }
-.brand-mark, .mark {
-  width: 9px; height: 9px; flex: none; background: var(--kit-accent);
-  box-shadow: 0 0 14px var(--kit-accent);
-  animation: pulse var(--kit-dur-pulse) ease-in-out infinite;
-}
-:root[data-theme="light"] .brand-mark, :root[data-theme="light"] .mark { box-shadow: none; }
-@keyframes pulse { 50% { opacity: .35; box-shadow: 0 0 4px var(--kit-accent); } }
-.brand-name { font: 500 12px/1 var(--kit-font-mono); letter-spacing: .22em; }
-.brand-sub { font: 400 11px/1 var(--kit-font-mono); color: var(--kit-fg-muted); }
-.page-head h1 { font: 500 36px/1.1 var(--kit-font-sans); letter-spacing: -.02em; margin: 28px 0 10px; }
-.page-head p { color: var(--kit-fg-muted); max-width: 500px; line-height: 1.55; }
-.label { font: var(--kit-text-label); letter-spacing: var(--kit-track-label); text-transform: uppercase; color: var(--kit-fg-muted); }
+body { font: var(--kit-text-body); color: var(--kit-fg); -webkit-font-smoothing: antialiased; }
+::selection { background: var(--kit-accent-select); }
+.page { max-width: 910px; margin: 0 auto; padding: 40px 40px 96px; }
+.page-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 32px; margin-bottom: 56px; }
+.brand { font: var(--kit-text-label); color: var(--kit-fg-muted); }
+.page-head h1 { font: 600 34px/1.15 var(--kit-font-sans); letter-spacing: -.025em; margin: 12px 0 12px; }
+.page-head p { color: var(--kit-fg-muted); max-width: 430px; font-size: 14px; line-height: 1.6; }
+.label { font: var(--kit-text-label); color: var(--kit-fg-muted); }
 .controls { display: flex; flex-direction: column; align-items: flex-end; gap: 8px; flex: none; }
 .ctl { display: flex; align-items: center; gap: 10px; }
-.ctl .label { font-size: 9px; color: var(--kit-fg-subtle); }
-.vnav { display: flex; gap: 2px; padding: 3px; background: var(--kit-bg-glass); border: 1px solid var(--kit-line); backdrop-filter: blur(10px); }
-.vnav button { font: 400 10px/1 var(--kit-font-mono); letter-spacing: .2em; color: var(--kit-fg-muted);
-  background: none; border: 0; padding: 7px 10px; cursor: pointer; transition: color var(--kit-dur-base), background var(--kit-dur-base); }
+.vnav { display: flex; gap: 2px; padding: 3px; border-radius: 999px; background: var(--kit-glass-field); box-shadow: inset 0 0 0 1px var(--kit-line); }
+.vnav button { font: var(--kit-text-meta); color: var(--kit-fg-muted); background: none; border: 0; border-radius: 999px; padding: 5px 11px; cursor: pointer;
+  transition: color var(--kit-dur-base), background var(--kit-dur-base); }
 .vnav button:hover { color: var(--kit-fg); }
-.vnav button[aria-pressed="true"] { color: var(--kit-fg-on-fg); background: var(--kit-fg); }
-.vnav-note { font: 400 9.5px/1.5 var(--kit-font-mono); letter-spacing: var(--kit-track-code); color: var(--kit-fg-subtle); text-align: right; }
-
-.state { margin-bottom: 72px; }
-.state-head { display: flex; align-items: baseline; gap: 12px; margin-bottom: 16px; padding-bottom: 10px; border-bottom: 1px solid var(--kit-line); }
-.state-head h2 { font: 400 11px/1 var(--kit-font-mono); letter-spacing: var(--kit-track-label); text-transform: uppercase; }
-.state-head h2::before { content: "// "; color: var(--kit-accent); }
-.state-head .num { color: var(--kit-fg-muted); }
-.state-head .new { font: 400 9px/1 var(--kit-font-mono); letter-spacing: var(--kit-track-hint); color: var(--kit-accent); border: 1px solid color-mix(in srgb, var(--kit-accent) 45%, transparent); padding: 3px 5px; }
-.state-head .spec { margin-left: auto; font: 400 10px/1 var(--kit-font-mono); letter-spacing: var(--kit-track-code); color: var(--kit-fg-subtle); }
-.state-note { color: var(--kit-fg-muted); font: var(--kit-text-small); line-height: 1.55; margin-top: 14px; max-width: 700px; }
+.vnav button[aria-pressed="true"] { color: var(--kit-fg); background: var(--kit-glass-selected); box-shadow: var(--kit-glass-selected-rim); }
+.vnav button:focus-visible { outline: var(--kit-focus-ring); outline-offset: 1px; }
+.vnav-note { font: var(--kit-text-small); color: var(--kit-fg-subtle); text-align: right; }
+.state { margin-bottom: 64px; }
+.state-head { display: flex; align-items: baseline; gap: 10px; margin-bottom: 14px; }
+.state-head h2 { font: 600 15px/20px var(--kit-font-sans); letter-spacing: var(--kit-track-title); }
+.state-head .num { color: var(--kit-fg-subtle); font-variant-numeric: tabular-nums; }
+.state-head .spec { margin-left: auto; font: var(--kit-text-small); color: var(--kit-fg-subtle); }
+.state-note { color: var(--kit-fg-muted); font: var(--kit-text-small); line-height: 1.6; margin-top: 14px; max-width: 700px; }
 .state-note kbd { vertical-align: 1px; }
+.state-note code, .callouts code { font: 400 11px/1 var(--kit-font-mono); }
 
-/* --- Sample wallpaper (mockup only): the desktop the glass sits on ------- */
-.stage {
-  position: relative; padding: 44px 40px; display: flex; justify-content: center; align-items: flex-start;
-  overflow: hidden; border: 1px solid var(--kit-line);
-  background-size: cover; background-position: center;
-}
+/* --- Sample wallpapers (mockup only) -------------------------------------- */
+.stage { position: relative; padding: 44px 40px; display: flex; justify-content: center; align-items: flex-start; overflow: hidden;
+  border-radius: 28px; background-size: cover; background-position: center; }
 .stage.short { padding: 56px 40px; }
 :root[data-wp="bloom"] .stage {
   background:
-    linear-gradient(112deg, transparent 0 36%, rgba(255,255,255,.07) 36% 37.5%, transparent 37.5% 63%, rgba(255,255,255,.05) 63% 64%, transparent 64%),
-    radial-gradient(55% 75% at 10% 15%, #5b3cff 0%, transparent 62%),
-    radial-gradient(45% 70% at 95% 90%, #ff3d9a 0%, transparent 60%),
-    radial-gradient(50% 60% at 72% 0%, #1fb6ff 0%, transparent 58%),
-    linear-gradient(160deg, #0b0f3a, #04050f);
+    radial-gradient(38% 42% at 24% 8%, #ff9e6d 0 55%, transparent 74%),
+    radial-gradient(55% 75% at 6% 70%, #6a4dff 0%, transparent 66%),
+    radial-gradient(40% 60% at 92% 82%, #e8488f 0%, transparent 64%),
+    radial-gradient(46% 55% at 76% 4%, #2aa8e8 0%, transparent 62%),
+    linear-gradient(160deg, #1b2260, #0a0c24);
 }
 :root[data-theme="light"][data-wp="bloom"] .stage {
   background:
-    linear-gradient(112deg, transparent 0 36%, rgba(255,255,255,.45) 36% 37.5%, transparent 37.5% 63%, rgba(255,255,255,.35) 63% 64%, transparent 64%),
-    radial-gradient(55% 75% at 10% 15%, #8fa2ff 0%, transparent 62%),
-    radial-gradient(45% 70% at 95% 90%, #ffb3d1 0%, transparent 60%),
-    radial-gradient(50% 60% at 72% 0%, #9fe0ff 0%, transparent 58%),
-    linear-gradient(160deg, #e9edff, #d7def8);
+    radial-gradient(38% 42% at 24% 8%, #ffc9a3 0 55%, transparent 74%),
+    radial-gradient(55% 75% at 6% 70%, #9fa8ff 0%, transparent 66%),
+    radial-gradient(40% 60% at 92% 82%, #ffa8cb 0%, transparent 64%),
+    radial-gradient(46% 55% at 76% 4%, #8fd6ff 0%, transparent 62%),
+    linear-gradient(160deg, #eef0ff, #d3daf5);
 }
-:root[data-wp="pixel"] .stage { background-image: var(--wp-pixel); background-size: cover; image-rendering: pixelated; }
-:root[data-wp="plain"] .stage { background: #2a2d33; }
-:root[data-theme="light"][data-wp="plain"] .stage { background: #dfe3ea; }
+:root[data-wp="pixel"] .stage { background-image: var(--wp-pixel); image-rendering: pixelated; }
+:root[data-wp="plain"] .stage { background: #3a3d45; }
+:root[data-theme="light"][data-wp="plain"] .stage { background: #d6dae3; }
 
 /* ==========================================================================
    Launcher components
    ========================================================================== */
 .launcher {
-  position: relative; width: var(--kit-launcher-width);
-  border-radius: var(--kit-radius);
-  /* glass layer [kit]: sheen over a translucent surface, blurred wallpaper behind */
+  position: relative; width: var(--kit-launcher-width); flex: none; overflow: hidden; isolation: isolate;
+  border-radius: var(--kit-radius-bar);
   background: var(--kit-glass-tint), var(--kit-glass-surface);
   backdrop-filter: blur(var(--kit-glass-blur)) saturate(var(--kit-glass-saturate));
   -webkit-backdrop-filter: blur(var(--kit-glass-blur)) saturate(var(--kit-glass-saturate));
-  border: 1px solid var(--kit-glass-edge);
-  box-shadow: var(--kit-glass-highlight), var(--kit-glass-shadow);
-  overflow: hidden;
-  animation: rise var(--kit-dur-slow) var(--kit-ease) both;
+  box-shadow: 0 0 0 1px var(--kit-glass-edge), var(--kit-glass-highlight), var(--kit-glass-shadow);
+  animation: materialise var(--kit-dur-slow) var(--kit-ease-spring) both;
 }
-/* card grain = the acrylic noise */
-.launcher::after {
-  content: ""; position: absolute; inset: 0; pointer-events: none;
-  background-image: var(--kit-grain); opacity: var(--kit-glass-grain); mix-blend-mode: overlay;
+.launcher.has-body { border-radius: var(--kit-radius-card); }
+/* specular rim: a 1px gradient ring */
+.launcher::before, .action-panel::before {
+  content: ""; position: absolute; inset: 0; padding: 1px; border-radius: inherit; pointer-events: none; z-index: 4;
+  background: var(--kit-glass-rim);
+  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+  -webkit-mask-composite: xor; mask-composite: exclude;
 }
-@keyframes rise { from { opacity: 0; transform: translateY(8px); } }
+.launcher::after { content: ""; position: absolute; inset: 0; pointer-events: none; background-image: var(--kit-grain); opacity: var(--kit-glass-grain); mix-blend-mode: overlay; }
+@keyframes materialise { from { opacity: 0; transform: translateY(6px) scale(.975); } }
 
 /* --- Search bar --- */
-.search {
-  height: var(--kit-search-height); display: flex; align-items: center; gap: 14px;
-  padding: 0 var(--kit-space-4) 0 var(--kit-space-5);
-}
+.search { height: var(--kit-search-height); display: flex; align-items: center; gap: 14px; padding: 0 var(--kit-space-4) 0 var(--kit-space-5); }
 .launcher.has-body .search { border-bottom: 1px solid var(--kit-glass-divider); }
-.search .query { font: var(--kit-text-query); color: var(--kit-fg); flex: 1; white-space: nowrap; display: flex; align-items: center; min-width: 0; }
+.search .lead-icon { width: 26px; flex: none; display: grid; place-items: center; color: var(--kit-fg-muted); }
+.search .query { font: var(--kit-text-query); letter-spacing: var(--kit-track-title); color: var(--kit-fg); flex: 1; white-space: nowrap; display: flex; align-items: center; min-width: 0; }
 .search .placeholder { color: var(--kit-fg-subtle); }
-.search .prompt { font: 400 10px/1 var(--kit-font-mono); color: var(--kit-fg-muted); border: 1px solid var(--kit-line-faint); padding: 3px 6px; flex: none; }
-.caret {
-  display: inline-block; width: 10px; height: 22px; margin-left: 2px; flex: none;
-  background: var(--kit-accent); box-shadow: 0 0 10px color-mix(in srgb, var(--kit-accent) 60%, transparent);
-  animation: blink 1.06s steps(1) infinite;
-}
-:root[data-theme="light"] .caret { box-shadow: none; }
-.caret.lead { margin: 0 6px 0 0; }
-@keyframes blink { 50% { opacity: 0; } }
+.search .prompt { font: var(--kit-text-meta); font-variant-numeric: tabular-nums; color: var(--kit-fg-muted); background: var(--kit-glass-field); border-radius: var(--kit-radius-pill); padding: 3px 9px; flex: none; }
+.caret { display: inline-block; width: 2px; height: 24px; margin-left: 1px; flex: none; border-radius: 1px; background: var(--kit-accent); animation: blink 1.1s ease-in-out infinite; }
+.caret.lead { margin: 0 3px 0 0; }
+@keyframes blink { 0%, 45% { opacity: 1; } 60%, 85% { opacity: 0; } }
 .search .trail { display: flex; align-items: center; gap: var(--kit-space-2); flex: none; }
-.trail-hint { display: inline-flex; align-items: center; gap: 7px; font: 400 9.5px/1 var(--kit-font-mono); letter-spacing: var(--kit-track-hint); color: var(--kit-fg-subtle); text-transform: uppercase; }
+.trail-hint { display: inline-flex; align-items: center; gap: 7px; font: var(--kit-text-meta); color: var(--kit-fg-subtle); }
 .trail .sep { width: 1px; height: 16px; background: var(--kit-glass-divider); margin: 0 4px; }
+.scope { display: inline-flex; align-items: center; gap: 7px; height: var(--kit-scope-height); padding: 0 11px 0 10px; margin-right: 10px; flex: none;
+  font: var(--kit-text-meta); letter-spacing: 0; color: var(--kit-fg); border-radius: var(--kit-radius-pill); background: var(--kit-glass-selected); box-shadow: var(--kit-glass-selected-rim); }
+.crumb { display: inline-flex; align-items: center; gap: 7px; flex: none; height: var(--kit-scope-height); padding: 0 12px 0 10px;
+  font: 600 12px/1 var(--kit-font-sans); color: var(--kit-fg-on-fg); background: var(--kit-fg); border-radius: var(--kit-radius-pill); }
+.crumb .back { opacity: .55; font-size: 15px; margin-top: -2px; }
+.search.compact .query { font-size: 15px; line-height: 22px; }
+.search.compact .caret { height: 18px; }
+.select { display: inline-flex; align-items: center; gap: 8px; height: var(--kit-chip-height); padding: 0 11px; font: var(--kit-text-meta); color: var(--kit-fg-muted);
+  border-radius: var(--kit-radius-pill); background: var(--kit-glass-field); box-shadow: inset 0 0 0 1px var(--kit-line); }
+.tri { width: 5px; height: 5px; border-right: 1.5px solid currentColor; border-bottom: 1.5px solid currentColor; transform: rotate(45deg) translate(-1px, -1px); }
 
-/* [kit] scope token: a bordered tag in the field, not inverted (it filters; the inverted crumb navigates) */
-.scope {
-  display: inline-flex; align-items: center; gap: 7px; height: var(--kit-scope-height); padding: 0 8px 0 7px; margin-right: 10px; flex: none;
-  font: 400 10px/1 var(--kit-font-mono); letter-spacing: var(--kit-track-hint); text-transform: uppercase; color: var(--kit-fg);
-  border: 1px solid var(--kit-line-hover); background: var(--kit-glass-field);
-}
-.scope .slash { color: var(--kit-fg-subtle); }
-.scope .sq { width: 6px; height: 6px; }
-
-.crumb {
-  display: inline-flex; align-items: center; gap: 8px; flex: none;
-  font: 400 10px/1 var(--kit-font-mono); letter-spacing: var(--kit-track-hint); text-transform: uppercase;
-  color: var(--kit-fg-on-fg); background: var(--kit-fg); padding: 7px 10px;
-}
-.crumb .back { opacity: .55; }
-.search.compact .query { font: 300 15px/22px var(--kit-font-mono); }
-.search.compact .caret { height: 18px; width: 8px; }
-
-.select {
-  display: inline-flex; align-items: center; gap: 8px; padding: 7px 10px;
-  border: 1px solid var(--kit-line); background: var(--kit-glass-field);
-  font: 400 10px/1 var(--kit-font-mono); letter-spacing: var(--kit-track-hint); color: var(--kit-fg-muted); text-transform: uppercase;
-}
-.tri { width: 0; height: 0; border-left: 4px solid transparent; border-right: 4px solid transparent; border-top: 5px solid currentColor; }
-
-/* --- Filter / scope chips [kit] --- */
-.chips {
-  height: var(--kit-chips-height); display: flex; align-items: center; gap: 6px;
-  padding: 0 var(--kit-space-4) 0 var(--kit-space-5); border-bottom: 1px solid var(--kit-glass-divider);
-}
-.chips .label { margin-right: 6px; color: var(--kit-fg-subtle); }
-.chip {
-  height: var(--kit-chip-height); display: inline-flex; align-items: center; gap: 7px; padding: 0 9px;
-  font: 400 9.5px/1 var(--kit-font-mono); letter-spacing: var(--kit-track-hint); text-transform: uppercase; color: var(--kit-fg-muted);
-  border: 1px solid var(--kit-line); background: var(--kit-glass-field);
-}
-.chip .sq { width: 6px; height: 6px; box-shadow: 0 0 6px var(--c); }
-.chip .x { color: var(--kit-fg-subtle); margin-left: 1px; }
-.chip.on { color: var(--kit-fg); background: var(--kit-accent-soft); border-color: color-mix(in srgb, var(--kit-accent) 50%, transparent); }
-.chip.on .x { color: var(--kit-accent); }
+/* --- Filter / scope chips --- */
+.chips { height: var(--kit-chips-height); display: flex; align-items: center; gap: 6px; padding: 0 var(--kit-space-3); border-bottom: 1px solid var(--kit-glass-divider); }
+.chips .label { margin: 0 4px 0 8px; color: var(--kit-fg-subtle); }
+.chip { height: var(--kit-chip-height); display: inline-flex; align-items: center; gap: 7px; padding: 0 11px; font: var(--kit-text-meta); color: var(--kit-fg-muted);
+  border-radius: var(--kit-radius-pill); background: var(--kit-glass-field); }
+.chip .sq { width: 6px; height: 6px; }
+.chip .x { color: var(--kit-fg-muted); font-size: 10px; margin-left: 1px; }
+.chip.on { color: var(--kit-fg); background: var(--kit-accent-soft); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--kit-accent) 38%, transparent); }
 .chips .end { margin-left: auto; }
 
 /* --- Key caps --- */
-kbd {
-  display: inline-flex; align-items: center; justify-content: center;
-  min-width: 18px; height: 18px; padding: 0 5px;
-  font: var(--kit-text-kbd); letter-spacing: .04em; color: var(--kit-fg-muted);
-  border: 1px solid var(--kit-line-faint); border-radius: var(--kit-radius); background: none;
-}
+kbd { display: inline-flex; align-items: center; justify-content: center; min-width: 18px; height: 18px; padding: 0 5px;
+  font: var(--kit-text-kbd); color: var(--kit-fg-muted); border-radius: var(--kit-radius-kbd); background: var(--kit-glass-key);
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.1), 0 0 0 .5px var(--kit-line-faint), 0 1px 1px rgba(0,0,0,.14); }
 .keys { display: inline-flex; gap: 3px; }
 
 /* --- Result list --- */
-.list { padding: 6px 0; }
-.group-label {
-  height: var(--kit-group-header-height); display: flex; align-items: center; gap: 8px;
-  padding: 0 var(--kit-space-5); margin-top: 4px;
-  font: var(--kit-text-label); letter-spacing: var(--kit-track-label); text-transform: uppercase; color: var(--kit-fg-muted);
-}
-.group-label::before { content: "//"; margin-right: -2px; color: var(--kit-accent); }
-/* [kit] count badge right after the label, like the inspo's "Suggestions (4)" */
-.badge {
-  display: inline-flex; align-items: center; height: 15px; padding: 0 4px;
-  font: 400 9px/1 var(--kit-font-mono); letter-spacing: var(--kit-track-code); color: var(--kit-fg-subtle);
-  border: 1px solid var(--kit-line); font-variant-numeric: tabular-nums;
-}
-.group-label .more { margin-left: auto; color: var(--kit-fg-subtle); letter-spacing: var(--kit-track-hint); font-size: 9px; }
-.group-rule { height: 1px; background: var(--kit-glass-divider); margin: 6px 0 2px; }
-
-.row {
-  position: relative; height: var(--kit-row-height);
-  display: flex; align-items: center; gap: var(--kit-space-3);
-  padding: 0 var(--kit-space-4) 0 var(--kit-space-5);
-}
-.row.selected { background: var(--kit-glass-selected); }
-.row.selected::before {
-  content: ""; position: absolute; left: 0; top: 0; bottom: 0; width: 1px;
-  background: var(--kit-accent); box-shadow: var(--kit-accent-glow);
-}
-.well {
-  width: var(--kit-icon-well); height: var(--kit-icon-well); flex: none;
-  display: grid; place-items: center; color: var(--c);
-  border: 1px solid var(--kit-line);
-}
-.row.selected .well { border-color: color-mix(in srgb, var(--c) 45%, transparent); }
-.px svg { display: block; width: 16px; height: 16px; shape-rendering: crispEdges;
-  filter: drop-shadow(0 0 calc(var(--kit-cat-glow) * .4) color-mix(in srgb, currentColor 55%, transparent)); }
-.row .text { flex: 1; min-width: 0; display: flex; align-items: baseline; gap: 12px; }
-.row .title { font: var(--kit-text-title); color: var(--kit-fg); white-space: nowrap; }
-.row .title mark { background: none; color: var(--kit-accent); }
+.list { padding: 6px var(--kit-inset); }
+.group-label { height: var(--kit-group-header-height); display: flex; align-items: center; gap: 8px; margin-top: 2px;
+  padding: 0 calc(var(--kit-space-5) - var(--kit-inset)); font: var(--kit-text-label); color: var(--kit-fg-muted); }
+.badge { display: inline-flex; align-items: center; justify-content: center; min-width: 18px; height: 15px; padding: 0 5px; border-radius: var(--kit-radius-pill);
+  font: 600 9.5px/1 var(--kit-font-sans); font-variant-numeric: tabular-nums; color: var(--kit-fg-muted); background: var(--kit-glass-field); }
+.group-label .more { margin-left: auto; font-weight: 500; color: var(--kit-fg-subtle); }
+.group-rule { height: 1px; background: var(--kit-glass-divider); margin: 6px calc(var(--kit-space-5) - var(--kit-inset)) 2px; }
+.row { position: relative; height: var(--kit-row-height); display: flex; align-items: center; gap: var(--kit-space-3);
+  padding: 0 calc(var(--kit-space-4) - var(--kit-inset)) 0 calc(var(--kit-space-5) - var(--kit-inset)); border-radius: var(--kit-radius-row); }
+.row.selected { background: var(--kit-glass-selected); box-shadow: var(--kit-glass-selected-rim); }
+.well { width: var(--kit-icon-well); height: var(--kit-icon-well); flex: none; display: grid; place-items: center; color: var(--c);
+  border-radius: var(--kit-radius-well); background: var(--kit-glass-field); }
+.px svg { display: block; width: 16px; height: 16px; shape-rendering: crispEdges; }
+.row .text { flex: 1; min-width: 0; display: flex; align-items: baseline; gap: 10px; }
+.row .title { font: var(--kit-text-title); letter-spacing: var(--kit-track-title); color: var(--kit-fg); white-space: nowrap; }
+.row .title mark { background: none; color: inherit; font-weight: 700; text-decoration: underline; text-decoration-color: var(--kit-accent); text-decoration-thickness: 1.5px; text-underline-offset: 3px; }
 .row .sub { font: var(--kit-text-small); color: var(--kit-fg-muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.row .meta { flex: none; display: flex; align-items: center; gap: 10px; font: 400 9.5px/1 var(--kit-font-mono); letter-spacing: var(--kit-track-code); color: var(--kit-fg-subtle); text-transform: uppercase; }
-.row .meta .code { min-width: 34px; text-align: right; }
-.row .meta .hint { color: var(--kit-fg); letter-spacing: var(--kit-track-hint); }
-.row:not(.selected) .when-selected { display: none; }
-.row.selected .when-idle { display: none; }
-/* [kit] right-aligned row action / status label: mono caps + text glyph.
-   Green only for "live / on"; everything else stays muted. */
-.state-lbl { display: inline-flex; align-items: center; gap: 6px; letter-spacing: var(--kit-track-hint); color: var(--kit-fg-muted); }
-.state-lbl.on { color: var(--kit-accent); }
-.state-lbl.on::before { content: "●"; font-size: 7px; }
-.state-lbl.add::before { content: "+"; font-size: 11px; color: var(--kit-fg-subtle); }
+.row .meta { flex: none; display: flex; align-items: center; gap: 12px; padding-right: 2px; font: var(--kit-text-meta); font-variant-numeric: tabular-nums; color: var(--kit-fg-subtle); }
+.row .meta .code { min-width: 54px; text-align: right; }
+.state-lbl { display: inline-flex; align-items: center; gap: 6px; color: var(--kit-fg-muted); }
+.state-lbl.on::before { content: ""; width: 6px; height: 6px; border-radius: 50%; background: var(--kit-accent); }
+.state-lbl.add::before { content: "+"; font-size: 13px; color: var(--kit-fg-subtle); }
 .state-lbl.done::before { content: "✓"; font-size: 10px; }
 .state-lbl.ext::after { content: "↗"; font-size: 10px; }
 .row.selected .state-lbl.add { color: var(--kit-fg); }
-
-.sq { width: var(--kit-marker); height: var(--kit-marker); flex: none; display: inline-block; background: var(--c); box-shadow: 0 0 var(--kit-cat-glow) var(--c); }
-
+.sq { width: var(--kit-marker); height: var(--kit-marker); flex: none; display: inline-block; border-radius: 2px; background: var(--c); }
 .c-app { --c: var(--kit-cat-app); }
 .c-file { --c: var(--kit-cat-file); }
 .c-cmd { --c: var(--kit-cat-command); }
@@ -504,384 +461,333 @@ kbd {
 .c-calc { --c: var(--kit-cat-calc); }
 .c-web { --c: var(--kit-cat-web); }
 .c-sys { --c: var(--kit-cat-system); }
-.c-fg { --c: var(--kit-fg-muted); }
 
-/* --- Footer: key cap first, then the word (inspo order) --- */
-.footer {
-  height: var(--kit-footer-height); display: flex; align-items: center; gap: 14px;
-  padding: 0 var(--kit-space-4) 0 var(--kit-space-5);
-  border-top: 1px solid var(--kit-glass-divider);
-  font: 400 9.5px/1 var(--kit-font-mono); letter-spacing: var(--kit-track-hint); text-transform: uppercase; color: var(--kit-fg-muted);
-}
-.footer .status { display: flex; align-items: center; gap: 10px; color: var(--kit-fg-subtle); letter-spacing: var(--kit-track-code); }
-.footer .mark { width: 7px; height: 7px; }
+/* --- Footer: key cap first, then the word --- */
+.footer { height: var(--kit-footer-height); display: flex; align-items: center; gap: 14px; padding: 0 var(--kit-space-3) 0 var(--kit-space-5);
+  border-top: 1px solid var(--kit-glass-divider); font: var(--kit-text-meta); color: var(--kit-fg-muted); }
+.footer .status { display: flex; align-items: center; gap: 9px; color: var(--kit-fg-subtle); font-variant-numeric: tabular-nums; }
+.footer .mark { width: 6px; height: 6px; border-radius: 50%; background: var(--kit-fg-subtle); }
 .footer .spacer { flex: 1; }
-.footer .hint { display: inline-flex; align-items: center; gap: 7px; }
+.footer .hint { display: inline-flex; align-items: center; gap: 6px; }
 .footer .hint.primary { color: var(--kit-fg); }
-.footer .hint.primary kbd { color: var(--kit-fg); border-color: var(--kit-line-hover); }
-.footer .hint.active kbd { color: var(--kit-fg-on-fg); background: var(--kit-accent); border-color: var(--kit-accent); }
+.footer .hint.primary kbd { color: var(--kit-fg); background: var(--kit-glass-selected); }
+.footer .hint.active kbd { color: var(--kit-fg-on-fg); background: var(--kit-accent); }
+.toast { display: inline-flex; align-items: center; gap: 7px; height: 22px; padding: 0 10px; color: var(--kit-fg); border-radius: var(--kit-radius-pill);
+  background: var(--kit-glass-selected); box-shadow: var(--kit-glass-selected-rim); }
+.toast::before { content: "✓"; color: var(--kit-accent); font-weight: 700; }
 
-/* --- Empty state [kit]: dithered pixel rings around a pixel glyph --- */
+/* --- Empty state: soft concentric rings, like ripples in the glass --- */
 .empty { position: relative; height: var(--kit-empty-height); display: flex; justify-content: center; padding-top: 52px; overflow: hidden; }
-.rings { position: absolute; inset: 0; width: 100%; height: 100%; shape-rendering: crispEdges; color: var(--kit-fg);
-  /* fade the rings out under the copy so text never sits on dots */
-  -webkit-mask-image: linear-gradient(180deg, #000 0 34%, transparent 62%); mask-image: linear-gradient(180deg, #000 0 34%, transparent 62%); }
-.rings .p { animation: ring 2.4s steps(4) infinite; }
-@keyframes ring { 0%, 100% { opacity: 1; } 50% { opacity: .45; } }
+.rings { position: absolute; inset: 0; width: 100%; height: 100%; color: var(--kit-fg);
+  -webkit-mask-image: linear-gradient(180deg, #000 0 34%, transparent 64%); mask-image: linear-gradient(180deg, #000 0 34%, transparent 64%); }
+.rings circle { fill: none; stroke: currentColor; stroke-width: 1; }
 .empty-body { position: relative; display: flex; flex-direction: column; align-items: center; text-align: center; gap: 10px; }
-.empty-icon { width: 44px; height: 44px; display: grid; place-items: center; color: var(--kit-fg-muted); border: 1px solid var(--kit-line-faint);
-  background: var(--kit-glass-surface-raised); margin-bottom: 8px; }
+.empty-icon { width: 44px; height: 44px; display: grid; place-items: center; color: var(--kit-fg-muted); border-radius: 13px; margin-bottom: 8px;
+  background: var(--kit-glass-surface-raised); box-shadow: var(--kit-glass-selected-rim); }
 .empty-icon svg { width: 24px; height: 24px; display: block; shape-rendering: crispEdges; }
-.empty-title { font: 500 15px/20px var(--kit-font-sans); letter-spacing: var(--kit-track-title); color: var(--kit-fg); }
-.empty-title q { color: var(--kit-fg); }
+.empty-title { font: 600 15px/20px var(--kit-font-sans); letter-spacing: var(--kit-track-title); }
 .empty-text { font: var(--kit-text-small); color: var(--kit-fg-muted); max-width: 360px; line-height: 1.55; }
-.empty-text a { color: var(--kit-fg); text-decoration: none; border-bottom: 1px solid var(--kit-line-hover); }
-.btn {
-  display: inline-flex; align-items: center; gap: 10px; height: 30px; padding: 0 8px 0 12px; margin-top: 8px;
-  font: 400 10px/1 var(--kit-font-mono); letter-spacing: var(--kit-track-hint); text-transform: uppercase; color: var(--kit-fg);
-  background: var(--kit-glass-field); border: 1px solid var(--kit-line-hover); cursor: pointer;
-}
+.empty-text a { color: var(--kit-fg); text-underline-offset: 3px; text-decoration-color: var(--kit-line-hover); }
+.btn { display: inline-flex; align-items: center; gap: 9px; height: 30px; padding: 0 7px 0 14px; margin-top: 8px; font: 600 12px/1 var(--kit-font-sans);
+  color: var(--kit-fg); background: var(--kit-glass-selected); box-shadow: var(--kit-glass-selected-rim); border-radius: var(--kit-radius-pill); }
+.btn kbd { border-radius: var(--kit-radius-pill); padding: 0 7px; }
 .btn.focus { outline: var(--kit-focus-ring); outline-offset: var(--kit-focus-offset); }
 
 /* --- Calculator --- */
-.calc {
-  display: grid; grid-template-columns: 1fr 56px 1fr; align-items: center;
-  height: 128px; position: relative; border-bottom: 1px solid var(--kit-glass-divider);
-  background: var(--kit-glass-selected);
-}
-.calc::before { content: ""; position: absolute; left: 0; top: 0; bottom: 0; width: 1px; background: var(--kit-accent); box-shadow: var(--kit-accent-glow); }
+.calc { display: grid; grid-template-columns: 1fr 56px 1fr; align-items: center; height: 128px; margin: var(--kit-inset) var(--kit-inset) 0;
+  border-radius: var(--kit-radius-row); background: var(--kit-glass-selected); box-shadow: var(--kit-glass-selected-rim); }
 .calc .side { display: flex; flex-direction: column; align-items: center; gap: 12px; }
-.calc .expr { font: 300 24px/32px var(--kit-font-mono); color: var(--kit-fg-muted); }
-.calc .value { font: var(--kit-text-result); letter-spacing: -.02em; color: var(--kit-fg); font-variant-numeric: tabular-nums; position: relative; }
-.calc .arrow { font: 300 18px/1 var(--kit-font-mono); color: var(--kit-fg-subtle); justify-self: center; }
-.calc .tag { display: inline-flex; align-items: center; gap: 8px; }
-.calc .tag .sq { width: 7px; height: 7px; }
-.spark { position: absolute; inset: -16px -26px; pointer-events: none; }
-.spark i { position: absolute; width: 4px; height: 4px; background: var(--kit-accent); box-shadow: 0 0 8px var(--kit-accent); opacity: 0;
-  animation: pop 2.4s steps(5) infinite; }
-.spark i:nth-child(1) { left: 0; top: 30%; }
-.spark i:nth-child(2) { right: 0; top: 18%; animation-delay: .12s; background: var(--kit-cat-calc); box-shadow: 0 0 8px var(--kit-cat-calc); }
-.spark i:nth-child(3) { left: 20%; top: 0; animation-delay: .24s; }
-.spark i:nth-child(4) { right: 14%; bottom: 0; animation-delay: .08s; background: var(--kit-cat-calc); box-shadow: 0 0 8px var(--kit-cat-calc); }
-.spark i:nth-child(5) { left: 6%; bottom: 10%; animation-delay: .2s; }
-.spark i:nth-child(6) { right: 3%; top: 62%; animation-delay: .32s; }
-@keyframes pop { 0% { opacity: 0; transform: scale(.5); } 10% { opacity: 1; transform: scale(1.5); } 35%, 100% { opacity: 0; transform: scale(.5) translateY(-8px); } }
-:root[data-theme="light"] .spark i { box-shadow: none; }
-.toast { display: inline-flex; align-items: center; gap: 8px; color: var(--kit-fg); padding: 4px 8px 4px 9px; border: 1px solid var(--kit-line); border-left-color: var(--kit-accent); letter-spacing: var(--kit-track-hint); }
-.toast::before { content: "●"; color: var(--kit-accent); font-size: 8px; }
+.calc .expr { font: 400 28px/44px var(--kit-font-sans); font-variant-numeric: tabular-nums; color: var(--kit-fg-muted); }
+.calc .value { font: var(--kit-text-result); letter-spacing: -.025em; font-variant-numeric: tabular-nums; }
+.calc .arrow { font: 400 20px/1 var(--kit-font-sans); color: var(--kit-fg-subtle); justify-self: center; }
+.calc .tag { display: inline-flex; align-items: center; gap: 7px; }
 
-/* --- Action panel: raised glass --- */
-.scrim .list, .scrim .search, .scrim .chips { opacity: .4; }
+/* --- Action panel: the one floating layer, with a real lens at its edge --- */
+.scrim .list, .scrim .search { opacity: .62; }
 .action-panel {
-  position: absolute; right: 12px; bottom: calc(var(--kit-footer-height) + 8px); z-index: 2;
-  width: var(--kit-action-panel-width); padding: 5px;
+  position: absolute; right: 8px; bottom: calc(var(--kit-footer-height) + 6px); z-index: 2;
+  width: var(--kit-action-panel-width); padding: var(--kit-popover-pad); border-radius: var(--kit-radius-popover);
   background: var(--kit-glass-surface-raised);
-  backdrop-filter: blur(var(--kit-glass-blur-raised)); -webkit-backdrop-filter: blur(var(--kit-glass-blur-raised));
-  border: 1px solid var(--kit-line-faint);
+  -webkit-backdrop-filter: blur(var(--kit-glass-blur-raised)) saturate(1.6);
+  backdrop-filter: var(--kit-glass-lens) blur(var(--kit-glass-blur-raised)) saturate(1.6);
   box-shadow: var(--kit-glass-highlight), var(--kit-shadow-popover);
-  transform-origin: bottom right;
-  animation: ctx-in var(--kit-dur-fast) var(--kit-ease) both;
+  transform-origin: bottom right; animation: pop-from var(--kit-dur-slow) var(--kit-ease-spring) both;
 }
-@keyframes ctx-in { from { opacity: 0; transform: scale(.96) translateY(4px); } }
-.ap-head {
-  display: flex; align-items: center; gap: 8px; padding: 7px 9px 8px; margin-bottom: 3px;
-  font: 400 9.5px/1 var(--kit-font-mono); letter-spacing: .16em; text-transform: uppercase; color: var(--kit-fg-muted);
-  border-bottom: 1px solid var(--kit-glass-divider);
-}
-.ap-head .sq { width: 7px; height: 7px; }
-.act {
-  display: flex; align-items: center; justify-content: space-between; gap: 14px;
-  padding: 7px 9px; font: 400 11.5px/16px var(--kit-font-mono); color: var(--kit-fg);
-}
-.act > span:first-child::before { content: "\00a0\00a0"; white-space: pre; }
+@keyframes pop-from { from { opacity: 0; transform: scale(.7) translate(8px, 14px); } }
+.ap-head { display: flex; align-items: center; gap: 8px; padding: 7px 10px 8px; font: var(--kit-text-label); color: var(--kit-fg-muted); }
+.act { display: flex; align-items: center; justify-content: space-between; gap: 14px; height: 30px; padding: 0 8px 0 10px; border-radius: var(--kit-radius-menu-item);
+  font: var(--kit-text-body); color: var(--kit-fg); }
 .act.selected { background: var(--kit-bg-menu-hover); }
-.act.selected > span:first-child::before { content: "› "; color: var(--kit-accent); }
 .act.danger { color: var(--kit-danger-menu); }
 .act.danger.selected { background: var(--kit-danger-soft); }
-.ap-sep { height: 1px; background: var(--kit-glass-divider); margin: 4px 2px; }
-.ap-search { display: flex; align-items: center; gap: 8px; margin-top: 3px; padding: 9px 9px 5px; border-top: 1px solid var(--kit-glass-divider);
-  font: 300 11.5px/16px var(--kit-font-mono); color: var(--kit-fg-subtle); }
-.ap-search .caret { width: 6px; height: 13px; }
+.ap-sep { height: 1px; background: var(--kit-glass-divider); margin: 4px 10px; }
+.ap-search { display: flex; align-items: center; gap: 4px; height: 30px; margin-top: 4px; padding: 0 12px; border-radius: var(--kit-radius-menu-item);
+  background: var(--kit-glass-field); font: var(--kit-text-small); color: var(--kit-fg-subtle); }
+.ap-search .caret { height: 14px; }
 
 /* --- Split view (clipboard) --- */
 .split { display: grid; grid-template-columns: var(--kit-preview-split) 1fr; height: 400px; }
 .split .list { border-right: 1px solid var(--kit-glass-divider); overflow: hidden; }
-.split .row { padding-left: var(--kit-space-4); }
-.split .group-label { padding-left: var(--kit-space-4); }
-.split .row .title { overflow: hidden; text-overflow: ellipsis; font-family: var(--kit-font-mono); font-size: 12px; }
-.swatch { width: 10px; height: 10px; display: block; }
-.preview { display: flex; flex-direction: column; min-width: 0; padding: 14px 16px; gap: 14px; }
-.preview .pane {
-  flex: 1; background: var(--kit-bg-inset); border: 1px solid var(--kit-line);
-  padding: 12px 14px; overflow: hidden;
-  font: 400 12px/19px var(--kit-font-mono); color: var(--kit-fg-body); white-space: pre;
-  font-variant-ligatures: none;
-}
+.split .row .title { overflow: hidden; text-overflow: ellipsis; font: var(--kit-text-body); letter-spacing: 0; }
+.swatch { width: 12px; height: 12px; display: block; border-radius: 4px; }
+.preview { display: flex; flex-direction: column; min-width: 0; padding: var(--kit-inset) var(--kit-inset) 4px; gap: 10px; }
+.preview .pane { flex: 1; background: var(--kit-bg-inset); box-shadow: inset 0 0 0 1px var(--kit-line); border-radius: var(--kit-radius-row);
+  padding: 14px 16px; overflow: hidden; font: var(--kit-text-code); color: var(--kit-fg-body); white-space: pre; font-variant-ligatures: none; }
 .pane .k { color: var(--kit-cat-clipboard); }
 .pane .s { color: var(--kit-cat-app); }
-.pane .n { color: var(--kit-cat-file); }
 .pane .cm { color: var(--kit-fg-subtle); }
-.meta-table { display: grid; grid-template-columns: auto 1fr; gap: 7px 18px; padding: 12px 0; border-top: 1px solid var(--kit-glass-divider); border-bottom: 1px solid var(--kit-glass-divider);
-  font: var(--kit-text-code); }
-.meta-table dt { color: var(--kit-fg-muted); letter-spacing: .12em; text-transform: uppercase; }
-.meta-table dd { display: flex; align-items: center; gap: 8px; color: var(--kit-fg); }
-.meta-table .sq { width: 7px; height: 7px; }
+.meta-table { display: grid; grid-template-columns: auto 1fr; gap: 5px 18px; padding: 4px 12px 8px; font: var(--kit-text-small); }
+.meta-table dt { color: var(--kit-fg-muted); }
+.meta-table dd { display: flex; align-items: center; gap: 8px; }
 
-/* --- Anatomy --- */
+/* --- Anatomy (mockup only) --- */
 .callouts { display: grid; grid-template-columns: 1fr 1fr; margin-top: 14px; }
 .callouts span { display: flex; flex-direction: column; gap: 6px; max-width: 300px; }
 .callouts span:last-child { justify-self: end; text-align: right; align-items: flex-end; }
-.callouts em { font-style: normal; color: var(--kit-fg-muted); font: var(--kit-text-small); line-height: 1.5; }
-.tiles { display: grid; grid-template-columns: repeat(4, 1fr); gap: 1px; background: var(--kit-line); border: 1px solid var(--kit-line); margin-top: 28px; }
-.tiles > div { background: var(--kit-bg); padding: 14px 14px 12px; display: flex; flex-direction: column; gap: 12px; }
+.callouts em { font-style: normal; color: var(--kit-fg-muted); font: var(--kit-text-small); line-height: 1.55; }
+.gl-spec, .tiles { display: grid; gap: 8px; margin-top: 28px; }
+.gl-spec { grid-template-columns: repeat(3, 1fr); }
+.tiles { grid-template-columns: repeat(4, 1fr); margin-top: 8px; }
+.gl-spec > div, .tiles > div { background: var(--kit-glass-field); border-radius: 14px; padding: 12px 14px; display: flex; flex-direction: column; gap: 8px; box-shadow: inset 0 0 0 1px var(--kit-line); }
+.gl-spec code { font: 400 11px/1.5 var(--kit-font-mono); }
+.gl-spec em { font-style: normal; font: var(--kit-text-small); color: var(--kit-fg-muted); }
 .tiles .sw { display: flex; align-items: center; gap: 10px; }
-.tiles .sw b { font: 400 10.5px/1 var(--kit-font-mono); letter-spacing: var(--kit-track-code); color: var(--kit-fg); font-weight: 400; }
-.tiles .sw .sq { width: 10px; height: 10px; }
+.tiles .sw b { font: 400 11px/1 var(--kit-font-mono); }
+.tiles .sw .sq { width: 12px; height: 12px; border-radius: 4px; }
 .glyphs { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 12px; }
 .glyphs .well { --c: var(--kit-fg-muted); }
-.gl-spec { display: grid; grid-template-columns: repeat(3, 1fr); gap: 1px; background: var(--kit-line); border: 1px solid var(--kit-line); margin-top: 28px; }
-.gl-spec > div { background: var(--kit-bg); padding: 12px 14px; display: flex; flex-direction: column; gap: 6px; }
-.gl-spec code { font: var(--kit-text-code); color: var(--kit-fg); letter-spacing: 0; }
-.gl-spec em { font-style: normal; font: var(--kit-text-small); color: var(--kit-fg-muted); }
 
 @media (prefers-reduced-motion: reduce) {
-  .grain, .brand-mark, .mark, .caret, .spark i, .rings .p { animation: none; }
-  .caret { opacity: 1; }
+  .launcher, .action-panel, .caret { animation: none; }
 }
 </style>
 </head>
 <body>
-<div class="grain"></div>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <filter id="kit-lens" x="0" y="0" width="100%" height="100%" color-interpolation-filters="sRGB">
+    <feImage id="kit-lens-map" x="0" y="0" preserveAspectRatio="none" result="map"/>
+    <feDisplacementMap in="SourceGraphic" in2="map" scale="34" xChannelSelector="R" yChannelSelector="G"/>
+  </filter>
+</svg>
 
 <main class="page">
   <header class="page-head">
     <div>
-      <div class="brand"><span class="brand-mark"></span><span class="brand-name" data-scramble>KIT</span><span class="brand-sub">/ launcher · pxl glass v0.3</span></div>
+      <div class="brand">Kit launcher · liquid glass</div>
       <h1>Launcher mockup</h1>
-      <p>pxl with a bit of glass. The same square, hairline, one-green card, now a translucent sheet with the wallpaper blurred softly behind it. Chips, scope tokens, count badges, row status labels, an empty state and key-cap hints come from the references.</p>
+      <p>Rounded, concentric glass with a bright rim and a soft lit edge. One calm accent, no halos, a system-style sans. Same layout, keys and pixel icons as before.</p>
     </div>
     <div class="controls">
-      <div class="ctl"><span class="label">THEME</span>
-        <nav class="vnav" role="group" aria-label="Theme" data-set="theme">
-          <button aria-pressed="true" data-v="dark">DARK</button>
-          <button aria-pressed="false" data-v="light">LIGHT</button>
-        </nav></div>
-      <div class="ctl"><span class="label">WALLPAPER</span>
-        <nav class="vnav" role="group" aria-label="Wallpaper" data-set="wp">
-          <button aria-pressed="true" data-v="bloom">BLOOM</button>
-          <button aria-pressed="false" data-v="pixel">PIXEL</button>
-          <button aria-pressed="false" data-v="plain">PLAIN</button>
-        </nav></div>
-      <div class="ctl"><span class="label">GLASS</span>
-        <nav class="vnav" role="group" aria-label="Glass" data-set="glass">
-          <button aria-pressed="true" data-v="on">ON</button>
-          <button aria-pressed="false" data-v="off">OFF</button>
-        </nav></div>
-      <div class="vnav-note">theme follows windows · glass off = transparency effects off</div>
+      <div class="ctl"><span class="label">Theme</span><nav class="vnav" role="group" aria-label="Theme" data-set="theme"><button aria-pressed="true" data-v="dark">Dark</button><button aria-pressed="false" data-v="light">Light</button></nav></div>
+      <div class="ctl"><span class="label">Corners</span><nav class="vnav" role="group" aria-label="Corners" data-set="corners"><button aria-pressed="true" data-v="liquid">Liquid 22</button><button aria-pressed="false" data-v="native">Windows 8</button></nav></div>
+      <div class="ctl"><span class="label">Accent</span><nav class="vnav" role="group" aria-label="Accent" data-set="accent"><button aria-pressed="true" data-v="mint">Mint</button><button aria-pressed="false" data-v="blue">Blue</button><button aria-pressed="false" data-v="graphite">Graphite</button></nav></div>
+      <div class="ctl"><span class="label">Wallpaper</span><nav class="vnav" role="group" aria-label="Wallpaper" data-set="wp"><button aria-pressed="true" data-v="bloom">Bloom</button><button aria-pressed="false" data-v="pixel">Pixel</button><button aria-pressed="false" data-v="plain">Plain</button></nav></div>
+      <div class="ctl"><span class="label">Glass</span><nav class="vnav" role="group" aria-label="Glass" data-set="glass"><button aria-pressed="true" data-v="on">On</button><button aria-pressed="false" data-v="off">Off</button></nav></div>
+      <div class="vnav-note">Theme and glass follow Windows in the app</div>
     </div>
   </header>
 
   <!-- ============================== 01 COLLAPSED ============================== -->
   <section class="state">
-    <div class="state-head"><span class="label num">01</span><h2 data-scramble>Collapsed bar</h2><span class="new">NEW</span><span class="spec">750 × 56 · radius 0 · blur 32</span></div>
+    <div class="state-head"><span class="label num">01</span><h2>Collapsed bar</h2><span class="spec">750 × 56 · capsule</span></div>
     <div class="stage short">
       <div class="launcher">
         <div class="search">
-          <span class="brand-mark"></span>
-          <div class="query"><span class="caret lead"></span><span class="placeholder">search apps, files, commands</span></div>
-          <div class="trail"><span class="trail-hint"><kbd>/</kbd>SCOPE</span><span class="sep"></span><span class="keys"><kbd>ALT</kbd><kbd>SPACE</kbd></span></div>
+          <span class="lead-icon px" data-g="search"></span>
+          <div class="query"><span class="caret lead"></span><span class="placeholder">Search apps, files and commands</span></div>
+          <div class="trail"><span class="trail-hint"><kbd>/</kbd>Scope</span><span class="sep"></span><span class="keys"><kbd>Alt</kbd><kbd>Space</kbd></span></div>
         </div>
       </div>
     </div>
-    <p class="state-note">What <kbd>ALT</kbd> <kbd>SPACE</kbd> opens: the bar alone, a glass strip over the desktop. The right side teaches one thing, <kbd>/</kbd> for scopes, and shows the hotkey. It expands downward to state 02 on the first arrow key, or straight to results on the first letter. The top edge never moves.</p>
+    <p class="state-note">What <kbd>Alt</kbd> <kbd>Space</kbd> opens: the bar alone, a glass capsule. When results arrive it morphs into the card (corners ease from 28 to 22, the top edge stays put). The old pulsing square is now the pixel search icon.</p>
   </section>
 
   <!-- ============================== 02 ROOT ============================== -->
   <section class="state">
-    <div class="state-head"><span class="label num">02</span><h2 data-scramble>Open · suggestions</h2><span class="new">NEW</span><span class="spec">chips 40 · chip 24 · badge 15</span></div>
+    <div class="state-head"><span class="label num">02</span><h2>Open · suggestions</h2><span class="spec">radius 22 → rows 14</span></div>
     <div class="stage">
       <div class="launcher has-body">
         <div class="search">
-          <span class="brand-mark"></span>
-          <div class="query"><span class="caret lead"></span><span class="placeholder">search apps, files, commands</span></div>
-          <div class="trail"><span class="trail-hint"><kbd>/</kbd>SCOPE</span></div>
+          <span class="lead-icon px" data-g="search"></span>
+          <div class="query"><span class="caret lead"></span><span class="placeholder">Search apps, files and commands</span></div>
+          <div class="trail"><span class="trail-hint"><kbd>/</kbd>Scope</span></div>
         </div>
         <div class="chips">
-          <span class="label">IN</span>
-          <span class="chip on">ALL</span>
-          <span class="chip c-app"><span class="sq"></span>APPS</span>
-          <span class="chip c-file"><span class="sq"></span>FILES</span>
-          <span class="chip c-cmd"><span class="sq"></span>COMMANDS</span>
-          <span class="chip c-clip"><span class="sq"></span>CLIPBOARD</span>
-          <span class="chip">MORE <span class="tri"></span></span>
+          <span class="label">In</span>
+          <span class="chip on">All</span>
+          <span class="chip c-app"><span class="sq"></span>Apps</span>
+          <span class="chip c-file"><span class="sq"></span>Files</span>
+          <span class="chip c-cmd"><span class="sq"></span>Commands</span>
+          <span class="chip c-clip"><span class="sq"></span>Clipboard</span>
+          <span class="chip">More <span class="tri"></span></span>
         </div>
         <div class="list">
-          <div class="group-label"><span data-scramble>SUGGESTIONS</span><span class="badge">04</span></div>
+          <div class="group-label"><span>Suggestions</span><span class="badge">4</span></div>
           <div class="row selected c-app">
             <span class="well px" data-g="code"></span>
             <span class="text"><span class="title">Visual Studio Code</span><span class="sub">Code editor</span></span>
-            <span class="meta"><span class="state-lbl on">RUNNING</span><kbd>↵</kbd></span>
+            <span class="meta"><span class="state-lbl on">Running</span><kbd>↵</kbd></span>
           </div>
           <div class="row c-clip">
             <span class="well px" data-g="copy"></span>
             <span class="text"><span class="title">Clipboard history</span><span class="sub">Kit</span></span>
-            <span class="meta"><span class="state-lbl done">PINNED</span><span class="code">CMD</span></span>
+            <span class="meta"><span class="state-lbl done">Pinned</span><span class="code">Command</span></span>
           </div>
           <div class="row c-file">
             <span class="well px" data-g="folder"></span>
             <span class="text"><span class="title">Downloads</span><span class="sub">Folder</span></span>
-            <span class="meta"><span class="state-lbl">12 NEW</span><span class="code">DIR</span></span>
+            <span class="meta"><span class="state-lbl">12 new</span><span class="code">Folder</span></span>
           </div>
           <div class="row c-web">
             <span class="well px" data-g="globe"></span>
             <span class="text"><span class="title">Search the web</span><span class="sub">Default browser</span></span>
-            <span class="meta"><span class="state-lbl ext">BROWSER</span><span class="code">WEB</span></span>
+            <span class="meta"><span class="state-lbl ext">Browser</span><span class="code">Web</span></span>
           </div>
           <div class="group-rule"></div>
-          <div class="group-label"><span data-scramble>RECENT</span><span class="badge">03</span><span class="more">SHOW ALL</span></div>
+          <div class="group-label"><span>Recent</span><span class="badge">3</span><span class="more">Show all</span></div>
           <div class="row c-file">
             <span class="well px" data-g="file"></span>
             <span class="text"><span class="title">quarterly-report.xlsx</span><span class="sub">Documents · 2h ago</span></span>
-            <span class="meta"><span class="state-lbl on">OPEN IN EXCEL</span><span class="code">XLSX</span></span>
+            <span class="meta"><span class="state-lbl on">Open in Excel</span><span class="code">XLSX</span></span>
           </div>
           <div class="row c-sys">
             <span class="well px" data-g="moon"></span>
             <span class="text"><span class="title">Switch Windows theme</span><span class="sub">System</span></span>
-            <span class="meta"><span class="state-lbl">NOW DARK</span><span class="code">SYS</span></span>
+            <span class="meta"><span class="state-lbl">Now dark</span><span class="code">System</span></span>
           </div>
           <div class="row c-cmd">
             <span class="well px" data-g="kill"></span>
             <span class="text"><span class="title">Kill process</span><span class="sub">Command</span></span>
-            <span class="meta"><span class="state-lbl add">ADD ALIAS</span><span class="code">CMD</span></span>
+            <span class="meta"><span class="state-lbl add">Add alias</span><span class="code">Command</span></span>
           </div>
         </div>
         <div class="footer">
-          <span class="status"><span class="mark"></span>READY</span>
+          <span class="status"><span class="mark"></span>Ready</span>
           <span class="spacer"></span>
-          <span class="hint primary"><kbd>↵</kbd>OPEN</span>
-          <span class="hint"><span class="keys"><kbd>↑</kbd><kbd>↓</kbd></span>MOVE</span>
-          <span class="hint"><span class="keys"><kbd>CTRL</kbd><kbd>K</kbd></span>ACTIONS</span>
-          <span class="hint"><kbd>ESC</kbd>CLOSE</span>
+          <span class="hint primary"><kbd>↵</kbd>Open</span>
+          <span class="hint"><span class="keys"><kbd>↑</kbd><kbd>↓</kbd></span>Move</span>
+          <span class="hint"><span class="keys"><kbd>Ctrl</kbd><kbd>K</kbd></span>Actions</span>
+          <span class="hint"><kbd>Esc</kbd>Close</span>
         </div>
       </div>
     </div>
-    <p class="state-note">Opening with an empty query shows suggestions. The chip row sits under the bar: <kbd>TAB</kbd> / <kbd>⇧</kbd><kbd>TAB</kbd> cycles chips, the on chip gets the green soft fill and border (the site's <code>.st-chips button.on</code>). Section heads keep <code>//</code> and now carry a square count badge right after the label. Each row ends in a mono status label: green with <code>●</code> only when something is live (running, open), otherwise muted with a text glyph (<code>✓</code>, <code>+</code>, <code>↗</code>). The selected row is a slightly stronger glass fill plus the 1px green edge.</p>
+    <p class="state-note">Chips are capsules; <kbd>Tab</kbd> / <kbd>⇧</kbd><kbd>Tab</kbd> cycle them and only the on chip takes the accent tint. The selected row is a brighter lozenge of the same glass, inset 8px so its corners stay concentric with the card. The accent shows only as the live dot.</p>
   </section>
 
   <!-- ============================== 03 RESULTS ============================== -->
   <section class="state">
-    <div class="state-head"><span class="label num">03</span><h2 data-scramble>Typing "chr"</h2><span class="spec">row 40 · group 28</span></div>
+    <div class="state-head"><span class="label num">03</span><h2>Typing "chr"</h2><span class="spec">row 40 · group 28</span></div>
     <div class="stage">
       <div class="launcher has-body">
         <div class="search">
-          <span class="brand-mark"></span>
+          <span class="lead-icon px" data-g="search"></span>
           <div class="query">chr<span class="caret"></span></div>
-          <div class="trail"><span class="prompt">06</span></div>
+          <div class="trail"><span class="prompt">6</span></div>
         </div>
         <div class="list">
-          <div class="group-label"><span data-scramble>APPLICATIONS</span><span class="badge">02</span></div>
+          <div class="group-label"><span>Applications</span><span class="badge">2</span></div>
           <div class="row selected c-app">
             <span class="well px" data-g="globe"></span>
             <span class="text"><span class="title"><mark>Chr</mark>ome</span><span class="sub">Web browser</span></span>
-            <span class="meta"><span class="state-lbl on">RUNNING</span><kbd>↵</kbd></span>
+            <span class="meta"><span class="state-lbl on">Running</span><kbd>↵</kbd></span>
           </div>
           <div class="row c-app">
             <span class="well px" data-g="monitor"></span>
             <span class="text"><span class="title"><mark>Chr</mark>ome Remote Desktop</span><span class="sub">Remote access</span></span>
-            <span class="meta"><span>ALT 2</span><span class="code">APP</span></span>
+            <span class="meta"><span>Alt 2</span><span class="code">App</span></span>
           </div>
-          <div class="group-label"><span data-scramble>FILES</span><span class="badge">02</span></div>
+          <div class="group-label"><span>Files</span><span class="badge">2</span></div>
           <div class="row c-file">
             <span class="well px" data-g="box"></span>
             <span class="text"><span class="title"><mark>chr</mark>ome_installer.exe</span><span class="sub">Downloads · 1.4 MB · yesterday</span></span>
-            <span class="meta"><span>ALT 3</span><span class="code">EXE</span></span>
+            <span class="meta"><span>Alt 3</span><span class="code">EXE</span></span>
           </div>
           <div class="row c-file">
             <span class="well px" data-g="file"></span>
             <span class="text"><span class="title"><mark>chr</mark>oma-palette.json</span><span class="sub">Documents\Design\tokens</span></span>
-            <span class="meta"><span>ALT 4</span><span class="code">FILE</span></span>
+            <span class="meta"><span>Alt 4</span><span class="code">File</span></span>
           </div>
-          <div class="group-label"><span data-scramble>COMMANDS</span><span class="badge">02</span></div>
+          <div class="group-label"><span>Commands</span><span class="badge">2</span></div>
           <div class="row c-cmd">
             <span class="well px" data-g="bookmark"></span>
             <span class="text"><span class="title">Search <mark>Chr</mark>ome bookmarks</span><span class="sub">Browser</span></span>
-            <span class="meta"><span>ALT 5</span><span class="code">CMD</span></span>
+            <span class="meta"><span>Alt 5</span><span class="code">Command</span></span>
           </div>
           <div class="row c-cmd">
             <span class="well px" data-g="pipette"></span>
             <span class="text"><span class="title">Pick a colour (<mark>chr</mark>oma)</span><span class="sub">Colour picker</span></span>
-            <span class="meta"><span class="state-lbl add">INSTALL</span><span class="code">CMD</span></span>
+            <span class="meta"><span class="state-lbl add">Install</span><span class="code">Command</span></span>
           </div>
         </div>
         <div class="footer">
-          <span class="status"><span class="mark"></span>06 RESULTS · 0.012S</span>
+          <span class="status"><span class="mark"></span>6 results · 0.012 s</span>
           <span class="spacer"></span>
-          <span class="hint primary"><kbd>↵</kbd>OPEN</span>
-          <span class="hint"><span class="keys"><kbd>CTRL</kbd><kbd>K</kbd></span>ACTIONS</span>
+          <span class="hint primary"><kbd>↵</kbd>Open</span>
+          <span class="hint"><span class="keys"><kbd>Ctrl</kbd><kbd>K</kbd></span>Actions</span>
         </div>
       </div>
     </div>
-    <p class="state-note">Chips hide once you type at root (the results already group by type); they come back with <kbd>/</kbd>. Matched letters turn green. Rows without a status show their <kbd>ALT</kbd> number and a four-letter type code; a status label, when there is one, takes the quick-key's place. "Pick a colour" isn't installed yet, so its label is <code>+ INSTALL</code> and Enter installs it.</p>
+    <p class="state-note">Chips hide once you type at root. Matched letters are bold with a thin accent underline instead of coloured text. Rows without a status show their <kbd>Alt</kbd> number and kind.</p>
   </section>
 
   <!-- ============================== 04 SCOPE ============================== -->
   <section class="state">
-    <div class="state-head"><span class="label num">04</span><h2 data-scramble>Scope token</h2><span class="new">NEW</span><span class="spec">token 26 · chip on</span></div>
+    <div class="state-head"><span class="label num">04</span><h2>Scope token</h2><span class="spec">token 28</span></div>
     <div class="stage">
       <div class="launcher has-body">
         <div class="search">
-          <span class="brand-mark"></span>
-          <div class="query"><span class="scope c-file"><span class="sq"></span>FILES</span>report<span class="caret"></span></div>
-          <div class="trail"><span class="prompt">03</span></div>
+          <span class="lead-icon px" data-g="search"></span>
+          <div class="query"><span class="scope c-file"><span class="sq"></span>Files</span>report<span class="caret"></span></div>
+          <div class="trail"><span class="prompt">3</span></div>
         </div>
         <div class="chips">
-          <span class="label">IN</span>
-          <span class="chip">ALL</span>
-          <span class="chip c-app"><span class="sq"></span>APPS</span>
-          <span class="chip on c-file"><span class="sq"></span>FILES<span class="x">✕</span></span>
-          <span class="chip c-cmd"><span class="sq"></span>COMMANDS</span>
-          <span class="chip c-clip"><span class="sq"></span>CLIPBOARD</span>
-          <span class="chip end">MODIFIED <span class="tri"></span></span>
+          <span class="label">In</span>
+          <span class="chip">All</span>
+          <span class="chip c-app"><span class="sq"></span>Apps</span>
+          <span class="chip on c-file"><span class="sq"></span>Files<span class="x">✕</span></span>
+          <span class="chip c-cmd"><span class="sq"></span>Commands</span>
+          <span class="chip c-clip"><span class="sq"></span>Clipboard</span>
+          <span class="chip end">Modified <span class="tri"></span></span>
         </div>
         <div class="list">
-          <div class="group-label"><span data-scramble>FILES</span><span class="badge">03</span><span class="more">SORTED BY RECENT</span></div>
+          <div class="group-label"><span>Files</span><span class="badge">3</span><span class="more">Sorted by recent</span></div>
           <div class="row selected c-file">
             <span class="well px" data-g="file"></span>
             <span class="text"><span class="title">quarterly-<mark>report</mark>.xlsx</span><span class="sub">Documents · 48 KB · 2h ago</span></span>
-            <span class="meta"><span class="state-lbl on">OPEN IN EXCEL</span><kbd>↵</kbd></span>
+            <span class="meta"><span class="state-lbl on">Open in Excel</span><kbd>↵</kbd></span>
           </div>
           <div class="row c-file">
             <span class="well px" data-g="text"></span>
             <span class="text"><span class="title"><mark>report</mark>-draft.docx</span><span class="sub">OneDrive\Work · Monday</span></span>
-            <span class="meta"><span class="state-lbl done">SYNCED</span><span class="code">DOCX</span></span>
+            <span class="meta"><span class="state-lbl done">Synced</span><span class="code">DOCX</span></span>
           </div>
           <div class="row c-file">
             <span class="well px" data-g="image"></span>
             <span class="text"><span class="title">bug-<mark>report</mark>-0412.png</span><span class="sub">Pictures\Screenshots · last week</span></span>
-            <span class="meta"><span>ALT 3</span><span class="code">PNG</span></span>
+            <span class="meta"><span>Alt 3</span><span class="code">PNG</span></span>
           </div>
         </div>
         <div class="footer">
-          <span class="status"><span class="mark"></span>03 IN FILES</span>
+          <span class="status"><span class="mark"></span>3 in Files</span>
           <span class="spacer"></span>
-          <span class="hint primary"><kbd>↵</kbd>OPEN</span>
-          <span class="hint"><kbd>TAB</kbd>NEXT SCOPE</span>
-          <span class="hint"><kbd>⌫</kbd>CLEAR SCOPE</span>
+          <span class="hint primary"><kbd>↵</kbd>Open</span>
+          <span class="hint"><kbd>Tab</kbd>Next scope</span>
+          <span class="hint"><kbd>⌫</kbd>Clear scope</span>
         </div>
       </div>
     </div>
-    <p class="state-note">Typing <kbd>/</kbd> then a scope name (or <kbd>TAB</kbd> onto a chip) drops a scope token into the field, before the query. It is a bordered tag with the category square, not an inverted chip: inverted means "you navigated into a view" (the clipboard breadcrumb), bordered means "you are filtering". <kbd>BACKSPACE</kbd> at the start of the query removes it. Scoped views can add one extra filter chip at the end (here <code>MODIFIED</code>).</p>
+    <p class="state-note">The scope token is a raised capsule in the field with its category dot. <kbd>Backspace</kbd> at the start of the query removes it. The inverted capsule is still reserved for "inside a view".</p>
   </section>
 
   <!-- ============================== 05 EMPTY ============================== -->
   <section class="state">
-    <div class="state-head"><span class="label num">05</span><h2 data-scramble>No matches</h2><span class="new">NEW</span><span class="spec">body 288 · ring dot 3</span></div>
+    <div class="state-head"><span class="label num">05</span><h2>No matches</h2><span class="spec">body 288</span></div>
     <div class="stage">
       <div class="launcher has-body">
         <div class="search">
-          <span class="brand-mark"></span>
-          <div class="query"><span class="scope c-file"><span class="sq"></span>FILES</span>untitld<span class="caret"></span></div>
-          <div class="trail"><span class="prompt">00</span></div>
+          <span class="lead-icon px" data-g="search"></span>
+          <div class="query"><span class="scope c-file"><span class="sq"></span>Files</span>untitld<span class="caret"></span></div>
+          <div class="trail"><span class="prompt">0</span></div>
         </div>
         <div class="empty">
           <svg class="rings" id="rings" aria-hidden="true"></svg>
@@ -889,77 +795,77 @@ kbd {
             <span class="empty-icon px" data-g="search"></span>
             <span class="empty-title">Nothing in files matches “untitld”</span>
             <span class="empty-text">Check the spelling, <a href="#">search everywhere</a>, or send it to the web.</span>
-            <span class="btn focus">CLEAR SEARCH <kbd>ESC</kbd></span>
+            <span class="btn focus">Clear search <kbd>Esc</kbd></span>
           </div>
         </div>
         <div class="footer">
-          <span class="status"><span class="mark"></span>00 RESULTS</span>
+          <span class="status"><span class="mark"></span>No results</span>
           <span class="spacer"></span>
-          <span class="hint primary"><kbd>↵</kbd>SEARCH WEB</span>
-          <span class="hint"><kbd>TAB</kbd>EVERYWHERE</span>
-          <span class="hint"><kbd>ESC</kbd>CLEAR</span>
-          <span class="hint"><kbd>⌫</kbd>PARENT</span>
+          <span class="hint primary"><kbd>↵</kbd>Search web</span>
+          <span class="hint"><kbd>Tab</kbd>Everywhere</span>
+          <span class="hint"><kbd>Esc</kbd>Clear</span>
+          <span class="hint"><kbd>⌫</kbd>Back</span>
         </div>
       </div>
     </div>
-    <p class="state-note">The reference's concentric rings, redone in pxl: rings plotted on a 4px grid as 3px dots, checker-dithered and fading outward, so they read as pixel art rather than vector circles. They breathe in four hard steps (off under reduced motion). The 8×8 search glyph sits in a 44px bordered well at 3px per pixel. Copy says what was searched and where; <code>CLEAR SEARCH</code> is a bordered button with its key cap, never filled. Enter still does something useful: search the web.</p>
+    <p class="state-note">The rings stay, now as soft hairline circles like ripples in the glass. The pixel search icon sits on a rounded glass tile. <kbd>Esc</kbd> clears; <kbd>Enter</kbd> searches the web.</p>
   </section>
 
   <!-- ============================== 06 CALCULATOR ============================== -->
   <section class="state">
-    <div class="state-head"><span class="label num">06</span><h2 data-scramble>Inline calculator</h2><span class="spec">result block 128</span></div>
+    <div class="state-head"><span class="label num">06</span><h2>Inline calculator</h2><span class="spec">result block 128</span></div>
     <div class="stage">
       <div class="launcher has-body">
         <div class="search">
-          <span class="brand-mark"></span>
+          <span class="lead-icon px" data-g="search"></span>
           <div class="query">12*8 =<span class="caret"></span></div>
         </div>
         <div class="calc">
           <div class="side">
             <span class="expr">12 × 8</span>
-            <span class="label">EXPRESSION</span>
+            <span class="label">Expression</span>
           </div>
           <span class="arrow">→</span>
           <div class="side">
             <span class="value"><span data-count="96">96</span><span class="spark"><i></i><i></i><i></i><i></i><i></i><i></i></span></span>
-            <span class="label tag c-calc"><span class="sq"></span>NINETY-SIX</span>
+            <span class="label tag c-calc"><span class="sq"></span>Ninety-six</span>
           </div>
         </div>
         <div class="list">
-          <div class="group-label"><span data-scramble>ALSO</span><span class="badge">02</span></div>
+          <div class="group-label"><span>Also</span><span class="badge">2</span></div>
           <div class="row c-calc">
             <span class="well px" data-g="copy"></span>
             <span class="text"><span class="title">Copy as hex</span><span class="sub">0x60</span></span>
-            <span class="meta"><span class="code">CALC</span></span>
+            <span class="meta"><span class="code">Calc</span></span>
           </div>
           <div class="row c-web">
             <span class="well px" data-g="globe"></span>
             <span class="text"><span class="title">Search the web for "12*8 ="</span></span>
-            <span class="meta"><span class="state-lbl ext">BROWSER</span><span class="code">WEB</span></span>
+            <span class="meta"><span class="state-lbl ext">Browser</span><span class="code">Web</span></span>
           </div>
         </div>
         <div class="footer">
-          <span class="status"><span class="toast">COPIED 96</span></span>
+          <span class="status"><span class="toast">Copied 96</span></span>
           <span class="spacer"></span>
-          <span class="hint primary"><kbd>↵</kbd>COPY ANSWER</span>
-          <span class="hint"><span class="keys"><kbd>CTRL</kbd><kbd>↵</kbd></span>PASTE</span>
+          <span class="hint primary"><kbd>↵</kbd>Copy answer</span>
+          <span class="hint"><span class="keys"><kbd>Ctrl</kbd><kbd>↵</kbd></span>Paste</span>
         </div>
       </div>
     </div>
-    <p class="state-note">Unchanged apart from the glass: the answer block uses the selected-row glass fill with the green edge. Count-up, pixel sparks, toast in the footer.</p>
+    <p class="state-note">The answer sits on the same lozenge as a selected row. No sparks: the number counts up and the footer toast confirms the copy.</p>
   </section>
 
   <!-- ============================== 07 ACTION PANEL ============================== -->
   <section class="state">
-    <div class="state-head"><span class="label num">07</span><h2 data-scramble>Action panel · Ctrl K</h2><span class="spec">panel 300 · raised glass · blur 20</span></div>
+    <div class="state-head"><span class="label num">07</span><h2>Action panel · Ctrl K</h2><span class="spec">panel 300 · radius 16 → items 10</span></div>
     <div class="stage">
       <div class="launcher has-body scrim">
         <div class="search">
-          <span class="brand-mark"></span>
+          <span class="lead-icon px" data-g="search"></span>
           <div class="query">chr</div>
         </div>
         <div class="list">
-          <div class="group-label"><span>APPLICATIONS</span><span class="badge">02</span></div>
+          <div class="group-label"><span>Applications</span><span class="badge">2</span></div>
           <div class="row selected c-app">
             <span class="well px" data-g="globe"></span>
             <span class="text"><span class="title"><mark>Chr</mark>ome</span><span class="sub">Web browser</span></span>
@@ -968,7 +874,7 @@ kbd {
             <span class="well px" data-g="monitor"></span>
             <span class="text"><span class="title"><mark>Chr</mark>ome Remote Desktop</span><span class="sub">Remote access</span></span>
           </div>
-          <div class="group-label"><span>FILES</span><span class="badge">02</span></div>
+          <div class="group-label"><span>Files</span><span class="badge">2</span></div>
           <div class="row c-file">
             <span class="well px" data-g="box"></span>
             <span class="text"><span class="title"><mark>chr</mark>ome_installer.exe</span><span class="sub">Downloads</span></span>
@@ -977,7 +883,7 @@ kbd {
             <span class="well px" data-g="file"></span>
             <span class="text"><span class="title"><mark>chr</mark>oma-palette.json</span><span class="sub">Documents\Design\tokens</span></span>
           </div>
-          <div class="group-label"><span>COMMANDS</span><span class="badge">02</span></div>
+          <div class="group-label"><span>Commands</span><span class="badge">2</span></div>
           <div class="row c-cmd">
             <span class="well px" data-g="bookmark"></span>
             <span class="text"><span class="title">Search <mark>Chr</mark>ome bookmarks</span></span>
@@ -989,71 +895,71 @@ kbd {
         </div>
 
         <div class="action-panel" role="menu">
-          <div class="ap-head c-app"><span class="sq"></span>CHROME</div>
+          <div class="ap-head c-app"><span class="sq"></span>Chrome</div>
           <div class="act selected"><span>Open</span><kbd>↵</kbd></div>
-          <div class="act"><span>Run as administrator</span><span class="keys"><kbd>CTRL</kbd><kbd>⇧</kbd><kbd>↵</kbd></span></div>
-          <div class="act"><span>Open file location</span><span class="keys"><kbd>CTRL</kbd><kbd>O</kbd></span></div>
-          <div class="act"><span>Copy path</span><span class="keys"><kbd>CTRL</kbd><kbd>C</kbd></span></div>
-          <div class="act"><span>Pin to suggestions</span><span class="keys"><kbd>CTRL</kbd><kbd>P</kbd></span></div>
+          <div class="act"><span>Run as administrator</span><span class="keys"><kbd>Ctrl</kbd><kbd>⇧</kbd><kbd>↵</kbd></span></div>
+          <div class="act"><span>Open file location</span><span class="keys"><kbd>Ctrl</kbd><kbd>O</kbd></span></div>
+          <div class="act"><span>Copy path</span><span class="keys"><kbd>Ctrl</kbd><kbd>C</kbd></span></div>
+          <div class="act"><span>Pin to suggestions</span><span class="keys"><kbd>Ctrl</kbd><kbd>P</kbd></span></div>
           <div class="ap-sep"></div>
           <div class="act danger"><span>Uninstall…</span></div>
-          <div class="ap-search"><span class="caret"></span>filter actions</div>
+          <div class="ap-search"><span class="caret"></span>Filter actions</div>
         </div>
 
         <div class="footer">
-          <span class="status"><span class="mark"></span>06 RESULTS</span>
+          <span class="status"><span class="mark"></span>6 results</span>
           <span class="spacer"></span>
-          <span class="hint primary"><kbd>↵</kbd>OPEN</span>
-          <span class="hint active"><span class="keys"><kbd>CTRL</kbd><kbd>K</kbd></span>ACTIONS</span>
+          <span class="hint primary"><kbd>↵</kbd>Open</span>
+          <span class="hint active"><span class="keys"><kbd>Ctrl</kbd><kbd>K</kbd></span>Actions</span>
         </div>
       </div>
     </div>
-    <p class="state-note">The panel is a second, denser sheet of glass (<code>--kit-glass-surface-raised</code>, blur 20) so the list behind stays readable as shape but not as text. Same inner highlight as the card. Everything else is the site's right-click menu, as before.</p>
+    <p class="state-note">The one floating layer. It springs out of the <kbd>Ctrl</kbd> <kbd>K</kbd> hint and bends the content behind its edge. The app can do this for real because that content is inside the webview.</p>
   </section>
 
   <!-- ============================== 08 CLIPBOARD ============================== -->
   <section class="state">
-    <div class="state-head"><span class="label num">08</span><h2 data-scramble>Clipboard history</h2><span class="spec">split 42 / 58 · body 400</span></div>
+    <div class="state-head"><span class="label num">08</span><h2>Clipboard history</h2><span class="spec">split 42 / 58 · body 400</span></div>
     <div class="stage">
       <div class="launcher has-body">
         <div class="search compact">
-          <span class="crumb"><span class="back">‹</span>CLIPBOARD</span>
-          <div class="query"><span class="caret lead"></span><span class="placeholder">search what you copied</span></div>
-          <div class="trail"><span class="select">ALL TYPES <span class="tri"></span></span></div>
+          <span class="crumb"><span class="back">‹</span>Clipboard</span>
+          <div class="query"><span class="caret lead"></span><span class="placeholder">Search what you copied</span></div>
+          <div class="trail"><span class="select">All types <span class="tri"></span></span></div>
         </div>
         <div class="split">
           <div class="list">
-            <div class="group-label"><span data-scramble>TODAY</span><span class="badge">04</span></div>
+            <div class="group-label"><span>Today</span><span class="badge">4</span></div>
             <div class="row selected c-cmd">
               <span class="well px" data-g="code"></span>
               <span class="text"><span class="title">const hotkey = register(…</span></span>
-              <span class="meta">2M</span>
+              <span class="meta">2m</span>
             </div>
             <div class="row c-web">
               <span class="well px" data-g="link"></span>
               <span class="text"><span class="title">v2.tauri.app/plugin/global-…</span></span>
-              <span class="meta">14M</span>
+              <span class="meta">14m</span>
             </div>
             <div class="row c-file">
-              <span class="well"><span class="swatch" style="background:#39ff6a"></span></span>
-              <span class="text"><span class="title">#39FF6A</span></span>
-              <span class="meta">31M</span>
+              <span class="well"><span class="swatch" style="background:#6fd69a"></span></span>
+              <span class="text"><span class="title">#6FD69A</span></span>
+              <span class="meta">31m</span>
             </div>
             <div class="row c-clip">
               <span class="well px" data-g="image"></span>
               <span class="text"><span class="title">Screenshot 1280 × 720</span></span>
-              <span class="meta">1H</span>
+              <span class="meta">1h</span>
             </div>
-            <div class="group-label"><span data-scramble>YESTERDAY</span><span class="badge">02</span></div>
+            <div class="group-label"><span>Yesterday</span><span class="badge">2</span></div>
             <div class="row c-app">
               <span class="well px" data-g="text"></span>
               <span class="text"><span class="title">Meeting moved to Thursday 3pm</span></span>
-              <span class="meta">MON</span>
+              <span class="meta">Mon</span>
             </div>
             <div class="row c-app">
               <span class="well px" data-g="text"></span>
               <span class="text"><span class="title">npm create tauri-app@latest</span></span>
-              <span class="meta">MON</span>
+              <span class="meta">Mon</span>
             </div>
           </div>
           <div class="preview">
@@ -1068,64 +974,63 @@ kbd {
   }
 );</div>
             <dl class="meta-table">
-              <dt>SOURCE</dt><dd>Visual Studio Code</dd>
-              <dt>COPIED</dt><dd>2 minutes ago</dd>
-              <dt>TYPE</dt><dd class="c-cmd"><span class="sq"></span>Code · TypeScript</dd>
-              <dt>SIZE</dt><dd>214 chars · 10 lines</dd>
+              <dt>Source</dt><dd>Visual Studio Code</dd>
+              <dt>Copied</dt><dd>2 minutes ago</dd>
+              <dt>Type</dt><dd class="c-cmd"><span class="sq"></span>Code · TypeScript</dd>
+              <dt>Size</dt><dd>214 chars · 10 lines</dd>
             </dl>
           </div>
         </div>
         <div class="footer">
-          <span class="status"><span class="mark"></span>128 ITEMS · KEPT 30 DAYS</span>
+          <span class="status"><span class="mark"></span>128 items · kept 30 days</span>
           <span class="spacer"></span>
-          <span class="hint primary"><kbd>↵</kbd>PASTE</span>
-          <span class="hint"><span class="keys"><kbd>CTRL</kbd><kbd>C</kbd></span>COPY</span>
-          <span class="hint"><span class="keys"><kbd>CTRL</kbd><kbd>K</kbd></span>ACTIONS</span>
-          <span class="hint"><kbd>⌫</kbd>PARENT</span>
+          <span class="hint primary"><kbd>↵</kbd>Paste</span>
+          <span class="hint"><span class="keys"><kbd>Ctrl</kbd><kbd>C</kbd></span>Copy</span>
+          <span class="hint"><span class="keys"><kbd>Ctrl</kbd><kbd>K</kbd></span>Actions</span>
+          <span class="hint"><kbd>⌫</kbd>Back</span>
         </div>
       </div>
     </div>
-    <p class="state-note">A command view. The inverted breadcrumb still means "inside a view"; the preview pane keeps its own faint inset so code stays legible over whatever the wallpaper is doing.</p>
+    <p class="state-note">The inverted capsule means you are inside a view. The preview is content, so it gets a quiet inset rather than another sheet of glass.</p>
   </section>
 
   <!-- ============================== 09 FOOTER + SPEC ============================== -->
   <section class="state">
-    <div class="state-head"><span class="label num">09</span><h2 data-scramble>Key-cap footer</h2><span class="spec">34 high · kbd 18 · key first</span></div>
+    <div class="state-head"><span class="label num">09</span><h2>Key-cap footer</h2><span class="spec">36 high · key cap 18</span></div>
     <div class="stage short">
-      <div class="launcher">
+      <div class="launcher has-body">
         <div class="footer" style="border-top:0">
-          <span class="status"><span class="mark"></span>06 RESULTS · 0.012S</span>
+          <span class="status"><span class="mark"></span>6 results · 0.012 s</span>
           <span class="spacer"></span>
-          <span class="hint primary"><kbd>↵</kbd>OPEN</span>
-          <span class="hint"><span class="keys"><kbd>↑</kbd><kbd>↓</kbd></span>MOVE</span>
-          <span class="hint"><span class="keys"><kbd>CTRL</kbd><kbd>K</kbd></span>ACTIONS</span>
-          <span class="hint"><kbd>/</kbd>SCOPE</span>
-          <span class="hint"><kbd>ESC</kbd>CLOSE</span>
+          <span class="hint primary"><kbd>↵</kbd>Open</span>
+          <span class="hint"><span class="keys"><kbd>↑</kbd><kbd>↓</kbd></span>Move</span>
+          <span class="hint"><span class="keys"><kbd>Ctrl</kbd><kbd>K</kbd></span>Actions</span>
+          <span class="hint"><kbd>/</kbd>Scope</span>
+          <span class="hint"><kbd>Esc</kbd>Close</span>
         </div>
       </div>
     </div>
     <div class="callouts">
-      <span><b class="label">Left · status</b><em>The pulsing mark plus one line of faint mono context: zero-padded count and timing, a toast, errors in red.</em></span>
-      <span><b class="label">Right · key caps</b><em>Key first, then the word, as in the reference. The primary hint is full strength with a brighter cap. Five at most; no dots needed, the caps separate them.</em></span>
+      <span><b class="label">Left · status</b><em>A small quiet dot and one line of context, a toast, or an error in red.</em></span>
+      <span><b class="label">Right · key caps</b><em>Key first, then the word. The primary hint is full strength. Five at most.</em></span>
     </div>
-
     <div class="gl-spec">
-      <div><span class="label">Surface</span><code id="sp-surface"></code><em>card fill over the blur</em></div>
-      <div><span class="label">Blur · saturate</span><code id="sp-blur"></code><em>backdrop-filter on the card</em></div>
-      <div><span class="label">Edge · highlight</span><code id="sp-edge"></code><em>1px outer line, 1px inner top light</em></div>
+      <div><span class="label">Surface</span><code id="sp-surface"></code><em>tint over the blur</em></div>
+      <div><span class="label">Blur · saturate</span><code id="sp-blur"></code><em>acrylic does this part in the app</em></div>
+      <div><span class="label">Card · row radius</span><code id="sp-radius"></code><em>child = parent − inset</em></div>
     </div>
     <div class="tiles">
-      <div><span class="label">Accent</span><span class="sw"><span class="sq" style="--c:var(--kit-accent)"></span><b>#39FF6A</b></span></div>
-      <div><span class="label">App</span><span class="sw c-app"><span class="sq"></span><b>#22E4FF</b></span></div>
-      <div><span class="label">File</span><span class="sw c-file"><span class="sq"></span><b>#FFE14D</b></span></div>
-      <div><span class="label">Command</span><span class="sw c-cmd"><span class="sq"></span><b>#A77BFF</b></span></div>
-      <div><span class="label">Clipboard</span><span class="sw c-clip"><span class="sq"></span><b>#FF4FD8</b></span></div>
-      <div><span class="label">Calc</span><span class="sw c-calc"><span class="sq"></span><b>#FFA94D</b></span></div>
-      <div><span class="label">Web</span><span class="sw c-web"><span class="sq"></span><b>#4D6BFF</b></span></div>
-      <div><span class="label">System</span><span class="sw c-sys"><span class="sq"></span><b>#A0A4AB</b></span></div>
+      <div><span class="label">Accent</span><span class="sw"><span class="sq" style="--c:var(--kit-accent)"></span><b id="sp-accent"></b></span></div>
+      <div><span class="label">App</span><span class="sw c-app"><span class="sq"></span><b data-var="--kit-cat-app"></b></span></div>
+      <div><span class="label">File</span><span class="sw c-file"><span class="sq"></span><b data-var="--kit-cat-file"></b></span></div>
+      <div><span class="label">Command</span><span class="sw c-cmd"><span class="sq"></span><b data-var="--kit-cat-command"></b></span></div>
+      <div><span class="label">Clipboard</span><span class="sw c-clip"><span class="sq"></span><b data-var="--kit-cat-clipboard"></b></span></div>
+      <div><span class="label">Calc</span><span class="sw c-calc"><span class="sq"></span><b data-var="--kit-cat-calc"></b></span></div>
+      <div><span class="label">Web</span><span class="sw c-web"><span class="sq"></span><b data-var="--kit-cat-web"></b></span></div>
+      <div><span class="label">System</span><span class="sw c-sys"><span class="sq"></span><b data-var="--kit-cat-system"></b></span></div>
     </div>
     <div class="glyphs" id="glyphs"></div>
-    <p class="state-note">Dark-theme hex values shown; light uses the darker hues in tokens.css. The wallpapers are mockup props only: the launcher never draws gradients or colour of its own; any colour you see inside the card is the desktop showing through.</p>
+    <p class="state-note">Category hues are unchanged so the pixel icons look as they did; only their glow is gone.</p>
   </section>
 </main>
 
@@ -1133,6 +1038,7 @@ kbd {
 (function () {
   var root = document.documentElement;
   root.setAttribute("data-wp", "bloom");
+  if (matchMedia("(prefers-color-scheme: light)").matches) root.setAttribute("data-theme", "light");
 
   // ---- Pixel glyphs: 8x8 bitmaps, '#' = on. Shared with the React <PixelIcon>. ----
   var G = {
@@ -1166,26 +1072,37 @@ kbd {
     var s = document.createElement("span"); s.className = "well px"; s.title = k; s.innerHTML = svg(G[k]); gl.appendChild(s);
   });
 
-  // ---- Empty state: dithered pixel rings on a 4px grid ----
-  (function rings() {
-    var el = document.getElementById("rings"), W = 748, H = 288, cx = W / 2, cy = 52 + 22, grid = 4, dot = 3; // centre = icon centre
+  // ---- Empty state: soft concentric rings ----
+  (function () {
+    var el = document.getElementById("rings"), W = 750, H = 288;
     el.setAttribute("viewBox", "0 0 " + W + " " + H);
-    var radii = [44, 68, 96, 128, 164, 204], out = "";
-    radii.forEach(function (r, i) {
-      var seen = {}, rects = "", op = (0.22 - i * 0.032).toFixed(2), steps = Math.ceil(2 * Math.PI * r / grid);
-      for (var s = 0; s < steps; s++) {
-        var a = s / steps * Math.PI * 2;
-        var gx = Math.round((cx + r * Math.cos(a)) / grid), gy = Math.round((cy + r * Math.sin(a)) / grid);
-        var key = gx + "," + gy;
-        if (seen[key]) continue; seen[key] = 1;
-        if (i > 1 && (gx + gy) % 2) continue;          // checker dither on outer rings
-        if (i > 3 && (gx * 3 + gy) % 5 === 0) continue; // sparser still at the edge
-        rects += '<rect x="' + gx * grid + '" y="' + gy * grid + '" width="' + dot + '" height="' + dot + '"/>';
-      }
-      out += '<g fill="currentColor" opacity="' + op + '"><g class="p" style="animation-delay:' + (i * 0.3) + 's">' + rects + "</g></g>";
-    });
-    el.innerHTML = out;
+    el.innerHTML = [44, 68, 96, 128, 164, 204].map(function (r, i) {
+      return '<circle cx="' + W / 2 + '" cy="74" r="' + r + '" opacity="' + (0.17 - i * 0.024).toFixed(3) + '"/>';
+    }).join("");
   })();
+
+  // ---- Lens: a displacement map for the action panel's edge ----
+  // R and G hold the x and y offset (128 = none). Pixels within BEZEL of the
+  // rounded edge sample from further inside, which reads as thick curved glass.
+  function lens() {
+    var panel = document.querySelector(".action-panel");
+    var w = panel.offsetWidth, h = panel.offsetHeight, r = parseFloat(getComputedStyle(panel).borderTopLeftRadius) || 0, BEZEL = 18;
+    var c = document.createElement("canvas"); c.width = w; c.height = h;
+    var ctx = c.getContext("2d"), img = ctx.createImageData(w, h);
+    for (var y = 0; y < h; y++) for (var x = 0; x < w; x++) {
+      var px = x + 0.5 - w / 2, py = y + 0.5 - h / 2, qx = Math.abs(px) - (w / 2 - r), qy = Math.abs(py) - (h / 2 - r);
+      var ox = Math.max(qx, 0), oy = Math.max(qy, 0), len = Math.hypot(ox, oy);
+      var dist = r - len - Math.min(Math.max(qx, qy), 0); // distance inside the edge
+      var nx = len ? ox / len : (qx > qy ? 1 : 0), ny = len ? oy / len : (qx > qy ? 0 : 1);
+      var k = Math.pow(Math.max(0, 1 - Math.max(dist, 0) / BEZEL), 2), i = (y * w + x) * 4;
+      img.data[i] = 128 - Math.sign(px) * nx * k * 127;
+      img.data[i + 1] = 128 - Math.sign(py) * ny * k * 127;
+      img.data[i + 2] = 128; img.data[i + 3] = 255;
+    }
+    ctx.putImageData(img, 0, 0);
+    var map = document.getElementById("kit-lens-map");
+    map.setAttribute("width", w); map.setAttribute("height", h); map.setAttribute("href", c.toDataURL());
+  }
 
   // ---- Pixel wallpaper (mockup prop): dithered sky + hills on a tiny canvas ----
   function pixelWallpaper() {
@@ -1214,53 +1131,49 @@ kbd {
     root.style.setProperty("--wp-pixel", "url(" + c.toDataURL() + ")");
   }
 
-  // ---- Live glass spec readout ----
+  // ---- Live token readout ----
   function spec() {
     var cs = getComputedStyle(root), g = function (n) { return cs.getPropertyValue(n).trim(); };
+    var card = parseFloat(g("--kit-radius-card")), inset = parseFloat(g("--kit-inset"));
     document.getElementById("sp-surface").textContent = g("--kit-glass-surface");
     document.getElementById("sp-blur").textContent = g("--kit-glass-blur") + " · " + g("--kit-glass-saturate");
-    document.getElementById("sp-edge").textContent = g("--kit-glass-edge");
+    document.getElementById("sp-radius").textContent = card + "px · " + (card - inset) + "px";
+    document.getElementById("sp-accent").textContent = g("--kit-accent").toUpperCase();
+    document.querySelectorAll("[data-var]").forEach(function (el) { el.textContent = g(el.dataset.var).toUpperCase(); });
   }
 
-  // ---- Scramble-in (app.js GLYPHS, ~420ms) and count-up (stat counters) ----
-  var GLYPHS = "!<>-_\\/[]{}=+*^?#01ABCDEFXYZ";
+  // ---- Count-up on the calculator answer ----
   var reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
-  function scramble(el, dur) {
-    if (reduce) return;
-    var text = el.dataset.text || (el.dataset.text = el.textContent), t0 = performance.now();
-    (function tick(now) {
-      var p = Math.min(1, (now - t0) / dur), out = "";
-      for (var i = 0; i < text.length; i++) out += (i < text.length * p || text[i] === " ") ? text[i] : GLYPHS[(Math.random() * GLYPHS.length) | 0];
-      el.textContent = out;
-      if (p < 1) requestAnimationFrame(tick); else el.textContent = text;
-    })(t0);
-  }
-  function count(el) {
-    var to = +el.dataset.count, t0 = performance.now();
-    if (reduce) return;
-    (function tick(now) {
-      var p = Math.min(1, (now - t0) / 700), e = 1 - Math.pow(1 - p, 3);
-      el.textContent = String(Math.round(to * e)).padStart(2, "0");
-      if (p < 1) requestAnimationFrame(tick);
-    })(t0);
-  }
   function play() {
-    document.querySelectorAll("[data-scramble]").forEach(function (el) { scramble(el, el.closest(".page-head") ? 700 : 420); });
-    document.querySelectorAll("[data-count]").forEach(count);
+    if (reduce) return;
+    document.querySelectorAll("[data-count]").forEach(function (el) {
+      var to = +el.dataset.count, t0 = performance.now();
+      (function tick(now) {
+        var p = Math.max(0, Math.min(1, (now - t0) / 600));
+        el.textContent = Math.round(to * (1 - Math.pow(1 - p, 3)));
+        if (p < 1) requestAnimationFrame(tick);
+      })(t0);
+    });
   }
-  pixelWallpaper(); spec(); play();
 
-  var ATTR = { theme: "data-theme", wp: "data-wp", glass: "data-glass" };
+  var ATTR = { theme: "data-theme", wp: "data-wp", glass: "data-glass", corners: "data-corners", accent: "data-accent" };
+  function press(nav, v) {
+    nav.querySelectorAll("button").forEach(function (x) { x.setAttribute("aria-pressed", String(x.dataset.v === v)); });
+  }
   document.querySelectorAll(".vnav").forEach(function (nav) {
+    var key = nav.dataset.set;
+    if (key === "theme") press(nav, root.getAttribute("data-theme"));
     nav.querySelectorAll("button").forEach(function (b) {
       b.addEventListener("click", function () {
-        root.setAttribute(ATTR[nav.dataset.set], b.dataset.v);
-        nav.querySelectorAll("button").forEach(function (x) { x.setAttribute("aria-pressed", String(x === b)); });
-        if (nav.dataset.set === "theme") { pixelWallpaper(); play(); }
+        root.setAttribute(ATTR[key], b.dataset.v);
+        press(nav, b.dataset.v);
+        if (key === "theme") { pixelWallpaper(); play(); }
+        if (key === "corners") lens();
         spec();
       });
     });
   });
+  pixelWallpaper(); spec(); lens(); play();
 })();
 </script>
 </body>

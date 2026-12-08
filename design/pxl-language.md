@@ -1,5 +1,7 @@
 # pxl design language
 
+> **Superseded** by [liquid-glass.md](liquid-glass.md). Do not take colours, shape, type or motion from this file. It is kept for one thing, the **pixel icons**: 8×8 one-colour bitmaps at 2px per pixel, `shape-rendering: crispEdges`, tinted with the category colour (bitmaps live in the mockup script, `G`). Their glow and bordered well no longer apply.
+
 Taken from https://brainy.pxlvzn.in/ ("Second Brain"), fetched 2026-12-07. The site is static HTML. Its CSS (`base.css`, `style.css`, `views.css`, inline styles in `search.html` and `me.html`) and scripts (`app.js`) were readable without running JS, so every value below is copied, not guessed. The graph itself is drawn on a `<canvas>` by JS, so its look is described from the code, not from a render. Values the site doesn't have, and that Kit adds, are marked **[kit]**.
 
 ## In one line

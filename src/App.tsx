@@ -9,6 +9,7 @@ import { enterLabel } from "./components/ResultRow";
 import { SearchBar } from "./components/SearchBar";
 import { SettingsPanel } from "./components/SettingsPanel";
 import { api, onLauncher } from "./lib/api";
+import { confirmStep, type Armed } from "./lib/confirm";
 import { describeIndex, useIndexStatus } from "./lib/indexStatus";
 import { nextScope, parseScopeToken, scopeRows } from "./lib/scopes";
 import type { ItemAction, ResultItem, Scope } from "./lib/types";
@@ -27,8 +28,8 @@ export default function App() {
     items: [],
   });
   const [selected, setSelected] = useState(0);
-  /** Id of a result awaiting a confirming second Enter. */
-  const [confirmingId, setConfirmingId] = useState<string | null>(null);
+  /** The result awaiting a confirming second Enter. */
+  const [confirming, setConfirming] = useState<Armed | null>(null);
   const [error, setError] = useState<string | null>(null);
   /** Selected line of the Ctrl+K panel, or null when it is closed. */
   const [panel, setPanel] = useState<number | null>(null);
@@ -52,7 +53,7 @@ export default function App() {
   }, []);
 
   useEffect(() => {
-    setConfirmingId(null);
+    setConfirming(null);
     setError(null);
     setSelected(0);
     setPanel(null);
@@ -76,7 +77,7 @@ export default function App() {
         setView("search");
         setQuery("");
         setScope("all");
-        setConfirmingId(null);
+        setConfirming(null);
         setError(null);
         setPanel(null);
       }),
@@ -125,24 +126,28 @@ export default function App() {
     [scope],
   );
 
+  /** `repeat`: a held key or double-click, which must not confirm anything. */
   const run = useCallback(
-    (index: number) => {
+    (index: number, repeat = false) => {
       const item = rows[index];
-      if (!item) return;
+      // Rows that need confirming are judged below.
+      if (!item || (repeat && !item.confirm)) return;
       setSelected(index);
       if (item.action.type === "scope") {
         setScope(item.action.scope);
         setQuery("");
         return;
       }
-      if (item.confirm && confirmingId !== item.id) {
-        setConfirmingId(item.id);
-        return;
+      if (item.confirm) {
+        const now = performance.now();
+        const step = confirmStep(confirming, item.id, repeat, now);
+        if (step === "arm") setConfirming({ id: item.id, at: now });
+        if (step !== "run") return;
       }
-      setConfirmingId(null);
+      setConfirming(null);
       api.runAction(item.id, item.action).catch((e) => setError(String(e)));
     },
-    [rows, confirmingId],
+    [rows, confirming],
   );
 
   const selectedItem = rows[selected];
@@ -178,7 +183,7 @@ export default function App() {
       if (e.key === "Escape") {
         e.preventDefault();
         if (panel !== null) setPanel(null);
-        else if (confirmingId) setConfirmingId(null);
+        else if (confirming) setConfirming(null);
         else if (view === "settings") setView("search");
         else if (query) setQuery("");
         else if (scope !== "all") setScope("all");
@@ -186,7 +191,6 @@ export default function App() {
         return;
       }
       if (view !== "search") return;
-
       const key = e.key.toLowerCase();
       if (e.ctrlKey && key === "k") {
         e.preventDefault();
@@ -196,7 +200,7 @@ export default function App() {
       if (panel !== null) {
         const step = e.key === "ArrowDown" ? 1 : e.key === "ArrowUp" ? -1 : 0;
         if (step) setPanel((panel + step + menu.length) % menu.length);
-        else if (e.key === "Enter") runMenu(panel);
+        else if (e.key === "Enter" && !e.repeat) runMenu(panel);
         // Anything else goes nowhere while the panel is open.
         e.preventDefault();
         return;
@@ -205,7 +209,7 @@ export default function App() {
       const count = rows.length;
       const move = (delta: number) => {
         e.preventDefault();
-        setConfirmingId(null);
+        setConfirming(null);
         if (count > 0) setSelected((s) => (s + delta + count) % count);
       };
       if (e.key === "ArrowDown" || (e.ctrlKey && key === "n")) move(1);
@@ -230,14 +234,14 @@ export default function App() {
         }
       } else if (e.key === "Enter") {
         e.preventDefault();
-        if (e.ctrlKey) runMenu(1);
-        else run(selected);
+        if (!e.ctrlKey) run(selected, e.repeat);
+        else if (!e.repeat) runMenu(1);
       } else if (e.altKey && /^Digit[1-9]$/.test(e.code)) {
         e.preventDefault();
-        run(Number(e.code.slice(5)) - 1);
+        run(Number(e.code.slice(5)) - 1, e.repeat);
       }
     },
-    [view, query, scope, rows, selected, confirmingId, isEmpty, run, changeQuery, panel, menu, runMenu],
+    [view, query, scope, rows, selected, confirming, isEmpty, run, changeQuery, panel, menu, runMenu],
   );
 
   useEffect(() => {
@@ -245,7 +249,7 @@ export default function App() {
     return () => window.removeEventListener("keydown", onKeyDown);
   }, [onKeyDown]);
 
-  const confirm = selectedItem && confirmingId === selectedItem.id ? selectedItem.confirm : null;
+  const confirm = selectedItem && confirming?.id === selectedItem.id ? selectedItem.confirm : null;
   const calc = rows[0]?.kind === "calc" ? rows[0] : null;
   const showChips = !query || scope !== "all";
   const hasBody = rows.length > 0 || isEmpty || error !== null || scope === "files";

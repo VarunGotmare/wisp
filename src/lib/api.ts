@@ -3,8 +3,14 @@ import { invoke } from "@tauri-apps/api/core";
 import { listen, type UnlistenFn } from "@tauri-apps/api/event";
 import type { Action, FilesBackend, IndexStatus, ResultItem, Scope, Settings } from "./types";
 
+/** Shows direction overrides, which can make `x.exe` read as `x.pdf`. */
+const visible = (text: string) => text.replace(/[\u200e\u200f\u202a-\u202e\u2066-\u2069]/g, "\ufffd");
+
 export const api = {
-  search: (query: string, scope: Scope) => invoke<ResultItem[]>("search", { query, scope }),
+  search: (query: string, scope: Scope) =>
+    invoke<ResultItem[]>("search", { query, scope }).then((items) =>
+      items.map((i) => ({ ...i, title: visible(i.title), subtitle: visible(i.subtitle) })),
+    ),
   appearance: () => invoke<{ glass: boolean; roundedBackdrop: boolean }>("appearance"),
   runAction: (id: string, action: Action) => invoke<void>("run_action", { id, action }),
   hide: () => invoke<void>("hide_launcher"),

@@ -117,15 +117,25 @@ pub fn run_as_admin(path: &str) -> Result<(), String> {
     ))
 }
 
+/// Full path of a Windows program: a bare name would be looked for in Kit's
+/// own folder first.
+#[cfg(windows)]
+fn system_program(folder: &windows::core::GUID, name: &str) -> Result<std::path::PathBuf, String> {
+    super::known_folder(folder)
+        .map(|f| f.join(name))
+        .ok_or_else(|| format!("could not find {name}"))
+}
+
 /// Opens Explorer with the file selected.
 #[cfg(windows)]
 pub fn reveal(path: &str) -> Result<(), String> {
     use std::os::windows::process::CommandExt;
+    use windows::Win32::UI::Shell::FOLDERID_Windows;
     // Windows paths cannot contain quotes, so this cannot be broken out of.
     if path.contains('"') {
         return Err("not a valid path".into());
     }
-    std::process::Command::new("explorer.exe")
+    std::process::Command::new(system_program(&FOLDERID_Windows, "explorer.exe")?)
         .raw_arg(format!("/select,\"{path}\""))
         .spawn()
         .map(|_| ())
@@ -140,10 +150,11 @@ pub fn reveal(path: &str) -> Result<(), String> {
 #[cfg(windows)]
 pub fn run_system(command: SystemCommand) -> Result<(), String> {
     use std::os::windows::process::CommandExt;
+    use windows::Win32::UI::Shell::FOLDERID_System;
     const CREATE_NO_WINDOW: u32 = 0x0800_0000;
 
     let shutdown = |args: &[&str]| {
-        std::process::Command::new("shutdown")
+        std::process::Command::new(system_program(&FOLDERID_System, "shutdown.exe")?)
             .args(args)
             .creation_flags(CREATE_NO_WINDOW)
             .spawn()

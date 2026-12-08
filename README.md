@@ -83,14 +83,24 @@ The rules below apply to either:
 ### Why an elevated helper, not a service
 
 Kit itself never runs as admin. The helper is the same program in a second
-mode: nothing to install, nothing left registered, no admin code run at sign-in
-from a user-writable folder. The cost is one UAC prompt per Windows session.
+mode: nothing to install and nothing left registered. Kit only elevates itself
+when it is installed under `Program Files` (both installers do that), so an
+unelevated program cannot swap what the UAC prompt runs. The cost is one UAC
+prompt per Windows session.
 The helper stays up while Kit runs and exits ten minutes after Kit goes away.
 
 It only reads. Records go to Kit over a named pipe that only your user (and
 SYSTEM) can open and that refuses remote clients; the index and snapshot are
-built and written by unelevated Kit. While the helper runs, other programs
-running as you could ask it for the same file name listing.
+built and written by unelevated Kit. Kit only talks to a pipe owned by
+Administrators or SYSTEM, so another program cannot pose as the helper.
+
+Reading the Master File Table ignores folder permissions. The helper leaves out
+other accounts' profile folders and Recycle Bins, but **file names elsewhere on
+fixed drives are listed even where you could not open the folder**. While the
+helper runs, other programs running as you could ask it for the same listing.
+
+A development build is not under `Program Files`: to try whole-drive search
+with a debug build, set `KIT_DEV_ELEVATE=1`. Release builds ignore it.
 
 In development the running helper keeps `kit.exe` locked: turn whole-drive
 search off before rebuilding.
@@ -119,12 +129,14 @@ npm run tauri build
 ```
 
 Installers are written to `src-tauri/target/release/bundle/` (`nsis/` and
-`msi/`).
+`msi/`). Both install for all users into `Program Files`, so installing needs
+admin. Uninstall an older per-user copy (in `%LOCALAPPDATA%\Kit`) first.
 
 ## Checks
 
 ```sh
 npm run typecheck                      # frontend types
+npm test                               # confirm-before-run rules
 cd src-tauri
 cargo test                             # unit tests
 cargo clippy --all-targets             # lints

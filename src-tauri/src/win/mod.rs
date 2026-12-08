@@ -7,6 +7,21 @@ mod backdrop;
 pub mod icons;
 pub mod shell;
 
+/// Where Windows keeps a special folder. Unlike environment variables, the
+/// user's other programs cannot redirect the machine-wide ones.
+#[cfg(windows)]
+pub fn known_folder(id: &windows::core::GUID) -> Option<std::path::PathBuf> {
+    use windows::Win32::System::Com::CoTaskMemFree;
+    use windows::Win32::UI::Shell::{SHGetKnownFolderPath, KF_FLAG_DEFAULT};
+    // SAFETY: the returned string is read once, then freed.
+    unsafe {
+        let path = SHGetKnownFolderPath(id, KF_FLAG_DEFAULT, None).ok()?;
+        let text = path.to_string().ok();
+        CoTaskMemFree(Some(path.0 as *const _));
+        text.map(Into::into)
+    }
+}
+
 /// Initialises COM (single-threaded apartment) for the current thread for as
 /// long as the guard lives.
 #[cfg(windows)]

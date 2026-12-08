@@ -79,10 +79,16 @@ pub fn format_number(v: f64) -> String {
     }
 }
 
+const MAX_INPUT: usize = 500;
+
 #[derive(Debug, PartialEq)]
 pub struct CalcError(pub String);
 
 pub fn evaluate(input: &str) -> Result<f64, CalcError> {
+    // The parser recurses, so a huge paste could overflow the stack.
+    if input.len() > MAX_INPUT {
+        return Err(CalcError("too long".into()));
+    }
     let mut p = Parser {
         chars: input.chars().filter(|c| !c.is_whitespace()).collect(),
         pos: 0,

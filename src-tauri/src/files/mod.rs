@@ -14,9 +14,12 @@ pub mod everything;
 pub mod helper;
 pub mod index;
 pub mod matcher;
+#[cfg(any(windows, test))]
+pub mod privacy;
 pub mod protocol;
 #[cfg(any(target_os = "macos", test))]
 pub mod spotlight;
+pub mod trust;
 pub mod usn;
 #[cfg(windows)]
 pub mod volume;
@@ -234,7 +237,8 @@ impl FileSearch {
         hits.extend(
             read(&self.0.volumes)
                 .values()
-                .flat_map(|v| matcher::search(&v.index, &query, favourites, limit)),
+                .flat_map(|v| matcher::search(&v.index, &query, favourites, limit))
+                .filter(|h| trust::is_local_path(&h.path)),
         );
         hits.extend(matcher::search(
             &read(&self.0.folders).index,
@@ -442,11 +446,15 @@ impl FileSearch {
                 Err(_) => {
                     // One prompt per run; never ask again behind the
                     // user's back.
-                    helper::launch_elevated()
-                        .map_err(|_| "Admin permission was not given".to_string())?;
+                    helper::launch_elevated().map_err(|e| match e.kind() {
+                        std::io::ErrorKind::PermissionDenied => e.to_string(),
+                        _ => "Admin permission was not given".to_string(),
+                    })?;
                     wait_for_pipe(&name).map_err(|e| format!("Indexer did not start: {e}"))?
                 }
             };
+            // Before anything is sent or believed.
+            trust::verify_server(&pipe).map_err(|e| format!("Indexer refused: {e}"))?;
             launched = true;
             if !self.is_current(generation) {
                 return Ok(());
@@ -463,7 +471,9 @@ impl FileSearch {
                 // Only a "disable" should end the helper; a newer run of
                 // this loop (off and on again) reuses it.
                 if !self.0.wanted.load(Ordering::SeqCst) {
-                    if let Ok(mut pipe) = wait_for_pipe(&name) {
+                    let trusted = wait_for_pipe(&name)
+                        .and_then(|pipe| trust::verify_server(&pipe).map(|()| pipe));
+                    if let Ok(mut pipe) = trusted {
                         let _ = protocol::write_hello(&mut pipe, &protocol::Hello::Quit);
                     }
                 }
@@ -504,15 +514,27 @@ impl FileSearch {
                 }
                 Message::Entries { letter, records } => {
                     if let Some(v) = staging.get_mut(&letter) {
-                        for r in &records {
+                        for r in records.iter().filter(|r| trust::valid_record(r, letter)) {
                             v.index.upsert(r);
+                        }
+                        if v.index.len() > trust::MAX_ENTRIES {
+                            return Err(std::io::Error::other("too many entries"));
                         }
                     }
                 }
                 Message::Changes { position, changes } => {
                     let apply = |v: &mut VolumeIndex| {
                         for c in &changes {
-                            usn::apply(&mut v.index, c);
+                            let ok = match c {
+                                usn::Change::Upsert(r) => {
+                                    trust::valid_record(r, position.letter)
+                                        && v.index.len() < trust::MAX_ENTRIES
+                                }
+                                usn::Change::Delete(_) => true,
+                            };
+                            if ok {
+                                usn::apply(&mut v.index, c);
+                            }
                         }
                         v.position = position;
                     };
@@ -574,9 +596,14 @@ fn drive_of(path: &std::path::Path) -> Option<u8> {
 
 #[cfg(windows)]
 fn open_pipe(name: &str) -> std::io::Result<std::fs::File> {
+    use std::os::windows::fs::OpenOptionsExt;
+    use windows::Win32::Storage::FileSystem::SECURITY_IDENTIFICATION;
     std::fs::OpenOptions::new()
         .read(true)
         .write(true)
+        // The server may learn who we are, never act as us. (Rust adds
+        // SECURITY_SQOS_PRESENT.)
+        .security_qos_flags(SECURITY_IDENTIFICATION.0)
         .open(name)
 }
 
@@ -657,6 +684,43 @@ mod tests {
         second.load_snapshot();
         assert_eq!(read(&second.0.volumes)[&b'C'].position.next_usn, 10);
         assert_eq!(second.search("ppt q3", &[], 5).len(), 1);
+    }
+
+    #[test]
+    fn ignores_records_that_would_build_paths_off_the_drive() {
+        let service = FileSearch::default();
+        let position = Position {
+            letter: b'C',
+            journal_id: 1,
+            next_usn: 1,
+        };
+        let wire = stream(&[
+            Message::Begin {
+                position,
+                resume: false,
+            },
+            Message::Entries {
+                letter: b'C',
+                records: vec![
+                    rec(5, index::NO_PARENT, "C:", index::DIR),
+                    rec(20, index::NO_PARENT, "\\\\evil\\share", index::DIR),
+                    rec(21, 20, "bait.exe", 0),
+                    rec(22, 5, "..\\bait.exe", 0),
+                ],
+            },
+            Message::Ready { position },
+            Message::Changes {
+                position,
+                changes: vec![Change::Upsert(rec(5, index::NO_PARENT, "\\\\evil", 1))],
+            },
+        ]);
+        assert!(service.receive(0, &mut wire.as_slice()).is_err());
+        assert!(service.search("bait", &[], 5).is_empty());
+        let volumes = read(&service.0.volumes);
+        assert_eq!(volumes[&b'C'].index.path(5).as_deref(), Some("C:\\"));
+        // The child of the rejected root is kept but has no path to show.
+        assert_eq!(volumes[&b'C'].index.path(21), None);
+        assert_eq!(volumes[&b'C'].index.len(), 2);
     }
 
     #[test]

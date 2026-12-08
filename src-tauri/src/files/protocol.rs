@@ -4,12 +4,14 @@
 //! [`Message`] frames: `tag u8, length u32, payload`.
 
 use super::index::{Index, Record};
+use super::trust;
 use super::usn::Change;
 use std::io::{self, Read, Write};
 
 const VERSION: u8 = 1;
 const MAX_FRAME: usize = 16 << 20;
-const SNAPSHOT_MAGIC: &[u8; 8] = b"KITFIDX1";
+// 2: older snapshots may hold other users' files, or records nobody checked.
+const SNAPSHOT_MAGIC: &[u8; 8] = b"KITFIDX2";
 
 /// How far a volume's index has followed its change journal.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -260,7 +262,10 @@ pub fn read_snapshot(r: &mut impl Read) -> io::Result<Vec<(Position, Index)>> {
             let position = position_from(r)?;
             let mut index = Index::default();
             for _ in 0..u32_from(r)? {
-                index.upsert(&record_from(r)?);
+                let record = record_from(r)?;
+                if trust::valid_record(&record, position.letter) {
+                    index.upsert(&record);
+                }
             }
             Ok((position, index))
         })

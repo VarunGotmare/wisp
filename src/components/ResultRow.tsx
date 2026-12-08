@@ -38,7 +38,8 @@ export const ResultRow = memo(function ResultRow({ item, index, selected, query,
       aria-selected={selected}
       className={`kit-row${selected ? " is-selected" : ""}`}
       onMouseMove={() => !selected && onHover(index)}
-      onClick={() => onRun(index)}
+      // The later clicks of a double-click are not new actions.
+      onClick={(e) => e.detail > 1 || onRun(index)}
     >
       <ResultIcon item={item} />
       <div className="kit-row__text">

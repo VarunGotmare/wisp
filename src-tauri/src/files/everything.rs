@@ -199,10 +199,14 @@ fn parse(reply: &[u8]) -> Option<Reply> {
     // Without name and path there is nothing to show; an unknown field would
     // shift the ones after it.
     let named = REQUEST_NAME | REQUEST_PATH;
+    // More than was asked for is not an answer to our query.
+    if count > CANDIDATES {
+        return None;
+    }
     if count > 0 && (fields & named != named || fields & !REQUEST != 0) {
         return None;
     }
-    let mut items = Vec::with_capacity(count.min(CANDIDATES));
+    let mut items = Vec::with_capacity(count);
     for _ in 0..count {
         let flags = head.u32()?;
         let mut data = Bytes(reply, head.u32()? as usize);

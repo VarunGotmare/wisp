@@ -3,7 +3,8 @@
 //! Layout:
 //! - `providers/` result sources behind the [`providers::Provider`] trait
 //! - `search`     merges and ranks provider results (with frequency boost)
-//! - `files/`     own filename index (NTFS MFT + USN journal, folder fallback)
+//! - `files/`     file search: Everything / Spotlight, or Kit's own index
+//!   (NTFS MFT + USN journal, folder fallback)
 //! - `usage`      launch-frequency store (`usage.json`)
 //! - `settings`   user settings (`settings.json`)
 //! - `launcher`   window show/hide/positioning, hotkey and tray
@@ -18,6 +19,7 @@ mod settings;
 mod usage;
 mod win;
 
+use files::backend::FilesBackend;
 use files::FileSearch;
 use providers::apps::AppsProvider;
 use providers::files::FilesProvider;
@@ -83,12 +85,22 @@ fn save_drive_index(state: &AppState, enabled: bool) -> Result<(), String> {
     settings
         .save(&state.settings_path)
         .map_err(|e| e.to_string())?;
-    if enabled {
-        state.files.enable_drives();
-    } else {
-        state.files.disable_drives();
-    }
+    state.files.set_full_drive_index(enabled);
     Ok(())
+}
+
+#[tauri::command]
+fn set_files_backend(
+    backend: FilesBackend,
+    state: State<'_, AppState>,
+) -> Result<Settings, String> {
+    let mut settings = state.settings.lock().map_err(|e| e.to_string())?;
+    settings.files_backend = backend;
+    settings
+        .save(&state.settings_path)
+        .map_err(|e| e.to_string())?;
+    state.files.set_backend(backend, settings.full_drive_index);
+    Ok(settings.clone())
 }
 
 #[tauri::command]
@@ -202,13 +214,18 @@ pub fn run() {
             apps.reindex();
             let demo = demo_folder();
             let files = match &demo {
-                Some(dir) => {
-                    FileSearch::start(vec![dir.join("files")], dir.join("files-index.bin"), false)
-                }
+                // Sample data only, so never the system engine.
+                Some(dir) => FileSearch::start(
+                    vec![dir.join("files")],
+                    dir.join("files-index.bin"),
+                    false,
+                    FilesBackend::Kit,
+                ),
                 None => FileSearch::start(
                     user_folders(app),
                     app.path().app_local_data_dir()?.join("files-index.bin"),
                     settings.full_drive_index,
+                    settings.files_backend,
                 ),
             };
             let engine = Engine::new(
@@ -251,6 +268,7 @@ pub fn run() {
             get_settings,
             set_hotkey,
             set_drive_index,
+            set_files_backend,
             index_status
         ])
         .run(tauri::generate_context!())

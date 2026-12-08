@@ -1,9 +1,9 @@
-//! Files and folders from Kit's own index (see [`crate::files`]).
+//! Files and folders (see [`crate::files`]).
 
 use super::{Action, Candidate, ItemAction, Kind, Provider, QueryCtx, Scope};
+use crate::files::backend::Missing;
 use crate::files::FileSearch;
-use std::collections::HashSet;
-use std::path::Path;
+use std::path::{Path, MAIN_SEPARATOR};
 use std::time::SystemTime;
 
 /// Matches looked at per query before recency and usage reorder them.
@@ -21,27 +21,30 @@ impl Provider for FilesProvider {
     }
 
     fn query(&self, query: &str, ctx: &QueryCtx) -> Vec<Candidate> {
-        let favourites: HashSet<String> = ctx
+        let opened: Vec<&str> = ctx
             .frequent
             .iter()
             .filter_map(|id| id.strip_prefix("file:"))
-            .filter_map(|path| path.rsplit('\\').next())
-            .map(str::to_lowercase)
             .collect();
         let now = SystemTime::now();
         self.0
-            .search(query, &favourites, POOL)
+            .search(query, &opened, POOL)
             .into_iter()
-            // The stat drops anything deleted since it was indexed.
             .filter_map(|hit| {
-                let meta = std::fs::metadata(&hit.path).ok()?;
-                let age = meta
-                    .modified()
-                    .ok()
+                // A system engine reports the date and stays current. Without
+                // one, the stat also drops anything deleted since indexing.
+                let (modified, is_dir) = match hit.modified {
+                    Some(modified) => (Some(modified), hit.is_dir),
+                    None => {
+                        let meta = std::fs::metadata(&hit.path).ok()?;
+                        (meta.modified().ok(), meta.is_dir())
+                    }
+                };
+                let age = modified
                     .and_then(|m| now.duration_since(m).ok())
                     .map_or(0, |d| d.as_secs());
                 let score = hit.score as i64 + recency_boost(age);
-                Some(candidate(&hit.path, hit.is_dir, score))
+                Some(candidate(&hit.path, is_dir, score))
             })
             .collect()
     }
@@ -62,6 +65,9 @@ impl Provider for FilesProvider {
         let mut out = self.suggestions(frequent_ids);
         if self.0.offers_drives() {
             out.push(index_drives_row());
+        }
+        if let Some(missing) = self.0.missing_engine() {
+            out.push(everything_row(missing));
         }
         out
     }
@@ -90,7 +96,7 @@ fn is_executable(path: &str) -> bool {
 }
 
 pub fn candidate(path: &str, is_dir: bool, score: i64) -> Candidate {
-    let (parent, name) = match path.rsplit_once('\\') {
+    let (parent, name) = match path.rsplit_once(MAIN_SEPARATOR) {
         Some((parent, name)) if !name.is_empty() => (parent, name),
         _ => ("", path),
     };
@@ -132,6 +138,37 @@ fn index_drives_row() -> Candidate {
     }
 }
 
+/// One line offering the faster search; Kit never installs it.
+fn everything_row(missing: Missing) -> Candidate {
+    let (title, subtitle, action) = match missing {
+        Missing::NotInstalled => (
+            "Install Everything for instant whole-drive search",
+            "Free, from voidtools.com. Opens the website.".to_string(),
+            Action::OpenUrl {
+                url: "https://www.voidtools.com/".into(),
+            },
+        ),
+        Missing::NotRunning(exe) => (
+            "Start Everything for instant whole-drive search",
+            "Installed but not running.".to_string(),
+            Action::Launch {
+                target: exe.to_string_lossy().into_owned(),
+            },
+        ),
+    };
+    Candidate {
+        id: "files:everything".into(),
+        title: title.into(),
+        subtitle,
+        kind: Kind::System,
+        action,
+        actions: Vec::new(),
+        icon_path: None,
+        confirm: None,
+        score: 0,
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -154,6 +191,14 @@ mod tests {
         );
         assert_eq!(candidate("C:\\a.txt", false, 1).actions.len(), 2);
         assert_eq!(candidate("C:\\x.exe", true, 1).actions.len(), 2);
+    }
+
+    #[test]
+    fn hints_at_everything_without_installing_it() {
+        let row = everything_row(Missing::NotInstalled);
+        assert!(matches!(row.action, Action::OpenUrl { url } if url.contains("voidtools.com")));
+        let row = everything_row(Missing::NotRunning("C:\\E\\Everything.exe".into()));
+        assert!(matches!(row.action, Action::Launch { .. }));
     }
 
     #[test]

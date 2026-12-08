@@ -19,12 +19,19 @@ pub struct Query {
 }
 
 impl Query {
-    pub fn new(text: &str) -> Option<Self> {
-        let tokens: Vec<_> = text
-            .to_lowercase()
+    /// The keywords of a query, lower-cased.
+    pub fn words(text: &str) -> Vec<String> {
+        text.to_lowercase()
             .split(|c: char| c.is_whitespace() || c == '\\' || c == '/')
             .filter(|t| !t.is_empty())
             .take(MAX_TOKENS)
+            .map(str::to_string)
+            .collect()
+    }
+
+    pub fn new(text: &str) -> Option<Self> {
+        let tokens: Vec<_> = Self::words(text)
+            .iter()
             .map(|t| (t.chars().collect(), char_mask(t)))
             .collect();
         (!tokens.is_empty()).then_some(Self { tokens })
@@ -254,6 +261,8 @@ pub struct Hit {
     pub path: String,
     pub is_dir: bool,
     pub score: i32,
+    /// Set when the index that found it knows.
+    pub modified: Option<std::time::SystemTime>,
 }
 
 /// Best `limit` matches. Names in `favourites` (lower case) get a head start
@@ -313,6 +322,7 @@ pub fn search(
                 path: index.path(id)?,
                 is_dir: index.get(id)?.flags & DIR != 0,
                 score,
+                modified: None,
             })
         })
         .collect()

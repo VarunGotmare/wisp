@@ -38,8 +38,29 @@ right-click the tray icon for **Show Kit**, **Settings…** and **Quit Kit**.
 
 ## File search
 
-Kit keeps its own filename index, the way Listary does. It does not use Windows
-Search or Everything.
+If [Everything](https://www.voidtools.com/) is running (1.4, or 1.5 alpha), Kit
+searches with it: whole drives, no admin prompt. Kit talks to it over its window
+message IPC, so there is no DLL to ship. Otherwise Kit uses its own filename
+index, the way Listary does. It does not use Windows Search, and it never
+installs Everything; `/files` shows a one-line hint instead.
+
+`"filesBackend"` in `settings.json` chooses (read at start-up):
+
+| Value | Searches with |
+| --- | --- |
+| `auto` (default) | Everything when running, else Kit's index |
+| `everything` | Everything; without it, your folders only. Kit's elevated indexer never starts |
+| `kit` | Kit's index only |
+
+Kit's ranking is applied to what Everything returns (up to 500 candidates, newest
+first, then a second pass for abbreviations if there are few). A query that takes
+over 300 ms falls back to Kit's index; after two in a row Everything is left alone
+for 10 seconds.
+
+On macOS the same setting uses Spotlight (`mdfind`). This is untested: Kit has
+only been built and run on Windows.
+
+The rules below apply to either:
 
 - Keywords match word starts and abbreviations, across the name and the folders
   above it, and all must match: `kit rd` finds `kit\README.md`, `ppt q3` finds
@@ -103,6 +124,8 @@ cd src-tauri
 cargo test                             # unit tests
 cargo clippy --all-targets             # lints
 cargo test -- --ignored --nocapture    # scans this PC's real apps and icons
+# With Everything running: query it
+cargo test queries_running_everything -- --ignored --nocapture
 # From an elevated terminal: index the real C: drive, print count and time
 cargo test --release indexes_real_c_drive -- --ignored --nocapture
 ```
@@ -111,7 +134,7 @@ cargo test --release indexes_real_c_drive -- --ignored --nocapture
 
 | File | Folder |
 | --- | --- |
-| `settings.json` (hotkey, result count) | `%APPDATA%\app.kit.launcher\` |
+| `settings.json` (hotkey, result count, file search) | `%APPDATA%\app.kit.launcher\` |
 | `usage.json` (launch counts) | `%APPDATA%\app.kit.launcher\` |
 | `files-index.bin` (drive index snapshot) | `%LOCALAPPDATA%\app.kit.launcher\` |
 | `icons\*.png` (icon cache) | `%LOCALAPPDATA%\app.kit.launcher\` |
@@ -138,8 +161,9 @@ src-tauri/src/
   usage.rs                 launch-frequency store and ranking boost
   settings.rs              settings file
   providers/               apps, calc, system, files, web (the Provider trait)
-  files/                   filename index: matcher, MFT/USN reader, elevated
-                           helper and pipe protocol, folder-walk fallback
+  files/                   file search: Everything / Spotlight backends, matcher,
+                           MFT/USN reader, elevated helper and pipe protocol,
+                           folder-walk fallback
   win/                     Windows code: launching, Store apps, icons, glass
 ```
 

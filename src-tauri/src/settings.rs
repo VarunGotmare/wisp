@@ -1,5 +1,6 @@
 //! User settings, stored as `settings.json` in the app config directory.
 
+use crate::files::backend::FilesBackend;
 use serde::{Deserialize, Serialize};
 use std::path::{Path, PathBuf};
 
@@ -15,6 +16,8 @@ pub struct Settings {
     pub max_results: usize,
     /// Index whole drives through the elevated helper (asks for admin).
     pub full_drive_index: bool,
+    /// Which index searches files: `auto`, `everything` or `kit`.
+    pub files_backend: FilesBackend,
 }
 
 impl Default for Settings {
@@ -23,6 +26,7 @@ impl Default for Settings {
             hotkey: DEFAULT_HOTKEY.into(),
             max_results: 8,
             full_drive_index: false,
+            files_backend: FilesBackend::Auto,
         }
     }
 }

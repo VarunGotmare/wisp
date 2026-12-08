@@ -41,7 +41,7 @@ right-click the tray icon for **Show Kit**, **Settings…** and **Quit Kit**.
 - **Drag out:** drag a file, folder or app row into Explorer, a chat, a browser
   or an editor. A plain drag copies; Shift moves (files only), Alt links. The
   launcher hides after a drop.
-- **Drag in:** drop a file on the launcher (start dragging, then open Kit) to get
+- **Drag in:** drop a file on the launcher (already open, or opened mid-drag) to get
   Open, Open containing folder and Copy path. Typing or pasting a path does too.
 - **Pick colour:** `Win+Shift+C`, the "Pick colour" command, or the Colour scope
   (`/color`). Click or Enter picks, arrows nudge a pixel (Shift: 10), the wheel

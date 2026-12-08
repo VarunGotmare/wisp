@@ -1,0 +1,273 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Kit: tools and scope options</title>
+<style>
+  :root { --mono: "JetBrains Mono", "Cascadia Mono", ui-monospace, Consolas, monospace; --sans: "Inter", "Segoe UI Variable Text", "Segoe UI", system-ui, sans-serif; }
+  * { box-sizing: border-box; }
+  body { margin: 0; padding: 20px 16px 48px; background: #0d0d11; color: #f5f5f7; font: 400 13px/18px var(--sans); }
+  main { max-width: 782px; margin: 0 auto; }
+  h1 { font: 600 20px/26px var(--sans); margin: 0 0 4px; }
+  h2 { font: 600 15px/20px var(--sans); margin: 40px 0 4px; }
+  p { margin: 0 0 10px; color: rgba(235,235,245,.66); }
+  b { color: #f5f5f7; font-weight: 600; }
+  .tag { font: 600 10px/1 var(--mono); letter-spacing: .08em; text-transform: uppercase; padding: 3px 6px; border-radius: 4px; background: #6fd69a; color: #0d2417; vertical-align: 2px; margin-left: 6px; }
+  .controls { position: sticky; top: 0; z-index: 9; display: flex; gap: 6px; padding: 10px 0; background: #0d0d11; flex-wrap: wrap; }
+  .controls button { font: 600 11px/1 var(--mono); letter-spacing: .08em; text-transform: uppercase; color: rgba(235,235,245,.6); background: #1b1b21; border: 0; border-radius: 6px; padding: 8px 12px; cursor: pointer; }
+  .controls button[aria-pressed="true"] { background: #f5f5f7; color: #141416; }
+  .controls button:focus-visible { outline: 2px solid #6fd69a; outline-offset: 2px; }
+  .path { display: flex; align-items: center; flex-wrap: wrap; gap: 6px; margin: 0 0 10px; font: 500 11px/14px var(--mono); color: rgba(235,235,245,.5); }
+  .path kbd { font: 600 11px/1 var(--mono); padding: 5px 7px; border-radius: 5px; background: #23232b; color: #f5f5f7; border-bottom: 2px solid #000; }
+
+  /* ---- the stage: flat pixel blocks so the glass has something to show ---- */
+  .stage { position: relative; overflow: hidden; padding: 16px; border-radius: 10px; margin-bottom: 8px; background: #14152a; }
+  .stage.light { background: #dfe2f7; }
+  .stage::before, .stage::after { content: ""; position: absolute; width: 168px; height: 112px; }
+  .stage::before { left: -28px; top: -24px; background: #ff8a3d; box-shadow: 56px 112px 0 -24px #ff8a3d; opacity: .75; }
+  .stage::after { right: -20px; bottom: -28px; background: #4a58d8; box-shadow: -112px 28px 0 -12px #9ea8ff; opacity: .8; }
+  .scroll { position: relative; z-index: 1; overflow-x: auto; }
+
+  /* ---- Kit tokens (subset of src/styles/tokens.css) ---------------------- */
+  .dark { --fg:#f5f5f7; --muted:rgba(235,235,245,.64); --subtle:rgba(235,235,245,.42); --surface:rgba(30,30,36,.8); --edge:rgba(255,255,255,.1); --divider:rgba(255,255,255,.09); --field:rgba(255,255,255,.075); --sel:rgba(255,255,255,.12); --rim:inset 0 1px 0 rgba(255,255,255,.13), inset 0 0 0 1px rgba(255,255,255,.05); --accent:#6fd69a; --soft:rgba(111,214,154,.16); --raised:#2e2e35;
+          --c-app:#22e4ff; --c-file:#ffe14d; --c-cmd:#a77bff; --c-clip:#ff4fd8; --c-calc:#ffa94d; --c-web:#4d6bff; --c-sys:#a0a4ab; --c-color:#ff7a9c; --c-fg:#f5f5f7; }
+  .light { --fg:#1d1d1f; --muted:rgba(29,29,31,.68); --subtle:rgba(29,29,31,.5); --surface:rgba(248,248,251,.82); --edge:rgba(0,0,0,.1); --divider:rgba(0,0,0,.085); --field:rgba(255,255,255,.6); --sel:rgba(255,255,255,.92); --rim:inset 0 1px 0 #fff, 0 0 0 .5px rgba(0,0,0,.1), 0 1px 3px rgba(0,0,0,.08); --accent:#14743f; --soft:rgba(20,116,63,.13); --raised:#fff;
+          --c-app:#0099b8; --c-file:#9c7e00; --c-cmd:#7a4dff; --c-clip:#d61fae; --c-calc:#c96b00; --c-web:#2a46e0; --c-sys:#6b6f76; --c-color:#cf2f5e; --c-fg:#1d1d1f; }
+
+  .card { position: relative; width: 100%; min-width: 640px; max-width: 750px; margin: 0 auto; overflow: hidden; color: var(--fg); background: var(--surface); backdrop-filter: blur(40px) saturate(1.7); border-radius: 22px; box-shadow: inset 0 0 0 1px var(--edge), 0 18px 44px rgba(0,0,0,.34); }
+  svg.px { display: block; width: 16px; height: 16px; flex: none; fill: currentColor; shape-rendering: crispEdges; }
+  svg.px.lg { width: 24px; height: 24px; }
+  .search { display: flex; align-items: center; gap: 14px; height: 56px; padding: 0 16px 0 20px; border-bottom: 1px solid var(--divider); }
+  .search > svg { color: var(--muted); margin: 0 5px; }
+  .q { flex: 1; font: 400 20px/28px var(--sans); color: var(--subtle); white-space: nowrap; overflow: hidden; }
+  .q.typed { color: var(--fg); }
+  .caret { display: inline-block; width: 2px; height: 22px; background: var(--accent); vertical-align: -4px; margin: 0 1px; }
+  .token { display: inline-flex; align-items: center; gap: 7px; height: 28px; padding: 0 10px 0 8px; border-radius: 8px; background: var(--sel); box-shadow: var(--rim); font: 600 11px/1 var(--mono); letter-spacing: .08em; text-transform: uppercase; }
+  .k { display: inline-grid; place-items: center; min-width: 18px; height: 18px; padding: 0 5px; border-radius: 6px; background: var(--field); font: 500 10px/1 var(--mono); color: var(--muted); }
+  .hint { display: inline-flex; align-items: center; gap: 6px; font: 500 11px/1 var(--sans); color: var(--subtle); white-space: nowrap; }
+  .label { padding: 0 12px; height: 28px; display: flex; align-items: center; justify-content: space-between; font: 600 10px/1 var(--mono); letter-spacing: .1em; text-transform: uppercase; color: var(--subtle); }
+  .list { padding: 4px 8px 6px; }
+  .row { display: flex; align-items: center; gap: 12px; height: 40px; padding: 0 8px 0 12px; border-radius: 14px; }
+  .row.on { background: var(--sel); box-shadow: var(--rim); }
+  .well { display: grid; place-items: center; width: 26px; height: 26px; border-radius: 7px; background: var(--field); flex: none; }
+  .row .t { font: 500 14px/20px var(--sans); white-space: nowrap; }
+  .row .s { flex: 1; color: var(--muted); font-size: 12px; white-space: nowrap; overflow: hidden; }
+  .row .m { font: 500 10px/1 var(--mono); letter-spacing: .06em; text-transform: uppercase; color: var(--subtle); }
+  .foot { display: flex; justify-content: space-between; align-items: center; height: 36px; padding: 0 12px 0 20px; border-top: 1px solid var(--divider); font: 500 11px/1 var(--sans); color: var(--muted); }
+  .foot span span { display: inline-flex; align-items: center; gap: 5px; margin-left: 12px; }
+  .focus { outline: 2px solid var(--accent); outline-offset: -2px; }
+  .soon { opacity: .46; }
+
+  /* A: key deck */
+  .deck { display: grid; grid-template-columns: repeat(8, 1fr); gap: 6px; padding: 10px 10px 4px; }
+  .key { position: relative; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px; height: 66px; border-radius: 12px; background: var(--field); box-shadow: inset 0 -2px 0 rgba(0,0,0,.22); }
+  .light .key { box-shadow: inset 0 -2px 0 rgba(0,0,0,.1); }
+  .key i { position: absolute; top: 5px; right: 6px; font: 600 9px/1 var(--mono); font-style: normal; color: var(--subtle); }
+  .key em { font: 600 9px/1 var(--mono); font-style: normal; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); }
+  .key.focus { background: var(--soft); }
+  .key.focus em, .key.focus i { color: var(--fg); }
+
+  /* B: root list + scope menu */
+  .drop { display: inline-flex; align-items: center; gap: 8px; height: 28px; padding: 0 8px 0 11px; border-radius: 8px; background: var(--field); font: 600 11px/1 var(--mono); letter-spacing: .08em; text-transform: uppercase; white-space: nowrap; }
+  .menu { position: absolute; z-index: 3; right: 12px; top: 48px; width: 220px; padding: 6px; border-radius: 16px; background: var(--raised); box-shadow: inset 0 0 0 1px var(--edge), 0 18px 44px rgba(0,0,0,.42); }
+  .menu .row { height: 30px; border-radius: 10px; padding: 0 8px; gap: 10px; }
+  .menu .row .t { flex: 1; font-size: 13px; }
+  .alias { font: 500 10px/1 var(--mono); padding: 3px 6px; border: 1px solid var(--edge); border-radius: 5px; color: var(--muted); }
+
+  /* C: rail */
+  .split { display: flex; min-height: 300px; }
+  .rail { width: 56px; flex: none; display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 8px 0; border-right: 1px solid var(--divider); }
+  .rail div { position: relative; display: grid; place-items: center; width: 40px; height: 32px; border-radius: 10px; }
+  .rail div.on { background: var(--sel); box-shadow: var(--rim); }
+  .rail hr { width: 24px; border: 0; border-top: 1px solid var(--divider); margin: 2px 0; }
+  .tip { position: absolute; z-index: 3; left: 48px; display: flex; align-items: center; gap: 8px; padding: 6px 8px 6px 10px; border-radius: 8px; white-space: nowrap; background: var(--raised); box-shadow: inset 0 0 0 1px var(--edge), 0 8px 20px rgba(0,0,0,.35); font: 600 10px/1 var(--mono); letter-spacing: .08em; text-transform: uppercase; }
+  .pane { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+  .pane .list { flex: 1; }
+
+  /* D: slash grid + bottom tabs */
+  .grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; padding: 8px; }
+  .tile { display: flex; align-items: center; gap: 12px; height: 56px; padding: 0 10px 0 14px; border-radius: 14px; background: var(--field); }
+  .tile em { flex: 1; font: 500 13px/1 var(--sans); font-style: normal; white-space: nowrap; }
+  .tile.focus { background: var(--soft); }
+  .tabs { display: flex; align-items: stretch; height: 40px; padding: 0 10px; border-top: 1px solid var(--divider); }
+  .tabs > div { display: flex; align-items: center; gap: 8px; padding: 0 12px; font: 600 11px/1 var(--mono); letter-spacing: .1em; text-transform: uppercase; color: var(--subtle); border-top: 2px solid transparent; margin-top: -1px; }
+  .tabs > div.on { color: var(--fg); border-top-color: var(--accent); }
+  .tabs > div.focus { border-radius: 8px; }
+  .tabs .end { margin-left: auto; padding-right: 2px; }
+
+  /* tool view */
+  .colour { display: flex; gap: 14px; padding: 12px 20px 14px; }
+  .swatch { width: 92px; height: 92px; border-radius: 14px; background: #9ea8ff; flex: none; }
+  .vals { flex: 1; font: 400 12px/1 var(--mono); }
+  .vals div { display: flex; justify-content: space-between; align-items: center; height: 30px; padding: 0 10px; border-radius: 10px; }
+  .vals div:first-child { background: var(--sel); box-shadow: var(--rim); }
+  .vals span:last-child { color: var(--subtle); }
+
+  table { width: 100%; border-collapse: collapse; margin-top: 8px; font-size: 12px; }
+  th, td { text-align: left; padding: 7px 8px; border-bottom: 1px solid #25252d; vertical-align: top; }
+  th { font: 600 10px/14px var(--mono); letter-spacing: .08em; text-transform: uppercase; color: rgba(235,235,245,.5); }
+  .wrap { overflow-x: auto; }
+</style>
+</head>
+<body>
+<main>
+  <h1>Kit: finding and opening tools</h1>
+  <p>Four ways to replace the <b>In · All · Apps · Files…</b> chip row. Each shows dark and light. Switch the state with the buttons. Files, Colour, Calculator and System exist today; <b>faded</b> tools are planned and only there to test how each layout grows.</p>
+  <div class="controls" role="group" aria-label="State shown">
+    <button data-s="idle" aria-pressed="true">Idle</button>
+    <button data-s="focus" aria-pressed="false">Keyboard focus</button>
+    <button data-s="open" aria-pressed="false">Tool / scope selected</button>
+  </div>
+  <div id="options"></div>
+
+  <h2>Side by side</h2>
+  <div class="wrap">
+  <table>
+    <tr><th></th><th>A Key deck</th><th>B Root list</th><th>C Side rail</th><th>D Slash grid</th></tr>
+    <tr><td>Keys to a tool</td><td>1 (Alt+C)</td><td>cc ↵ (3), or ↓ ↵</td><td>1 (Ctrl+4)</td><td>2 (/ c)</td></tr>
+    <tr><td>Seen without typing</td><td>8 tools</td><td>4 tools</td><td>8, icons only</td><td>None until /</td></tr>
+    <tr><td>Room to grow</td><td>8 + a More tile</td><td>Unlimited</td><td>About 9</td><td>About 12</td></tr>
+    <tr><td>Idle height added</td><td>80px</td><td>~190px</td><td>Fixed 300px</td><td>40px</td></tr>
+    <tr><td>Build effort</td><td>Small</td><td>Medium (aliases, menu)</td><td>Large (new card layout)</td><td>Small–medium</td></tr>
+  </table>
+  </div>
+  <p style="margin-top:14px"><b>Recommendation: A.</b> Tools are visible the moment Kit opens, each one is a single chord, the pixel icons get to be the main thing, and typing hides the deck so search stays as calm as now. Borrow B's aliases (type <b>cc</b>) once there are more than eight tools.</p>
+</main>
+
+<script>
+const G = {
+  search: [".####...","#....#..","#....#..","#....#..","#....#..",".####...",".....##.","......##"],
+  box: ["..####..",".#....#.","########","#..##..#","#..##..#","#......#","#......#","########"],
+  file: ["#####...","#...#...","#...####","#......#","#.####.#","#......#","#.###..#","########"],
+  calc: ["########","#......#","#.####.#","#......#","#.#.#..#","#......#","#.#.#..#","########"],
+  moon: ["..####..",".#..###.","#...####","#...####","#...####","#...####",".#..###.","..####.."],
+  dropper: [".....###","....####","...#.###","..#.#.#.",".#...#..","#...#...","#..#....","###....."],
+  // new 8×8 glyphs
+  clip: ["..####..","###..###","#.####.#","#......#","#.####.#","#......#","#.###..#","########"],
+  ocr: ["##....##","#......#","..####..","...##...","...##...","...##...","#......#","##....##"],
+  snap: ["########","########","#..#...#","#..#...#","#..#####","#..#...#","#..#...#","########"],
+  timer: ["..####..","...##...","..####..",".#.#..#.","#..#...#","#..###.#",".#....#.","..####.."],
+  snip: ["..#..#..",".#....#.",".#....#.","#......#",".#....#.",".#....#.","..#..#..","........"],
+  grid: ["###..###","###..###","###..###","........","........","###..###","###..###","###..###"],
+};
+const icon = (g, cat = "fg", lg = "") =>
+  `<svg class="px ${lg}" viewBox="0 0 8 8" style="color:var(--c-${cat})" aria-hidden="true">` +
+  G[g].map((r, y) => [...r].map((c, x) => c === "#" ? `<rect x="${x}" y="${y}" width="1" height="1"/>` : "").join("")).join("") + "</svg>";
+const k = (...a) => a.map(x => `<span class="k">${x}</span>`).join("");
+
+const TOOLS = [
+  { n:"Files",    l:"Files", g:"file",    c:"file",  key:"F", a:"ff", d:"Find files and folders" },
+  { n:"Colour",   l:"Colour",g:"dropper", c:"color", key:"C", a:"cc", d:"Pick, convert and copy" },
+  { n:"Calculator",l:"Calc", g:"calc",    c:"calc",  key:"=", a:"=",  d:"Maths and units" },
+  { n:"System",   l:"System",g:"moon",    c:"cmd",   key:"P", a:"sys",d:"Lock, sleep, restart" },
+  { n:"Clipboard",l:"Clip",  g:"clip",    c:"clip",  key:"V", a:"cb", d:"Clipboard history", soon:true },
+  { n:"Text grab",l:"Grab",  g:"ocr",     c:"app",   key:"T", a:"tg", d:"Copy text off the screen", soon:true },
+  { n:"Snap window",l:"Snap",g:"snap",    c:"web",   key:"W", a:"ws", d:"Move and resize windows", soon:true },
+  { n:"Timer",    l:"Timer", g:"timer",   c:"sys",   key:"M", a:"tm", d:"Countdown and reminders", soon:true },
+];
+
+const search = (right = "", token = null, ph = "Search apps, files and commands") => `
+  <div class="search">${icon("search","fg").replace('style="color:var(--c-fg)" ',"")}
+    ${token ? `<span class="token">${icon(token.g, token.c)}${token.n}</span>` : ""}
+    <span class="q"><span class="caret"></span>${token ? "Type or paste a colour" : ph}</span>${right}
+  </div>`;
+const row = (g, c, t, s, m, cls = "") => `<div class="row ${cls}"><span class="well">${icon(g,c)}</span><span class="t">${t}</span><span class="s">${s}</span><span class="m">${m}</span></div>`;
+const foot = (left, hints) => `<div class="foot"><span>${left}</span><span>${hints.map(([keys, l]) => `<span>${k(...keys)}${l}</span>`).join("")}</span></div>`;
+const recent = (sel) => `<div class="list">
+  ${row("box","app","Visual Studio Code","","App", sel ? "on" : "")}
+  ${row("file","file","brief.pdf","Documents\\Kit","PDF")}
+  ${row("moon","cmd","Sleep","","System")}</div>`;
+const colourView = () => `<div class="colour"><div class="swatch"></div><div class="vals">
+  <div><span>#9EA8FF</span>${k("↵")}</div><div><span>rgb(158, 168, 255)</span><span>RGB</span></div><div><span>hsl(234, 100%, 81%)</span><span>HSL</span></div></div></div>`;
+const colourFoot = () => foot("Colour", [[["↵"],"Copy"],[["Alt","C"],"Pick from screen"],[["⌫"],"Back"]]);
+const COL = TOOLS[1];
+
+const OPTIONS = [
+{
+  id:"A", title:"Key deck", tag:"Recommended",
+  blurb:"The chip row becomes a row of eight pixel keycaps. Each opens with Alt + its letter. Picking one turns it into a token in the search field, which is the only “scope” control left. Typing hides the deck.",
+  path:`<kbd>Alt Space</kbd>→<kbd>Alt C</kbd><span>Colour is open. Or</span><kbd>Tab</kbd><kbd>Tab</kbd><kbd>↵</kbd><span>to walk the deck (same Tab rule as today’s chips).</span>`,
+  render(s) {
+    if (s === "open") return search(k("Esc"), COL) + colourView() + colourFoot();
+    const f = s === "focus";
+    return search(`<span class="hint">${k("/")}All tools</span>`) +
+      `<div class="deck">${TOOLS.map((t,i) => `<div class="key ${t.soon?"soon":""} ${f&&i===1?"focus":""}"><i>${t.key}</i>${icon(t.g,t.c,"lg")}<em>${t.l}</em></div>`).join("")}</div>` +
+      `<div class="label"><span>Recent</span></div>` + recent(!f) +
+      foot(f ? "Colour · Pick, convert and copy" : "Hold Alt to light up the letters",
+        f ? [[["↵"],"Open"],[["Tab"],"Next tool"],[["Esc"],"Close"]] : [[["↵"],"Open"],[["Tab"],"Tools"],[["Alt","letter"],"Jump"]]);
+  }
+},
+{
+  id:"B", title:"Root list + scope menu",
+  blurb:"Raycast-style. Tools are ordinary rows with a short alias. Filtering moves into one compact menu at the end of the search field, opened with <b>/</b>.",
+  path:`<kbd>Alt Space</kbd>→<kbd>c</kbd><kbd>c</kbd><kbd>↵</kbd><span>by alias, or arrow down to the row.</span>`,
+  render(s) {
+    if (s === "open") return search(k("Esc"), COL) + colourView() + colourFoot();
+    const f = s === "focus";
+    const menu = `<div class="menu">${[["grid","fg","Everything","0"],["box","app","Apps","A"],["file","file","Files","F"],["moon","cmd","Commands","P"],["dropper","color","Colour","C"]]
+      .map((m,i) => `<div class="row ${i===2?"on focus":""}">${icon(m[0],m[1])}<span class="t">${m[2]}</span>${k(m[3])}</div>`).join("")}</div>`;
+    return search(`<span class="drop">All ▾ ${k("/")}</span>`) +
+      `<div class="label"><span>Pinned tools</span><span>Alias · Key</span></div><div class="list">${TOOLS.slice(0,4).map((t,i) =>
+        `<div class="row ${i===0&&!f?"on":""}"><span class="well">${icon(t.g,t.c)}</span><span class="t">${t.n}</span><span class="s">${t.d}</span><span class="alias">${t.a}</span>${k("Alt",t.key)}</div>`).join("")}</div>` +
+      `<div class="label"><span>Recent</span></div>` + recent(false) +
+      foot(f ? "Choose where to search" : "4 pinned", f ? [[["↑","↓"],"Move"],[["↵"],"Choose"],[["Esc"],"Close"]] : [[["↵"],"Open"],[["/"],"Scope"],[["Ctrl","K"],"Pin"]]) +
+      (f ? menu : "");
+  }
+},
+{
+  id:"C", title:"Side rail",
+  blurb:"A narrow pixel-icon rail holds both scopes (top) and tools (bottom). A glass thumb slides to the active one; names show on hover or keyboard focus.",
+  path:`<kbd>Alt Space</kbd>→<kbd>Ctrl 4</kbd><span>Colour is open. Or</span><kbd>Tab</kbd><span>to walk the rail.</span>`,
+  render(s) {
+    const items = [["grid","fg","Everything"],["box","app","Apps"],["file","file","Files"],null,["dropper","color","Colour"],["calc","calc","Calc"],["moon","cmd","System"],["clip","clip","Clipboard",1],["ocr","app","Text grab",1]];
+    const on = s === "open" ? 4 : 0, f = s === "focus" ? 4 : -1;
+    let n = 0;
+    const rail = `<div class="rail">${items.map((it,i) => { if (!it) return "<hr>"; n++;
+      return `<div class="${i===on?"on":""} ${i===f?"focus":""}">${icon(it[0], it[1])}${i===f?`<span class="tip">${it[2]} ${k("Ctrl",String(n))}</span>`:""}</div>`.replace('class="px', it[3] ? 'class="px soon' : 'class="px'); }).join("")}</div>`;
+    const body = s === "open"
+      ? search(k("Esc"), COL) + `<div style="flex:1">${colourView()}</div>` + colourFoot()
+      : search("") + `<div class="label"><span>Recent</span></div><div class="list">
+          ${row("box","app","Visual Studio Code","","App", f<0?"on":"")}${row("file","file","brief.pdf","Documents\\Kit","PDF")}${row("moon","cmd","Sleep","","System")}${row("dropper","color","Pick a colour","From anywhere on screen","Colour")}</div>` +
+          foot(f<0 ? "Everything" : "Colour", [[["↵"],"Open"],[["Tab"],"Rail"],[["Esc"],"Close"]]);
+    return `<div class="split">${rail}<div class="pane">${body}</div></div>`;
+  }
+},
+{
+  id:"D", title:"Slash grid + bottom tabs",
+  blurb:"Idle stays tiny. Filtering is a monospace caps tab bar at the bottom of the card. Press <b>/</b> and the body becomes a tool grid where one letter opens a tool.",
+  path:`<kbd>Alt Space</kbd>→<kbd>/</kbd><kbd>c</kbd><span>Colour is open.</span>`,
+  render(s) {
+    const tabs = (on) => `<div class="tabs">${[["All","grid","fg"],["Apps","box","app"],["Files","file","file"],["Commands","moon","cmd"]]
+      .map((t,i) => `<div class="${i===on?"on":""}">${icon(t[1],t[2])}${t[0]}</div>`).join("")}<div class="end">${k("/")}Tools</div></div>`;
+    if (s === "open") return search(k("Esc"), COL) + colourView() + colourFoot();
+    if (s === "focus") return search("", null, "").replace('<span class="caret"></span>','<span style="color:var(--fg)">/</span><span class="caret"></span>') +
+      `<div class="grid">${TOOLS.map((t,i) => `<div class="tile ${t.soon?"soon":""} ${i===1?"focus":""}">${icon(t.g,t.c,"lg")}<em>${t.n}</em>${k(t.key)}</div>`).join("")}</div>` +
+      foot("Press a letter", [[["↵"],"Open"],[["←","→","↑","↓"],"Move"],[["Esc"],"Close"]]);
+    return search(`<span class="hint">${k("Tab")}Filter</span>`) + recent(true) + tabs(0);
+  }
+},
+];
+
+let state = "idle";
+function draw() {
+  document.getElementById("options").innerHTML = OPTIONS.map(o => `
+    <section>
+      <h2>${o.id}. ${o.title}${o.tag ? `<span class="tag">${o.tag}</span>` : ""}</h2>
+      <p>${o.blurb}</p>
+      <div class="path">${o.path}</div>
+      ${["dark","light"].map(t => `<div class="stage ${t}"><div class="scroll"><div class="card">${o.render(state)}</div></div></div>`).join("")}
+    </section>`).join("");
+}
+document.querySelector(".controls").addEventListener("click", e => {
+  const b = e.target.closest("button");
+  if (!b) return;
+  state = b.dataset.s;
+  document.querySelectorAll(".controls button").forEach(x => x.setAttribute("aria-pressed", x === b));
+  draw();
+});
+if (/^#(idle|focus|open)$/.test(location.hash)) document.querySelector(`[data-s="${location.hash.slice(1)}"]`).click();
+draw();
+</script>
+</body>
+</html>

@@ -1,16 +1,16 @@
-# Kit: feature spec
+# Wisp: feature spec
 
-Kit is an all-in-one Windows 11 toolkit. Its core is a keyboard launcher (one floating search bar, results below) with Raycast-style power features. Stack: Tauri 2 (Rust) + React + TypeScript.
+Wisp is an all-in-one Windows 11 toolkit. Its core is a keyboard launcher (one floating search bar, results below) with Raycast-style power features. Stack: Tauri 2 (Rust) + React + TypeScript.
 
 Researched 2026-12-07. Facts are linked to sources. Recommendations, effort sizes and performance targets are our own judgement.
 
 ## Key findings
 
-- **Raycast now ships on Windows** with the launcher, store extensions and quicklinks free, and AI paid ([Raycast for Windows][rc-win]). Kit needs its own angle. Suggested: lighter, local-first, no account, enforced extension permissions.
+- **Raycast now ships on Windows** with the launcher, store extensions and quicklinks free, and AI paid ([Raycast for Windows][rc-win]). Wisp needs its own angle. Suggested: lighter, local-first, no account, enforced extension permissions.
 - **Raycast 2.0 is also WebView2 + React**, with a native C# shell, a Node backend and a Rust core. Its team rejected Tauri (less native control, too young) and reports 350–450 MB of memory ([deep dive][rc-deep]).
 - **PowerToys Command Palette** is Microsoft's successor to PowerToys Run and has its own extension gallery ([CmdPal][cp], [Run][pt-run]).
 - **`Alt+Space` is contested.** Flow, PowerToys Run and Raycast all use it ([Flow][fl], [Run][pt-run], [Raycast keys][rc-keys]). Registration fails if another app already holds it ([RegisterHotKey][w-hotkey]).
-- **Extensions must not run in Kit's own webview.** By default every custom Tauri command is callable from every window ([capabilities][t-cap]).
+- **Extensions must not run in Wisp's own webview.** By default every custom Tauri command is callable from every window ([capabilities][t-cap]).
 
 ## Priorities at a glance
 
@@ -60,7 +60,7 @@ In priority order.
 | 3 | Clipboard history | Search and re-paste text, images, files | P R S A | [`AddClipboardFormatListener`][w-clip]; read with [`clipboard-rs`][c-cliprs] or [`arboard`][c-arboard]. See privacy rules below | M |
 | 4 | Units, currency, dates | `5 miles in km`, `20 usd in inr` | P R S (units, not currency, in Run) | `fend-core` for units; [Frankfurter][fx] for rates (no key; cache the table so queries stay local) | S |
 | 5 | Window switcher | Jump to an open window | P | [`EnumWindows`][w-enum] + `SetForegroundWindow` | S |
-| 6 | Window management | Halves, quarters, maximise, next monitor | R | Remember the foreground window before showing Kit; size from [`GetMonitorInfoW`][w-monitor] work area; correct for [extended frame bounds][w-dwm]; apply with [`SetWindowPos`][w-pos] | M |
+| 6 | Window management | Halves, quarters, maximise, next monitor | R | Remember the foreground window before showing Wisp; size from [`GetMonitorInfoW`][w-monitor] work area; correct for [extended frame bounds][w-dwm]; apply with [`SetWindowPos`][w-pos] | M |
 | 7 | Snippets and text expansion | Insert saved text; expand a typed keyword | R A | Insert: clipboard + [`SendInput`][w-input] (S). Expand-as-you-type: [low-level keyboard hook][w-llkb] on its own thread (M–L) | M–L |
 | 8 | Emoji and symbols | Search and paste | R | [`emojis`][c-emojis] crate + extra keywords; paste as in snippets | S |
 | 9 | Process killer | List by CPU/memory and end | R (store extension) | [`sysinfo`][c-sysinfo] + [`TerminateProcess`][w-kill] | S |
@@ -98,7 +98,7 @@ In priority order.
 | Permissions | No extra sandbox for files or network ([security][rc-sec]) | None described in the docs we read | None described in the docs we read |
 | Store | PR to a public monorepo, reviewed ([publish][rc-pub]) | PR to a manifest repo, VirusTotal scan ([manifest repo][fl-store]) | Built-in gallery ([CmdPal][cp]) |
 
-### Recommended architecture for Kit
+### Recommended architecture for Wisp
 
 **TypeScript extensions, Raycast-style authoring, each running extension in its own Deno process.**
 
@@ -106,14 +106,14 @@ In priority order.
 React UI (webview)  <-- Tauri IPC -->  Rust core  <-- JSON-RPC over stdio -->  Deno process (one per active extension)
 ```
 
-- **UI is data.** The extension uses React with a custom reconciler and emits a tree of `List`, `Grid`, `Detail`, `Form`, `ActionPanel`. Kit draws it with its own components. Extensions never touch the webview or Tauri IPC. This follows [Raycast's model][rc-how].
+- **UI is data.** The extension uses React with a custom reconciler and emits a tree of `List`, `Grid`, `Detail`, `Form`, `ActionPanel`. Wisp draws it with its own components. Extensions never touch the webview or Tauri IPC. This follows [Raycast's model][rc-how].
 - **Permissions are enforced.** The manifest declares them; Rust turns them into Deno flags such as `--allow-net=api.github.com` ([Deno security][deno-sec]). Show them at install.
 - **Host APIs over RPC:** clipboard, paste, open, storage, preferences, toast. Rust checks the manifest on every call.
 - **Lifecycle:** start on first use, keep warm briefly, then kill. A crash only affects that extension. Ship Deno as a [sidecar][t-side] or download it on first use.
 - **Store:** a public Git repo of extensions, PR review, CI build, hash-pinned downloads. Start with "load from folder" for development.
 - **Treat `run` and `ffi` as full trust.** Deno says both escape the sandbox, and that permissions alone are not enough for hostile code ([Deno security][deno-sec]). Review still matters.
 
-Manifest sketch (`kit.json`):
+Manifest sketch (`wisp.json`):
 
 ```json
 {

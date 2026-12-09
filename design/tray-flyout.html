@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Kit tray flyout · liquid glass</title>
+<title>Wisp tray flyout · liquid glass</title>
 <!-- Fonts and icons as in the app: Inter + JetBrains Mono (OFL), Phosphor regular/fill (MIT). -->
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/inter@5/400.css">
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/inter@5/500.css">
@@ -13,10 +13,10 @@
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@phosphor-icons/web@2.1.1/src/regular/style.css">
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@phosphor-icons/web@2.1.1/src/fill/style.css">
 <link rel="stylesheet" href="tokens.css">
-<link rel="stylesheet" href="kit-surfaces.css">
+<link rel="stylesheet" href="wisp-surfaces.css">
 <style>
 /* ==========================================================================
-   Tray flyout: what a left click on Kit's tray icon opens.
+   Tray flyout: what a left click on Wisp's tray icon opens.
    One glass card (radius 22), fills inside it (radius 14), capsules for controls.
    ========================================================================== */
 .pair { display: grid; grid-template-columns: repeat(2, 568px); gap: 24px; justify-content: center; }
@@ -28,133 +28,133 @@
   backdrop-filter: blur(30px) saturate(1.6); -webkit-backdrop-filter: blur(30px) saturate(1.6); }
 :root[data-theme="light"] .taskbar { background: rgba(243, 243, 249, .78); box-shadow: inset 0 1px 0 rgba(255,255,255,.7), inset 0 0 0 .5px rgba(0,0,0,.06); }
 .tb-apps { display: flex; gap: 4px; align-items: center; }
-.tb-app { width: 36px; height: 36px; display: grid; place-items: center; border-radius: 8px; font-size: 20px; color: var(--kit-fg); }
+.tb-app { width: 36px; height: 36px; display: grid; place-items: center; border-radius: 8px; font-size: 20px; color: var(--wisp-fg); }
 .tb-app i { opacity: .92; }
 .tb-app .sqr { width: 20px; height: 20px; border-radius: 6px; background: var(--c); }
 .tb-tray { display: flex; align-items: center; gap: 2px; }
-.tb-btn { height: 34px; min-width: 30px; padding: 0 8px; display: flex; align-items: center; justify-content: center; gap: 10px; border-radius: 6px; color: var(--kit-fg); font-size: 16px; }
-.tb-btn.pressed { background: var(--kit-glass-selected); box-shadow: var(--kit-glass-selected-rim); }
+.tb-btn { height: 34px; min-width: 30px; padding: 0 8px; display: flex; align-items: center; justify-content: center; gap: 10px; border-radius: 6px; color: var(--wisp-fg); font-size: 16px; }
+.tb-btn.pressed { background: var(--wisp-glass-selected); box-shadow: var(--wisp-glass-selected-rim); }
 .tb-btn img { width: 20px; height: 20px; image-rendering: pixelated; display: block; }
 .tb-btn .tray-l { display: none; }
 :root[data-theme="light"] .tb-btn .tray-d { display: none; }
 :root[data-theme="light"] .tb-btn .tray-l { display: block; }
-.tb-clock { padding: 0 8px; text-align: right; font: 400 11.5px/14px var(--kit-font-sans); color: var(--kit-fg); font-variant-numeric: tabular-nums; }
+.tb-clock { padding: 0 8px; text-align: right; font: 400 11.5px/14px var(--wisp-font-sans); color: var(--wisp-fg); font-variant-numeric: tabular-nums; }
 
 /* --- The flyout card --- */
-.flyout { position: absolute; right: 12px; bottom: 60px; z-index: 2; border-radius: var(--kit-radius-card); padding: var(--kit-inset);
-  display: flex; flex-direction: column; gap: 8px; animation: materialise var(--kit-dur-slow) var(--kit-ease-spring) both; transform-origin: bottom right; }
+.flyout { position: absolute; right: 12px; bottom: 60px; z-index: 2; border-radius: var(--wisp-radius-card); padding: var(--wisp-inset);
+  display: flex; flex-direction: column; gap: 8px; animation: materialise var(--wisp-dur-slow) var(--wisp-ease-spring) both; transform-origin: bottom right; }
 @keyframes materialise { from { opacity: 0; transform: translateY(10px) scale(.97); } }
 .flyout.a { width: 372px; }
 .flyout.b { width: 344px; }
 
 .fo-head { display: flex; align-items: center; gap: 10px; height: 36px; padding: 0 2px 0 8px; }
-.mark { width: 22px; height: 22px; color: var(--kit-fg); display: grid; place-items: center; }
+.mark { width: 22px; height: 22px; color: var(--wisp-fg); display: grid; place-items: center; }
 .mark svg { width: 20px; height: 20px; display: block; shape-rendering: crispEdges; }
-.fo-head .name { font: 600 14px/20px var(--kit-font-sans); letter-spacing: var(--kit-track-title); }
-.fo-head .meta { margin-left: 2px; display: inline-flex; align-items: center; gap: 7px; font: var(--kit-text-meta); color: var(--kit-fg-subtle); }
+.fo-head .name { font: 600 14px/20px var(--wisp-font-sans); letter-spacing: var(--wisp-track-title); }
+.fo-head .meta { margin-left: 2px; display: inline-flex; align-items: center; gap: 7px; font: var(--wisp-text-meta); color: var(--wisp-fg-subtle); }
 .fo-head .sp { flex: 1; }
 
 /* Open launcher: a capsule that looks like the search bar it opens */
 .open-pill { display: flex; align-items: center; gap: 10px; height: 40px; padding: 0 12px 0 14px; border-radius: 999px; width: 100%;
-  background: var(--kit-glass-field); box-shadow: inset 0 0 0 1px var(--kit-line); color: var(--kit-fg-subtle); font: var(--kit-text-body);
-  transition: background var(--kit-dur-base); }
-.open-pill:hover { background: var(--kit-glass-selected); color: var(--kit-fg-muted); }
-.open-pill i { font-size: 17px; color: var(--kit-fg-muted); }
+  background: var(--wisp-glass-field); box-shadow: inset 0 0 0 1px var(--wisp-line); color: var(--wisp-fg-subtle); font: var(--wisp-text-body);
+  transition: background var(--wisp-dur-base); }
+.open-pill:hover { background: var(--wisp-glass-selected); color: var(--wisp-fg-muted); }
+.open-pill i { font-size: 17px; color: var(--wisp-fg-muted); }
 .open-pill span { flex: 1; }
 
 /* Cards on the glass: fills only */
-.card { border-radius: var(--kit-radius-row); background: var(--kit-glass-field); padding: 12px; display: flex; flex-direction: column; gap: 10px;
+.card { border-radius: var(--wisp-radius-row); background: var(--wisp-glass-field); padding: 12px; display: flex; flex-direction: column; gap: 10px;
   box-shadow: inset 0 1px 0 rgba(255,255,255,.05); }
 :root[data-theme="light"] .card { box-shadow: inset 0 0 0 .5px rgba(0,0,0,.05), 0 1px 2px rgba(0,0,0,.04); }
 .card-h { display: flex; align-items: center; gap: 10px; min-height: 28px; }
-.card-h .t { font: var(--kit-text-title); letter-spacing: var(--kit-track-title); }
-.card-h .s { font: var(--kit-text-small); color: var(--kit-fg-subtle); }
+.card-h .t { font: var(--wisp-text-title); letter-spacing: var(--wisp-track-title); }
+.card-h .s { font: var(--wisp-text-small); color: var(--wisp-fg-subtle); }
 .card-h .sp { flex: 1; }
-.card-h .link { display: inline-flex; align-items: center; gap: 8px; font: var(--kit-text-meta); color: var(--kit-fg-muted); }
-.card-h .link.on { color: var(--kit-fg); }
+.card-h .link { display: inline-flex; align-items: center; gap: 8px; font: var(--wisp-text-meta); color: var(--wisp-fg-muted); }
+.card-h .link.on { color: var(--wisp-fg); }
 .card-h .link i { font-size: 14px; }
 
 /* Colour picker card */
 .swatches { display: flex; gap: 8px; }
 .sw { position: relative; flex: 1; aspect-ratio: 1; max-height: 38px; border-radius: 11px; background: var(--s);
-  box-shadow: inset 0 0 0 1px rgba(0,0,0,.14), inset 0 1px 0 rgba(255,255,255,.28); transition: transform var(--kit-dur-base) var(--kit-ease-spring); }
+  box-shadow: inset 0 0 0 1px rgba(0,0,0,.14), inset 0 1px 0 rgba(255,255,255,.28); transition: transform var(--wisp-dur-base) var(--wisp-ease-spring); }
 :root[data-theme="light"] .sw { box-shadow: inset 0 0 0 1px rgba(0,0,0,.12), inset 0 1px 0 rgba(255,255,255,.4); }
 .sw:hover { transform: translateY(-2px); }
-.sw[aria-pressed="true"]::after { content: ""; position: absolute; inset: -4px; border-radius: 15px; border: 2px solid var(--kit-accent); }
-.sw.empty { background: none; box-shadow: inset 0 0 0 1px var(--kit-line-hover); border: 0; background-image: none; opacity: .55; }
+.sw[aria-pressed="true"]::after { content: ""; position: absolute; inset: -4px; border-radius: 15px; border: 2px solid var(--wisp-accent); }
+.sw.empty { background: none; box-shadow: inset 0 0 0 1px var(--wisp-line-hover); border: 0; background-image: none; opacity: .55; }
 .pick-line { display: flex; align-items: center; gap: 10px; }
-.pick-line .hex { font: 500 12.5px/1 var(--kit-font-mono); letter-spacing: var(--kit-track-code); color: var(--kit-fg); }
-.pick-line .alt { font: 400 11.5px/1 var(--kit-font-mono); color: var(--kit-fg-subtle); flex: 1; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.pick-line .copied { display: inline-flex; align-items: center; gap: 6px; font: var(--kit-text-meta); color: var(--kit-fg); }
-.pick-line .copied i { color: var(--kit-accent); font-size: 13px; }
-:root[data-theme="light"] .pick-line .copied i { color: var(--kit-accent); }
+.pick-line .hex { font: 500 12.5px/1 var(--wisp-font-mono); letter-spacing: var(--wisp-track-code); color: var(--wisp-fg); }
+.pick-line .alt { font: 400 11.5px/1 var(--wisp-font-mono); color: var(--wisp-fg-subtle); flex: 1; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.pick-line .copied { display: inline-flex; align-items: center; gap: 6px; font: var(--wisp-text-meta); color: var(--wisp-fg); }
+.pick-line .copied i { color: var(--wisp-accent); font-size: 13px; }
+:root[data-theme="light"] .pick-line .copied i { color: var(--wisp-accent); }
 
 /* Future tools: three quiet tiles */
 .tiles3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
-.tile { position: relative; height: 70px; border-radius: var(--kit-radius-row); background: var(--kit-glass-field); padding: 10px 12px; display: flex; flex-direction: column; justify-content: space-between;
-  box-shadow: inset 0 1px 0 rgba(255,255,255,.05); transition: background var(--kit-dur-base); }
+.tile { position: relative; height: 70px; border-radius: var(--wisp-radius-row); background: var(--wisp-glass-field); padding: 10px 12px; display: flex; flex-direction: column; justify-content: space-between;
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.05); transition: background var(--wisp-dur-base); }
 :root[data-theme="light"] .tile { box-shadow: inset 0 0 0 .5px rgba(0,0,0,.05); }
-.tile:hover { background: var(--kit-glass-selected); }
-.tile i { font-size: 18px; color: var(--c, var(--kit-fg-muted)); }
-.tile b { font: var(--kit-text-meta); color: var(--kit-fg); letter-spacing: 0; }
+.tile:hover { background: var(--wisp-glass-selected); }
+.tile i { font-size: 18px; color: var(--c, var(--wisp-fg-muted)); }
+.tile b { font: var(--wisp-text-meta); color: var(--wisp-fg); letter-spacing: 0; }
 .tile .badge { position: absolute; top: 9px; right: 9px; }
 .tile.soon i, .tile.soon b { opacity: .72; }
-.tile.add { background: none; box-shadow: none; border: 1px dashed var(--kit-line-hover); }
-.tile.add i, .tile.add b { color: var(--kit-fg-subtle); opacity: 1; }
-.tile.add:hover { background: var(--kit-glass-hover); }
+.tile.add { background: none; box-shadow: none; border: 1px dashed var(--wisp-line-hover); }
+.tile.add i, .tile.add b { color: var(--wisp-fg-subtle); opacity: 1; }
+.tile.add:hover { background: var(--wisp-glass-hover); }
 
 /* Brightness (A): one fat slider per monitor */
 .mon { display: flex; flex-direction: column; gap: 6px; }
 .mon-h { display: flex; align-items: center; gap: 8px; padding: 0 2px; min-height: 16px; }
-.mon-h i { font-size: 14px; color: var(--kit-fg-subtle); }
-.mon-h b { font: 500 12.5px/16px var(--kit-font-sans); letter-spacing: -.005em; }
-.mon-h em { font: var(--kit-text-small); color: var(--kit-fg-subtle); font-style: normal; flex: 1; }
-.mon-h .pct { font: 500 12px/16px var(--kit-font-sans); font-variant-numeric: tabular-nums; color: var(--kit-fg-muted); min-width: 34px; text-align: right; }
+.mon-h i { font-size: 14px; color: var(--wisp-fg-subtle); }
+.mon-h b { font: 500 12.5px/16px var(--wisp-font-sans); letter-spacing: -.005em; }
+.mon-h em { font: var(--wisp-text-small); color: var(--wisp-fg-subtle); font-style: normal; flex: 1; }
+.mon-h .pct { font: 500 12px/16px var(--wisp-font-sans); font-variant-numeric: tabular-nums; color: var(--wisp-fg-muted); min-width: 34px; text-align: right; }
 .flyout[data-linked="true"] .per { display: none; }
 .flyout[data-linked="false"] .master { display: none; }
 .mons { display: flex; flex-direction: column; gap: 12px; }
-.linked-note { font: var(--kit-text-small); color: var(--kit-fg-subtle); padding: 0 2px; margin-top: -2px; }
+.linked-note { font: var(--wisp-text-small); color: var(--wisp-fg-subtle); padding: 0 2px; margin-top: -2px; }
 .flyout[data-linked="false"] .linked-note { display: none; }
 
 /* Footer */
 .fo-foot { display: flex; align-items: center; gap: 6px; padding: 0 2px; height: 36px; }
 .fo-foot .sp { flex: 1; }
-.fo-foot .ver { font: var(--kit-text-meta); color: var(--kit-fg-subtle); margin-right: 4px; }
+.fo-foot .ver { font: var(--wisp-text-meta); color: var(--wisp-fg-subtle); margin-right: 4px; }
 
 /* ---- Variant B: list rows ---- */
-.group-label { height: 26px; display: flex; align-items: center; padding: 0 12px; font: var(--kit-text-label); color: var(--kit-fg-muted); margin-top: 2px; }
+.group-label { height: 26px; display: flex; align-items: center; padding: 0 12px; font: var(--wisp-text-label); color: var(--wisp-fg-muted); margin-top: 2px; }
 .rows { display: flex; flex-direction: column; gap: 2px; }
-.rowx { position: relative; border-radius: var(--kit-radius-row); padding: 0; transition: background var(--kit-dur-base); }
-.rowx:hover { background: var(--kit-glass-hover); }
-.rowx.selected { background: var(--kit-glass-selected); box-shadow: var(--kit-glass-selected-rim); }
+.rowx { position: relative; border-radius: var(--wisp-radius-row); padding: 0; transition: background var(--wisp-dur-base); }
+.rowx:hover { background: var(--wisp-glass-hover); }
+.rowx.selected { background: var(--wisp-glass-selected); box-shadow: var(--wisp-glass-selected-rim); }
 .row-main { display: flex; align-items: center; gap: 12px; min-height: 44px; padding: 0 10px 0 12px; width: 100%; }
 .row-main .tx { flex: 1; min-width: 0; display: flex; flex-direction: column; }
-.row-main .ti { font: var(--kit-text-title); letter-spacing: var(--kit-track-title); color: var(--kit-fg); white-space: nowrap; }
-.row-main .su { font: var(--kit-text-small); color: var(--kit-fg-muted); white-space: nowrap; }
+.row-main .ti { font: var(--wisp-text-title); letter-spacing: var(--wisp-track-title); color: var(--wisp-fg); white-space: nowrap; }
+.row-main .su { font: var(--wisp-text-small); color: var(--wisp-fg-muted); white-space: nowrap; }
 .row-main .tr { display: flex; align-items: center; gap: 8px; flex: none; }
 .rowx.soon .well, .rowx.soon .tx { opacity: .62; }
 .row-extra { padding: 0 12px 12px 50px; display: flex; flex-direction: column; gap: 10px; }
 .mini-sw { display: flex; align-items: center; gap: 6px; }
 .mini-sw .sw { flex: none; width: 24px; height: 24px; border-radius: 8px; max-height: none; }
 .mini-sw .sw[aria-pressed="true"]::after { inset: -3px; border-radius: 11px; }
-.mini-sw .hex { margin-left: auto; font: 500 11.5px/1 var(--kit-font-mono); color: var(--kit-fg-muted); letter-spacing: var(--kit-track-code); }
+.mini-sw .hex { margin-left: auto; font: 500 11.5px/1 var(--wisp-font-mono); color: var(--wisp-fg-muted); letter-spacing: var(--wisp-track-code); }
 .bar { display: flex; align-items: center; gap: 10px; }
 .bar .slider { flex: 1; }
-.bar .pct { font: 500 12px/16px var(--kit-font-sans); font-variant-numeric: tabular-nums; color: var(--kit-fg-muted); min-width: 34px; text-align: right; }
-.bar .nm { font: var(--kit-text-small); color: var(--kit-fg-muted); width: 112px; flex: none; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.link-btn { display: inline-flex; align-items: center; gap: 6px; height: 24px; padding: 0 10px 0 8px; border-radius: 999px; font: var(--kit-text-meta); color: var(--kit-fg-muted);
-  background: var(--kit-glass-field); box-shadow: inset 0 0 0 1px var(--kit-line); }
+.bar .pct { font: 500 12px/16px var(--wisp-font-sans); font-variant-numeric: tabular-nums; color: var(--wisp-fg-muted); min-width: 34px; text-align: right; }
+.bar .nm { font: var(--wisp-text-small); color: var(--wisp-fg-muted); width: 112px; flex: none; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.link-btn { display: inline-flex; align-items: center; gap: 6px; height: 24px; padding: 0 10px 0 8px; border-radius: 999px; font: var(--wisp-text-meta); color: var(--wisp-fg-muted);
+  background: var(--wisp-glass-field); box-shadow: inset 0 0 0 1px var(--wisp-line); }
 .link-btn i { font-size: 14px; }
-.link-btn[aria-pressed="true"] { color: var(--kit-fg); background: var(--kit-accent-soft); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--kit-accent) 38%, transparent); }
-.link-btn[aria-pressed="true"] i { color: var(--kit-accent); }
+.link-btn[aria-pressed="true"] { color: var(--wisp-fg); background: var(--wisp-accent-soft); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--wisp-accent) 38%, transparent); }
+.link-btn[aria-pressed="true"] i { color: var(--wisp-accent); }
 .rowx.compact .row-main { min-height: 40px; }
-.divider { height: 1px; background: var(--kit-glass-divider); margin: 4px 12px; }
+.divider { height: 1px; background: var(--wisp-glass-divider); margin: 4px 12px; }
 
 /* --- Notes under the mockups --- */
 .notes { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; margin-top: 28px; }
-.notes > div { background: var(--kit-glass-field); border-radius: 16px; padding: 14px 16px; box-shadow: inset 0 0 0 1px var(--kit-line); }
-.notes h3 { font: var(--kit-text-label); color: var(--kit-fg-muted); margin-bottom: 6px; }
-.notes p { font: var(--kit-text-small); color: var(--kit-fg-muted); line-height: 1.6; }
+.notes > div { background: var(--wisp-glass-field); border-radius: 16px; padding: 14px 16px; box-shadow: inset 0 0 0 1px var(--wisp-line); }
+.notes h3 { font: var(--wisp-text-label); color: var(--wisp-fg-muted); margin-bottom: 6px; }
+.notes p { font: var(--wisp-text-small); color: var(--wisp-fg-muted); line-height: 1.6; }
 .notes kbd { vertical-align: 1px; }
 
 @media (prefers-reduced-motion: reduce) { .flyout { animation: none; } .sw { transition: none; } }
@@ -164,9 +164,9 @@
 <main class="page">
   <header class="page-head">
     <div>
-      <div class="brand">Kit · tray flyout · liquid glass</div>
+      <div class="brand">Wisp · tray flyout · liquid glass</div>
       <h1>Tray flyout</h1>
-      <p>What a left click on Kit's tray icon opens: quick tools above the taskbar, like Windows 11's quick settings. A glass card with fills inside, one mint accent, Phosphor icons. Two layouts to pick from.</p>
+      <p>What a left click on Wisp's tray icon opens: quick tools above the taskbar, like Windows 11's quick settings. A glass card with fills inside, one mint accent, Phosphor icons. Two layouts to pick from.</p>
     </div>
     <div class="controls">
       <div class="ctl"><span class="label">Theme</span>
@@ -183,7 +183,7 @@
         <div class="flyout a glass" data-linked="false" id="fa">
           <div class="fo-head">
             <span class="mark"><svg viewBox="0 0 16 16" fill="currentColor"><path d="M2 1h1v1h-1zM2 2h2v1h-2zM10 2h4v1h-4zM2 3h3v1h-3zM10 3h4v1h-4zM2 4h4v1h-4zM11 4h2v1h-2zM2 5h4v1h-4zM11 5h2v1h-2zM3 6h3v1h-3zM11 6h2v1h-2zM3 7h4v1h-4zM10 7h2v1h-2zM4 8h3v1h-3zM10 8h2v1h-2zM4 9h3v1h-3zM10 9h2v1h-2zM2 10h12v1h-12zM1 11h14v1h-14zM1 12h2v1h-2zM4 12h2v1h-2zM12 12h3v1h-3zM1 13h14v1h-14zM2 14h12v1h-12z"/></svg></span>
-            <span class="name">Kit</span>
+            <span class="name">Wisp</span>
             <span class="meta"><span class="dot"></span>Index ready</span>
             <span class="sp"></span>
             <button class="icon-btn" title="Settings" aria-label="Settings"><i class="ph ph-gear-six"></i></button>
@@ -247,8 +247,8 @@
           <div class="fo-foot">
             <button class="btn ghost"><i class="ph ph-gear-six"></i>Settings</button>
             <span class="sp"></span>
-            <span class="ver">Kit 0.1.0</span>
-            <button class="icon-btn" title="Quit Kit" aria-label="Quit Kit"><i class="ph ph-power"></i></button>
+            <span class="ver">Wisp 0.1.0</span>
+            <button class="icon-btn" title="Quit Wisp" aria-label="Quit Wisp"><i class="ph ph-power"></i></button>
           </div>
         </div>
         <div class="taskbar" data-taskbar></div>
@@ -263,7 +263,7 @@
         <div class="flyout b glass" data-linked="true" id="fb">
           <div class="fo-head">
             <span class="mark"><svg viewBox="0 0 16 16" fill="currentColor"><path d="M2 1h1v1h-1zM2 2h2v1h-2zM10 2h4v1h-4zM2 3h3v1h-3zM10 3h4v1h-4zM2 4h4v1h-4zM11 4h2v1h-2zM2 5h4v1h-4zM11 5h2v1h-2zM3 6h3v1h-3zM11 6h2v1h-2zM3 7h4v1h-4zM10 7h2v1h-2zM4 8h3v1h-3zM10 8h2v1h-2zM4 9h3v1h-3zM10 9h2v1h-2zM2 10h12v1h-12zM1 11h14v1h-14zM1 12h2v1h-2zM4 12h2v1h-2zM12 12h3v1h-3zM1 13h14v1h-14zM2 14h12v1h-12z"/></svg></span>
-            <span class="name">Kit</span>
+            <span class="name">Wisp</span>
             <span class="meta"><span class="dot"></span>Index ready</span>
             <span class="sp"></span>
           </div>
@@ -332,11 +332,11 @@
             <div class="rowx compact"><button class="row-main">
               <span class="well"><i class="ph ph-gear-six"></i></span>
               <span class="tx"><span class="ti">Settings</span></span>
-              <span class="tr"><i class="ph ph-arrow-square-out" style="color:var(--kit-fg-subtle);font-size:15px"></i></span></button></div>
+              <span class="tr"><i class="ph ph-arrow-square-out" style="color:var(--wisp-fg-subtle);font-size:15px"></i></span></button></div>
             <div class="rowx compact"><button class="row-main">
               <span class="well"><i class="ph ph-power"></i></span>
-              <span class="tx"><span class="ti">Quit Kit</span></span>
-              <span class="tr"><span class="su" style="font:var(--kit-text-meta);color:var(--kit-fg-subtle)">0.1.0</span></span></button></div>
+              <span class="tx"><span class="ti">Quit Wisp</span></span>
+              <span class="tr"><span class="su" style="font:var(--wisp-text-meta);color:var(--wisp-fg-subtle)">0.1.0</span></span></button></div>
           </div>
         </div>
         <div class="taskbar" data-taskbar></div>
@@ -346,7 +346,7 @@
   </div>
 
   <div class="notes">
-    <div><h3>Opening and anchoring</h3><p>Left click on the tray icon toggles the flyout. It sits 12 px above the taskbar, right-aligned to the tray icon's rect, and follows the taskbar if it's moved to another edge. Right click keeps the small menu: Open Kit, Settings, Quit.</p></div>
+    <div><h3>Opening and anchoring</h3><p>Left click on the tray icon toggles the flyout. It sits 12 px above the taskbar, right-aligned to the tray icon's rect, and follows the taskbar if it's moved to another edge. Right click keeps the small menu: Open Wisp, Settings, Quit.</p></div>
     <div><h3>Closing</h3><p><kbd>Esc</kbd>, clicking elsewhere, or starting a pick closes it. Opening the launcher from it closes it too. It takes focus so the sliders answer to <kbd>←</kbd> <kbd>→</kbd>.</p></div>
     <div><h3>Light and dark</h3><p>Surfaces, taskbar and tray icon follow the Windows setting. The tray icon uses <code>tray-dark-*.png</code> or <code>tray-light-*.png</code> as in the app.</p></div>
   </div>
@@ -368,7 +368,7 @@
   var tb = '<div class="tb-apps"><span class="tb-app"><i class="ph-fill ph-windows-logo" style="color:#3aa0ff"></i></span><span class="tb-app"><i class="ph ph-magnifying-glass"></i></span>'
     + '<span class="tb-app"><span class="sqr" style="--c:#ff9e6d"></span></span><span class="tb-app"><span class="sqr" style="--c:#6a4dff"></span></span><span class="tb-app"><span class="sqr" style="--c:#2aa8e8"></span></span></div>'
     + '<div class="tb-tray"><span class="tb-btn"><i class="ph ph-caret-up"></i></span>'
-    + '<span class="tb-btn pressed" title="Kit"><img class="tray-d" src="logo/final/tray-dark-24.png" alt="Kit"><img class="tray-l" src="logo/final/tray-light-24.png" alt="Kit"></span>'
+    + '<span class="tb-btn pressed" title="Wisp"><img class="tray-d" src="logo/final/tray-dark-24.png" alt="Wisp"><img class="tray-l" src="logo/final/tray-light-24.png" alt="Wisp"></span>'
     + '<span class="tb-btn"><i class="ph ph-wifi-high"></i><i class="ph ph-speaker-high"></i><i class="ph ph-battery-full"></i></span>'
     + '<span class="tb-clock">9:41 AM<br>12/9/2026</span></div>';
   document.querySelectorAll("[data-taskbar]").forEach(function (el) { el.innerHTML = tb; });

@@ -2,7 +2,7 @@
 //! version; Spotlight is the index macOS already keeps. (Apps with their own
 //! index, such as Cardinal, exist if Spotlight ever proves too limited.)
 //!
-//! Built and tested on every platform; only used on macOS, where Kit as a
+//! Built and tested on every platform; only used on macOS, where Wisp as a
 //! whole has not been run.
 #![cfg_attr(not(target_os = "macos"), allow(dead_code))]
 
@@ -17,7 +17,7 @@ const MDFIND: &str = "/usr/bin/mdfind";
 pub struct Spotlight;
 
 /// A metadata query for entries with any of the words in their name. Spotlight
-/// cannot match paths, so Kit's ranking checks the other words.
+/// cannot match paths, so Wisp's ranking checks the other words.
 fn metadata_query(words: &[String], loose: bool) -> Option<String> {
     let clauses: Vec<String> = words
         .iter()

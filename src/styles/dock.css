@@ -2,10 +2,10 @@
    over native acrylic with Windows' own 8px corners, so the radii are the
    native set whatever the launcher window got. */
 :root[data-view="dock"] {
-  --kit-radius-card: 8px;
-  --kit-inset: 4px;
-  --kit-radius-row: 6px;
-  --kit-radius-kbd: 4px;
+  --wisp-radius-card: 8px;
+  --wisp-inset: 4px;
+  --wisp-radius-row: 6px;
+  --wisp-radius-kbd: 4px;
 }
 
 :root[data-view="dock"] body { overflow: hidden; }
@@ -17,11 +17,11 @@
   width: 100%;
   overflow: hidden;
   isolation: isolate;
-  border-radius: var(--kit-radius-card);
-  background: var(--kit-glass-tint), var(--kit-glass-surface);
-  box-shadow: inset 0 0 0 1px var(--kit-glass-edge), var(--kit-glass-highlight);
-  color: var(--kit-fg);
-  font: var(--kit-text-body);
+  border-radius: var(--wisp-radius-card);
+  background: var(--wisp-glass-tint), var(--wisp-glass-surface);
+  box-shadow: inset 0 0 0 1px var(--wisp-glass-edge), var(--wisp-glass-highlight);
+  color: var(--wisp-fg);
+  font: var(--wisp-text-body);
 }
 
 /* The bar is 48px: keep in step with BAR_H in src-tauri/src/dock/win.rs. */
@@ -34,9 +34,9 @@
   padding: 0 8px 0 12px;
 }
 
-.dock__list + .dock__bar { border-top: 1px solid var(--kit-glass-divider); }
+.dock__list + .dock__bar { border-top: 1px solid var(--wisp-glass-divider); }
 
-.dock__glass { flex: none; margin-right: 4px; color: var(--kit-fg-muted); }
+.dock__glass { flex: none; margin-right: 4px; color: var(--wisp-fg-muted); }
 
 .dock__input {
   flex: 1;
@@ -46,12 +46,12 @@
   border: 0;
   outline: 0;
   background: transparent;
-  color: var(--kit-fg);
-  font: var(--kit-text-title);
-  caret-color: var(--kit-accent);
+  color: var(--wisp-fg);
+  font: var(--wisp-text-title);
+  caret-color: var(--wisp-accent);
 }
 
-.dock__input::placeholder { color: var(--kit-fg-subtle); }
+.dock__input::placeholder { color: var(--wisp-fg-subtle); }
 
 .dock__button {
   display: grid;
@@ -61,14 +61,14 @@
   height: 30px;
   padding: 0;
   border: 0;
-  border-radius: var(--kit-radius-row);
+  border-radius: var(--wisp-radius-row);
   background: transparent;
-  color: var(--kit-fg-muted);
+  color: var(--wisp-fg-muted);
   cursor: default;
 }
 
-.dock__button:hover { background: var(--kit-glass-hover); color: var(--kit-fg); }
-.dock__button.is-on { background: var(--kit-glass-field); color: var(--kit-accent); }
+.dock__button:hover { background: var(--wisp-glass-hover); color: var(--wisp-fg); }
+.dock__button.is-on { background: var(--wisp-glass-field); color: var(--wisp-accent); }
 
 .dock__list {
   display: flex;
@@ -76,7 +76,7 @@
   flex: none;
   max-height: 400px;
   margin: 0;
-  padding: var(--kit-inset);
+  padding: var(--wisp-inset);
   overflow-y: auto;
   list-style: none;
 }
@@ -88,12 +88,12 @@
   flex: none;
   height: 40px;
   padding: 0 8px;
-  border-radius: var(--kit-radius-row);
-  color: var(--kit-fg-body);
+  border-radius: var(--wisp-radius-row);
+  color: var(--wisp-fg-body);
 }
 
-.dock__row > svg { flex: none; color: var(--kit-cat-file); }
-.dock__row.is-selected { background: var(--kit-glass-selected); box-shadow: var(--kit-glass-selected-rim); color: var(--kit-fg); }
+.dock__row > svg { flex: none; color: var(--wisp-cat-file); }
+.dock__row.is-selected { background: var(--wisp-glass-selected); box-shadow: var(--wisp-glass-selected-rim); color: var(--wisp-fg); }
 
 .dock__text { display: flex; flex-direction: column; flex: 1; min-width: 0; }
 
@@ -101,7 +101,7 @@
   flex: 1;
   min-width: 0;
   overflow: hidden;
-  font: var(--kit-text-title);
+  font: var(--wisp-text-title);
   white-space: nowrap;
   text-overflow: ellipsis;
 }
@@ -110,14 +110,14 @@
 
 .dock__sub {
   overflow: hidden;
-  font: var(--kit-text-small);
+  font: var(--wisp-text-small);
   line-height: 14px;
-  color: var(--kit-fg-subtle);
+  color: var(--wisp-fg-subtle);
   white-space: nowrap;
   text-overflow: ellipsis;
 }
 
 .dock__row kbd { flex: none; }
 
-.dock__empty { padding: 12px 10px; color: var(--kit-fg-subtle); font: var(--kit-text-small); }
-.dock__empty--error { color: var(--kit-danger); }
+.dock__empty { padding: 12px 10px; color: var(--wisp-fg-subtle); font: var(--wisp-text-small); }
+.dock__empty--error { color: var(--wisp-danger); }

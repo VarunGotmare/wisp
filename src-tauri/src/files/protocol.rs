@@ -255,7 +255,7 @@ pub fn write_snapshot<'a>(
 
 pub fn read_snapshot(r: &mut impl Read) -> io::Result<Vec<(Position, Index)>> {
     if &take::<8>(r)? != SNAPSHOT_MAGIC {
-        return Err(bad("not a Kit file index"));
+        return Err(bad("not a Wisp file index"));
     }
     (0..u8_from(r)?.min(26))
         .map(|_| {

@@ -16,7 +16,7 @@ const CLASSES: [PCWSTR; 2] = [
     w!("EVERYTHING_TASKBAR_NOTIFICATION"),
     w!("EVERYTHING_TASKBAR_NOTIFICATION_(1.5a)"),
 ];
-const REPLY_CLASS: PCWSTR = w!("KitEverythingReply");
+const REPLY_CLASS: PCWSTR = w!("WispEverythingReply");
 const IS_DB_LOADED: usize = 401;
 const QUERY2W: usize = 18;
 /// Echoed back by Everything, to tell its answer from other messages.

@@ -1,4 +1,4 @@
-// Kit's Settings window (design/settings-app.html): a glass shell, a sidebar of
+// Wisp's Settings window (design/settings-app.html): a glass shell, a sidebar of
 // seven sections, grouped rows. Changes apply at once; there is no Save button.
 import {
   AppWindowIcon,
@@ -17,7 +17,7 @@ import {
 import { listen } from "@tauri-apps/api/event";
 import { getCurrentWindow } from "@tauri-apps/api/window";
 import { Fragment, useCallback, useEffect, useRef, useState } from "react";
-import { KitMark } from "../components/KitMark";
+import { WispMark } from "../components/WispMark";
 import { api } from "../lib/api";
 import type { ShortcutStatuses } from "../lib/types";
 import { traceMark, tracePaint } from "../lib/trace";
@@ -141,13 +141,13 @@ export default function Settings() {
   const win = getCurrentWindow();
 
   return (
-    <div className="win glass" role="application" aria-label="Kit settings">
+    <div className="win glass" role="application" aria-label="Wisp settings">
       <aside className="side">
         <div className="side-top" data-tauri-drag-region>
           <span className="mark">
-            <KitMark />
+            <WispMark />
           </span>
-          <b>Kit</b>
+          <b>Wisp</b>
           <em>Settings</em>
         </div>
         <label className="find">
@@ -189,7 +189,7 @@ export default function Settings() {
         </nav>
         <div className="side-foot">
           <span className="tx">
-            <b>Kit {version}</b>
+            <b>Wisp {version}</b>
           </span>
         </div>
       </aside>

@@ -1,4 +1,4 @@
-// The tray flyout: what a left click on Kit's tray icon opens (layout A in
+// The tray flyout: what a left click on Wisp's tray icon opens (layout A in
 // design/tray-flyout.html). Nothing here polls; everything refreshes when the
 // window is shown, and monitors arrive as events.
 import {
@@ -17,7 +17,7 @@ import {
 } from "@phosphor-icons/react";
 import { listen } from "@tauri-apps/api/event";
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
-import { KitMark } from "../components/KitMark";
+import { WispMark } from "../components/WispMark";
 import { api } from "../lib/api";
 import { averagePercent, percent } from "../lib/brightness";
 import { formatHotkey } from "../lib/hotkey";
@@ -113,13 +113,13 @@ export default function Flyout() {
   const rgb = info?.formats.find((f) => f.id === "rgb")?.value;
 
   return (
-    <div ref={shell} className="flyout glass" aria-label="Kit quick tools">
+    <div ref={shell} className="flyout glass" aria-label="Wisp quick tools">
       <div className="fo-body">
       <div className="fo-head">
         <span className="mark">
-          <KitMark />
+          <WispMark />
         </span>
-        <span className="name">Kit</span>
+        <span className="name">Wisp</span>
         <span className="meta">
           <span className={`dot${index?.problem || index?.indexing ? " busy" : ""}`} />
           {index?.problem ? "Index problem" : index?.indexing ? "Indexing" : "Index ready"}
@@ -266,8 +266,8 @@ export default function Flyout() {
           Settings
         </button>
         <span className="sp" />
-        <span className="ver">{version && `Kit ${version}`}</span>
-        <button className="icon-btn" title="Quit Kit" aria-label="Quit Kit" onClick={() => api.quit()}>
+        <span className="ver">{version && `Wisp ${version}`}</span>
+        <button className="icon-btn" title="Quit Wisp" aria-label="Quit Wisp" onClick={() => api.quit()}>
           <PowerIcon />
         </button>
       </div>

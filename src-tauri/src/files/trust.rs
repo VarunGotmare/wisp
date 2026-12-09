@@ -58,7 +58,7 @@ pub fn verify_server(pipe: &std::fs::File) -> std::io::Result<()> {
     } else {
         Err(std::io::Error::new(
             std::io::ErrorKind::PermissionDenied,
-            "another program is posing as Kit's indexer",
+            "another program is posing as Wisp's indexer",
         ))
     }
 }
@@ -184,17 +184,17 @@ mod tests {
 
     #[test]
     fn only_an_elevated_kit_is_a_trusted_server() {
-        let me = "C:\\Program Files\\Kit\\kit.exe";
+        let me = "C:\\Program Files\\Wisp\\wisp.exe";
         let admins = "S-1-5-32-544";
         assert!(server_is_trusted(admins, Some(me), me));
         assert!(server_is_trusted(admins, Some(&me.to_uppercase()), me));
         assert!(server_is_trusted("S-1-5-18", Some(me), me));
         // Elevated as another account: the owner alone decides.
         assert!(server_is_trusted(admins, None, me));
-        // A squatter owns its pipe as itself, even from a copy of Kit.
+        // A squatter owns its pipe as itself, even from a copy of Wisp.
         assert!(!server_is_trusted("S-1-5-21-1-2-3-1001", Some(me), me));
         assert!(!server_is_trusted("S-1-5-19", None, me));
-        assert!(!server_is_trusted(admins, Some("C:\\Temp\\kit.exe"), me));
+        assert!(!server_is_trusted(admins, Some("C:\\Temp\\wisp.exe"), me));
     }
 
     /// The real owner lookup: a pipe made without admin rights is refused.
@@ -203,7 +203,7 @@ mod tests {
     fn refuses_a_squatted_pipe() {
         use super::super::helper;
         let sid = helper::current_user_sid().unwrap();
-        let name = format!("\\\\.\\pipe\\kit-test-squat-{}", std::process::id());
+        let name = format!("\\\\.\\pipe\\wisp-test-squat-{}", std::process::id());
         let _server = helper::create_pipe(&name, &sid).unwrap();
         let client = super::super::open_pipe(&name).unwrap();
         let owner = pipe_owner(&client).unwrap();

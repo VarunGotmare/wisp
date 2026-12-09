@@ -1,4 +1,4 @@
-//! Kit's Settings window (see `src/settings`): its own resizable window with
+//! Wisp's Settings window (see `src/settings`): its own resizable window with
 //! the launcher's glass.
 //!
 //! It is built hidden shortly after startup and only shown and hidden from then
@@ -12,7 +12,7 @@ use tauri::{AppHandle, Emitter, Manager, WebviewUrl, WebviewWindow, WebviewWindo
 
 pub const LABEL: &str = "settings";
 
-/// The sidebar ids the page knows. Anything else (from a second `kit.exe
+/// The sidebar ids the page knows. Anything else (from a second `wisp.exe
 /// --settings=...` launch or the webview) is ignored, so it never reaches the
 /// page's URL.
 const SECTIONS: [&str; 7] = [
@@ -103,7 +103,7 @@ fn build(app: &AppHandle, section: Option<&str>) -> tauri::Result<()> {
         None => "settings.html".to_string(),
     };
     let win = WebviewWindowBuilder::new(app, LABEL, WebviewUrl::App(url.into()))
-        .title("Kit Settings")
+        .title("Wisp Settings")
         .inner_size(1000.0, 700.0)
         .min_inner_size(760.0, 520.0)
         .center()

@@ -334,7 +334,7 @@ export default function App() {
 
   return (
     <div ref={shellRef}>
-      <div className={`kit-card${panel !== null ? " has-panel" : ""}${dropping ? " is-dropping" : ""}`}>
+      <div className={`wisp-card${panel !== null ? " has-panel" : ""}${dropping ? " is-dropping" : ""}`}>
       <>
         <SearchBar
           ref={inputRef}

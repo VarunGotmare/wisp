@@ -34,7 +34,7 @@ pub fn may_become_file_dialog(class: &str) -> bool {
 /// Whether the activation key may be taken, given the class of the control
 /// that has the keyboard. Only controls known not to take text qualify, so
 /// typing into the filename box, address bar, search box or a rename box (and
-/// anything Kit does not recognise) is never touched.
+/// anything Wisp does not recognise) is never touched.
 pub fn focus_allows_activation(class: &str) -> bool {
     matches!(
         class,

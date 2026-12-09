@@ -124,14 +124,14 @@ export function ColorView({ typed, invalid, picked, onTyped }: Props) {
 
   return (
     <>
-      <section className="kit-color" aria-label="Colour">
-        <div className="kit-color__side">
-          <div className="kit-color__swatch" style={{ background: info.hex, color: onSwatch }}>
+      <section className="wisp-color" aria-label="Colour">
+        <div className="wisp-color__side">
+          <div className="wisp-color__swatch" style={{ background: info.hex, color: onSwatch }}>
             {info.hex}
             <small>{invalid ? "Not a colour yet" : typed ? "Typed" : ""}</small>
           </div>
 
-          <div className="kit-color__ramp" aria-label="Shades and tints">
+          <div className="wisp-color__ramp" aria-label="Shades and tints">
             {info.ramp.map((hex, i) => (
               <button
                 key={`${hex}-${i}`}
@@ -146,59 +146,59 @@ export function ColorView({ typed, invalid, picked, onTyped }: Props) {
             ))}
           </div>
 
-          <div className="kit-color__panel">
+          <div className="wisp-color__panel">
             {CHANNELS.map((c) => (
-              <div key={c.name} className="kit-color__nudge">
+              <div key={c.name} className="wisp-color__nudge">
                 <span>{c.name}</span>
-                <button type="button" tabIndex={-1} className="kit-color__step" aria-label={`Less ${c.name}`} onClick={() => nudge(c.index, -c.step)}>
+                <button type="button" tabIndex={-1} className="wisp-color__step" aria-label={`Less ${c.name}`} onClick={() => nudge(c.index, -c.step)}>
                   −
                 </button>
                 <output>{shown[c.index]}</output>
-                <button type="button" tabIndex={-1} className="kit-color__step" aria-label={`More ${c.name}`} onClick={() => nudge(c.index, c.step)}>
+                <button type="button" tabIndex={-1} className="wisp-color__step" aria-label={`More ${c.name}`} onClick={() => nudge(c.index, c.step)}>
                   +
                 </button>
               </div>
             ))}
           </div>
 
-          <div className="kit-color__panel">
+          <div className="wisp-color__panel">
             {(
               [
                 ["On white", "#ffffff", info.contrastWhite],
                 ["On black", "#000000", info.contrastBlack],
               ] as const
             ).map(([label, background, ratio]) => (
-              <div key={label} className="kit-color__contrast">
-                <span className="kit-color__sample" style={{ background, color: info.hex }}>
+              <div key={label} className="wisp-color__contrast">
+                <span className="wisp-color__sample" style={{ background, color: info.hex }}>
                   Aa
                 </span>
                 <span>{label}</span>
                 <b>{ratio.toFixed(2)}:1</b>
-                <span className={`kit-color__grade${ratio >= 4.5 ? " is-pass" : ""}`}>{grade(ratio)}</span>
+                <span className={`wisp-color__grade${ratio >= 4.5 ? " is-pass" : ""}`}>{grade(ratio)}</span>
               </div>
             ))}
           </div>
         </div>
 
-        <ul className="kit-color__formats" role="listbox" aria-label="Formats">
+        <ul className="wisp-color__formats" role="listbox" aria-label="Formats">
           {info.formats.map((f, i) => (
             <li
               key={f.id}
               role="option"
               aria-selected={i === selected}
-              className={`kit-format${i === selected ? " is-selected" : ""}`}
+              className={`wisp-format${i === selected ? " is-selected" : ""}`}
               onMouseMove={() => i !== selected && setSelected(i)}
               onClick={(e) => e.detail > 1 || copy(i)}
             >
-              <span className="kit-format__label">{f.label}</span>
-              <span className="kit-format__value">{f.value}</span>
-              {f.id === format && <span className="kit-badge">Default</span>}
+              <span className="wisp-format__label">{f.label}</span>
+              <span className="wisp-format__value">{f.value}</span>
+              {f.id === format && <span className="wisp-badge">Default</span>}
               <kbd>↵</kbd>
             </li>
           ))}
         </ul>
 
-        <div className="kit-color__history">
+        <div className="wisp-color__history">
           <span>History</span>
           {history.map((hex) => (
             <button
@@ -207,26 +207,26 @@ export function ColorView({ typed, invalid, picked, onTyped }: Props) {
               tabIndex={-1}
               title={hex}
               aria-label={hex}
-              className={`kit-color__chip${hex === info.hex ? " is-current" : ""}`}
+              className={`wisp-color__chip${hex === info.hex ? " is-current" : ""}`}
               style={{ background: hex }}
               onClick={() => choose(hex)}
             />
           ))}
           {!history.length && <span>Nothing picked yet</span>}
-          <span className="kit-footer__spacer" />
+          <span className="wisp-footer__spacer" />
           {history.length > 0 && (
-            <button type="button" tabIndex={-1} className="kit-color__action" onClick={() => api.clearColorHistory().then(setHistory, fail)}>
+            <button type="button" tabIndex={-1} className="wisp-color__action" onClick={() => api.clearColorHistory().then(setHistory, fail)}>
               Clear
             </button>
           )}
-          <button type="button" tabIndex={-1} className="kit-button kit-color__pick" onClick={() => api.pickColor().catch(fail)}>
+          <button type="button" tabIndex={-1} className="wisp-button wisp-color__pick" onClick={() => api.pickColor().catch(fail)}>
             <EyedropperIcon size={14} aria-hidden="true" />
             Pick
           </button>
         </div>
 
         {toast && (
-          <div className="kit-toast" role="status">
+          <div className="wisp-toast" role="status">
             {toast}
           </div>
         )}

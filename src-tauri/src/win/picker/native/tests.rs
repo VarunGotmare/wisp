@@ -109,11 +109,11 @@ impl Pattern {
                 x: monitor.bounds.x + (monitor.bounds.w - WIDTH) / 2,
                 y: monitor.bounds.y + (monitor.bounds.h - HEIGHT) / 2,
             };
-            let instance = register(w!("KitTestPattern"), Some(pattern_proc)).unwrap();
+            let instance = register(w!("WispTestPattern"), Some(pattern_proc)).unwrap();
             let window = CreateWindowExW(
                 WS_EX_LAYERED | WS_EX_TOPMOST | WS_EX_TOOLWINDOW | WS_EX_NOACTIVATE,
-                w!("KitTestPattern"),
-                w!("Kit test pattern"),
+                w!("WispTestPattern"),
+                w!("Wisp test pattern"),
                 WS_POPUP,
                 origin.x,
                 origin.y,
@@ -299,11 +299,11 @@ fn measures_the_pill_over_a_test_pattern() {
 }
 
 /// Writes `picker-*.png` of the test pattern, with the pill and zoom over it,
-/// into `KIT_DEV_SHOT_DIR`.
+/// into `WISP_DEV_SHOT_DIR`.
 #[test]
 #[ignore = "shows windows on screen"]
 fn screenshots() {
-    let Some(dir) = std::env::var_os("KIT_DEV_SHOT_DIR").map(std::path::PathBuf::from) else {
+    let Some(dir) = crate::env::var_os("WISP_DEV_SHOT_DIR").map(std::path::PathBuf::from) else {
         return;
     };
     let screen = Pattern::new();

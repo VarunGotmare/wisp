@@ -55,10 +55,10 @@ export function ResultIcon({ item, selected }: { item: ResultItem; selected: boo
   const { cat, icon: Glyph } = describe(item);
   // A colour result shows its own colour.
   if (item.action.type === "showColor") {
-    return <span className="kit-well kit-well--swatch" style={{ background: item.action.hex }} aria-hidden="true" />;
+    return <span className="wisp-well wisp-well--swatch" style={{ background: item.action.hex }} aria-hidden="true" />;
   }
   return (
-    <span className={`kit-well c-${cat}`} aria-hidden="true">
+    <span className={`wisp-well c-${cat}`} aria-hidden="true">
       {item.icon ? (
         <img src={item.icon} alt="" draggable={false} />
       ) : (

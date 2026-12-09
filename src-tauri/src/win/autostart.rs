@@ -1,6 +1,6 @@
-//! "Start Kit when I sign in": a value under the user's Run key.
+//! "Start Wisp when I sign in": a value under the user's Run key.
 //!
-//! The registry is the one source of truth, so Kit never disagrees with Task
+//! The registry is the one source of truth, so Wisp never disagrees with Task
 //! Manager's Startup tab (which only flips a flag next to the value).
 
 #[cfg(windows)]
@@ -13,7 +13,9 @@ mod imp {
     };
 
     const RUN: windows::core::PCWSTR = w!(r"Software\Microsoft\Windows\CurrentVersion\Run");
-    const NAME: windows::core::PCWSTR = w!("Kit");
+    const NAME: windows::core::PCWSTR = w!("Wisp");
+    /// The value Kit, the app's name before Wisp, wrote.
+    const LEGACY_NAME: windows::core::PCWSTR = w!("Kit");
 
     fn open(access: windows::Win32::System::Registry::REG_SAM_FLAGS) -> Result<HKEY, String> {
         let mut key = HKEY::default();
@@ -24,7 +26,7 @@ mod imp {
         Ok(key)
     }
 
-    /// The Run value Kit writes for this exe (quoted, because Program Files has
+    /// The Run value Wisp writes for this exe (quoted, because Program Files has
     /// a space).
     fn command() -> Result<String, String> {
         let exe = std::env::current_exe().map_err(|e| e.to_string())?;
@@ -59,6 +61,60 @@ mod imp {
         }
     }
 
+    /// The program a Run value starts: the quoted path, or an unquoted one up
+    /// to its first `.exe` (it may contain spaces).
+    pub fn program_of(command: &str) -> &str {
+        let command = command.trim();
+        match command.strip_prefix('"') {
+            Some(rest) => rest.split('"').next().unwrap_or(""),
+            None => match command.to_ascii_lowercase().find(".exe") {
+                Some(i) => &command[..i + 4],
+                None => command,
+            },
+        }
+    }
+
+    /// Whether a Run value is Kit's (the old app's exe), judged by the file it starts.
+    pub fn is_kit_command(command: &str) -> bool {
+        let program = program_of(command).replace('/', "\\").to_lowercase();
+        program.rsplit('\\').next() == Some("kit.exe")
+    }
+
+    /// Kit's "start when I sign in" entry, if there is one, is replaced by
+    /// Wisp's own (so the two never start together) and the choice carries over.
+    /// Only a value that starts a `kit.exe` is touched. Returns whether it was
+    /// there.
+    pub fn migrate_legacy() -> bool {
+        let Ok(key) = open(KEY_QUERY_VALUE | KEY_SET_VALUE) else {
+            return false;
+        };
+        let mut buf = [0u8; 2 * 1024];
+        let mut len = buf.len() as u32;
+        let mut kind = REG_VALUE_TYPE::default();
+        // SAFETY: `buf` and `len` describe the same writable buffer.
+        let read = unsafe {
+            RegQueryValueExW(key, LEGACY_NAME, None, Some(&mut kind), Some(buf.as_mut_ptr()), Some(&mut len))
+        };
+        let mut found = false;
+        if read.is_ok() && kind == REG_SZ {
+            let units: Vec<u16> = buf[..len as usize]
+                .chunks_exact(2)
+                .map(|c| u16::from_le_bytes([c[0], c[1]]))
+                .take_while(|&c| c != 0)
+                .collect();
+            if is_kit_command(&String::from_utf16_lossy(&units)) {
+                found = true;
+                // SAFETY: plain call on an open key.
+                let _ = unsafe { RegDeleteValueW(key, LEGACY_NAME) };
+            }
+        }
+        let _ = unsafe { RegCloseKey(key) };
+        if found {
+            let _ = set(true);
+        }
+        found
+    }
+
     pub fn set(enabled: bool) -> Result<(), String> {
         let key = open(KEY_SET_VALUE)?;
         let result = if enabled {
@@ -84,10 +140,31 @@ mod imp {
         let _ = unsafe { RegCloseKey(key) };
         result
     }
+
+    #[cfg(test)]
+    mod tests {
+        use super::*;
+
+        #[test]
+        fn only_a_value_that_starts_kit_exe_is_kits() {
+            assert!(is_kit_command("\"C:\\Program Files\\Kit\\kit.exe\""));
+            assert!(is_kit_command("C:\\Program Files\\Kit\\KIT.EXE"));
+            assert!(is_kit_command("\"c:/x/kit.exe\" --flag"));
+            assert!(!is_kit_command("\"C:\\Program Files\\Wisp\\wisp.exe\""));
+            assert!(!is_kit_command("\"C:\\tools\\kit.exe.bak\""));
+            assert!(!is_kit_command("\"C:\\tools\\skit.exe\""));
+            assert!(!is_kit_command(""));
+        }
+    }
 }
 
 #[cfg(windows)]
-pub use imp::{is_enabled, set};
+pub use imp::{is_enabled, migrate_legacy, set};
+
+#[cfg(not(windows))]
+pub fn migrate_legacy() -> bool {
+    false
+}
 
 #[cfg(not(windows))]
 pub fn is_enabled() -> bool {

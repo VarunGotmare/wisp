@@ -1,8 +1,8 @@
 //! Searching with an index the system already has (Everything on Windows,
-//! Spotlight on macOS) instead of Kit's own.
+//! Spotlight on macOS) instead of Wisp's own.
 //!
 //! An engine only has to return candidates. [`search`] ranks them with the same
-//! matcher as Kit's index, so results order the same way whatever found them.
+//! matcher as Wisp's index, so results order the same way whatever found them.
 
 use super::index::{Index, Record, DIR, NO_PARENT};
 use super::matcher::{self, Hit, Query};
@@ -20,14 +20,14 @@ pub const TIMEOUT: Duration = Duration::from_millis(300);
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase", from = "String")]
 pub enum FilesBackend {
-    /// The system engine when it is there, else Kit's index.
+    /// The system engine when it is there, else Wisp's index.
     #[default]
     Auto,
-    /// The system engine (Everything; Spotlight on macOS). Never starts Kit's
+    /// The system engine (Everything; Spotlight on macOS). Never starts Wisp's
     /// elevated indexer; without the engine only the user's folders are found.
     Everything,
-    /// Kit's own index only.
-    Kit,
+    /// Wisp's own index only.
+    Wisp,
 }
 
 /// An unknown value must not throw away the rest of the settings file.
@@ -35,7 +35,8 @@ impl From<String> for FilesBackend {
     fn from(s: String) -> Self {
         match s.as_str() {
             "everything" => Self::Everything,
-            "kit" => Self::Kit,
+            // "kit" is what Kit, the app's name before Wisp, saved.
+            "wisp" | "kit" => Self::Wisp,
             _ => Self::Auto,
         }
     }
@@ -44,16 +45,16 @@ impl From<String> for FilesBackend {
 impl FilesBackend {
     /// Whether queries go to the system engine.
     pub fn uses_engine(self, available: bool) -> bool {
-        self != Self::Kit && available
+        self != Self::Wisp && available
     }
 
-    /// Whether Kit's elevated whole-drive indexer should run.
+    /// Whether Wisp's elevated whole-drive indexer should run.
     pub fn runs_indexer(self, full_drive_index: bool, available: bool) -> bool {
         full_drive_index
             && match self {
                 Self::Auto => !available,
                 Self::Everything => false,
-                Self::Kit => true,
+                Self::Wisp => true,
             }
     }
 }
@@ -188,7 +189,7 @@ pub fn search(
     })
 }
 
-/// Runs Kit's matcher over the candidates by indexing just them. Ties keep the
+/// Runs Wisp's matcher over the candidates by indexing just them. Ties keep the
 /// engine's order.
 fn rank(found: &[Found], query: &Query, opened: &[&str], limit: usize) -> Vec<Hit> {
     let mut index = Index::default();
@@ -293,16 +294,16 @@ pub mod tests {
 
     #[test]
     fn selection_prefers_the_engine_and_spares_the_indexer() {
-        use FilesBackend::{Auto, Everything, Kit};
+        use FilesBackend::{Auto, Everything, Wisp};
         assert!(Auto.uses_engine(true) && Everything.uses_engine(true));
         assert!(!Auto.uses_engine(false) && !Everything.uses_engine(false));
-        assert!(!Kit.uses_engine(true));
+        assert!(!Wisp.uses_engine(true));
 
         assert!(!Auto.runs_indexer(true, true));
         assert!(Auto.runs_indexer(true, false));
         assert!(!Everything.runs_indexer(true, false));
-        assert!(Kit.runs_indexer(true, true));
-        assert!([Auto, Everything, Kit]
+        assert!(Wisp.runs_indexer(true, true));
+        assert!([Auto, Everything, Wisp]
             .iter()
             .all(|b| !b.runs_indexer(false, false)));
     }
@@ -311,11 +312,13 @@ pub mod tests {
     fn backend_setting_reads_leniently() {
         let read = |s: &str| serde_json::from_str::<FilesBackend>(s).unwrap();
         assert_eq!(read("\"everything\""), FilesBackend::Everything);
-        assert_eq!(read("\"kit\""), FilesBackend::Kit);
+        assert_eq!(read("\"wisp\""), FilesBackend::Wisp);
+        // Settings saved by Kit.
+        assert_eq!(read("\"kit\""), FilesBackend::Wisp);
         assert_eq!(read("\"nonsense\""), FilesBackend::Auto);
         assert_eq!(
-            serde_json::to_string(&FilesBackend::Kit).unwrap(),
-            "\"kit\""
+            serde_json::to_string(&FilesBackend::Wisp).unwrap(),
+            "\"wisp\""
         );
     }
 

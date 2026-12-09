@@ -1,4 +1,4 @@
-//! The "Settings" command, which opens Kit's Settings window. Not listed;
+//! The "Settings" command, which opens Wisp's Settings window. Not listed;
 //! found by typing.
 
 use super::{Action, Candidate, Kind, Provider, QueryCtx, Scope};
@@ -19,12 +19,20 @@ impl Provider for SettingsProvider {
         ctx.fuzzy
             .best_score(
                 &pattern,
-                ["Kit Settings", "Settings", "preferences", "options", "hotkey"],
+                [
+                    "Wisp Settings",
+                    "Settings",
+                    "preferences",
+                    "options",
+                    "hotkey",
+                    // Hidden alias: the app was called Kit before Wisp.
+                    "Kit Settings",
+                ],
             )
             .map(|score| Candidate {
                 id: "system:settings".into(),
-                title: "Kit Settings".into(),
-                subtitle: "Open Kit's settings".into(),
+                title: "Wisp Settings".into(),
+                subtitle: "Open Wisp's settings".into(),
                 kind: Kind::System,
                 action: Action::ShowSettings,
                 actions: Vec::new(),
@@ -56,8 +64,11 @@ mod tests {
     #[test]
     fn found_by_typing_but_never_listed() {
         assert_eq!(run("settings")[0].action, Action::ShowSettings);
-        assert_eq!(run("prefer")[0].title, "Kit Settings");
+        assert_eq!(run("prefer")[0].title, "Wisp Settings");
+        assert_eq!(run("wisp sett")[0].action, Action::ShowSettings);
+        // The old name still finds it.
         assert_eq!(run("kit sett")[0].action, Action::ShowSettings);
+        assert_eq!(run("kit sett")[0].title, "Wisp Settings");
         assert!(run("xyzzy").is_empty());
         assert!(SettingsProvider.browse(&[]).is_empty());
     }

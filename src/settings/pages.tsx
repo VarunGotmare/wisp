@@ -29,7 +29,7 @@ import {
 } from "@phosphor-icons/react";
 import { open as pickFolder } from "@tauri-apps/plugin-dialog";
 import { useCallback, useEffect, useState } from "react";
-import { KitMark } from "../components/KitMark";
+import { WispMark } from "../components/WispMark";
 import { api } from "../lib/api";
 import { percent } from "../lib/brightness";
 import { describeIndex, useIndexStatus } from "../lib/indexStatus";
@@ -45,7 +45,7 @@ import type {
   Theme,
 } from "../lib/types";
 import { useMonitors } from "../lib/useMonitors";
-import appIcon from "../../design/logo/final/kit-app-128.png";
+import appIcon from "../../design/logo/final/wisp-app-128.png";
 import { Group, Keys, Page, Panel, Row, Seg, Select, Slider, Switch } from "./controls";
 import { ShortcutRow } from "./shortcut";
 
@@ -96,10 +96,10 @@ export function General({ ctx }: { ctx: Ctx }) {
   const [autostart, setAutostart] = useState<boolean | null>(null);
   useEffect(() => void api.autostartEnabled().then(setAutostart, () => setAutostart(false)), []);
   return (
-    <Page title="General" blurb="How Kit starts and looks.">
+    <Page title="General" blurb="How Wisp starts and looks.">
       <Group title="Startup">
         <Panel>
-          <Row label="Start Kit when I sign in" help="Runs quietly in the tray so the launcher hotkey is always ready.">
+          <Row label="Start Wisp when I sign in" help="Runs quietly in the tray so the launcher hotkey is always ready.">
             <Switch
               on={autostart ?? false}
               disabled={autostart === null}
@@ -150,10 +150,10 @@ export function General({ ctx }: { ctx: Ctx }) {
 const BACKENDS: { id: FilesBackend; label: string }[] = [
   { id: "auto", label: "Auto" },
   { id: "everything", label: "Everything" },
-  { id: "kit", label: "Kit index" },
+  { id: "wisp", label: "Wisp index" },
 ];
 
-/** What Kit always skips (see `is_noise_dir` in files/matcher.rs). */
+/** What Wisp always skips (see `is_noise_dir` in files/matcher.rs). */
 const BUILT_IN: [string, string][] = [
   ["C:\\Windows", "System"],
   ["**\\node_modules", ""],
@@ -175,10 +175,10 @@ export function Search({ ctx }: { ctx: Ctx }) {
           ? describeIndex(index)
           : "Not in use";
   const drivesUnused =
-    index && index.backend !== "Kit"
+    index && index.backend !== "Wisp"
       ? `Not used while ${index.backend} is active: it already searches your drives.`
       : s.filesBackend === "everything"
-        ? "Not used with the Everything setting. Choose Auto or Kit index to use it."
+        ? "Not used with the Everything setting. Choose Auto or Wisp index to use it."
         : null;
   const setExcluded = (folders: string[]) => ctx.apply(api.setExcludedFolders(folders));
   const add = (path: string) => {
@@ -195,10 +195,10 @@ export function Search({ ctx }: { ctx: Ctx }) {
     }
   };
   return (
-    <Page title="Search & files" blurb="Where Kit looks for files, and what it skips.">
+    <Page title="Search & files" blurb="Where Wisp looks for files, and what it skips.">
       <Group title="Search backend">
         <Panel>
-          <Row label="Use" help="Auto picks Everything when it's running, and Kit's own index when it isn't.">
+          <Row label="Use" help="Auto picks Everything when it's running, and Wisp's own index when it isn't.">
             <Seg value={s.filesBackend} label="Backend" options={BACKENDS} onChange={(b) => ctx.apply(api.setFilesBackend(b))} />
           </Row>
           <Row
@@ -226,7 +226,7 @@ export function Search({ ctx }: { ctx: Ctx }) {
           <Row
             compact
             icon={DatabaseIcon}
-            label={<>Kit index {index?.backend === "Kit" && <span className="badge on">In use</span>}</>}
+            label={<>Wisp index {index?.backend === "Wisp" && <span className="badge on">In use</span>}</>}
             help={index ? `${index.drives ? "All drives" : "Your folders"} · ${index.files.toLocaleString("en-GB")} files` : "…"}
             problem={index?.problem}
           >
@@ -328,7 +328,7 @@ export function Explorer({ ctx }: { ctx: Ctx }) {
     return () => window.removeEventListener("keydown", onKey, true);
   }, [recording, s.dialogBar.enabled, s.explorerBar.enabled, setDock]);
   return (
-    <Page title="Explorer & dialogs" blurb="A slim Kit bar that appears in File Explorer and in Open and Save dialogs.">
+    <Page title="Explorer & dialogs" blurb="A slim Wisp bar that appears in File Explorer and in Open and Save dialogs.">
       <Group title="Preview">
         <div className="demo" aria-hidden="true">
           <div className="tb">
@@ -339,13 +339,13 @@ export function Explorer({ ctx }: { ctx: Ctx }) {
             </span>
           </div>
           <div className="files">
-            <div className="f d"><FolderIcon weight="fill" />kit</div>
+            <div className="f d"><FolderIcon weight="fill" />wisp</div>
             <div className="f d"><FolderIcon weight="fill" />notes</div>
             <div className="f"><FilePdfIcon />invoice.pdf</div>
             <div className="f"><FileTextIcon />readme.md</div>
           </div>
           <div className="kbar">
-            <span className="mk"><KitMark /></span>
+            <span className="mk"><WispMark /></span>
             <span>Search or run in this folder…</span>
             {key && <kbd>{key}</kbd>}
           </div>
@@ -411,7 +411,7 @@ export function Colour({ ctx }: { ctx: Ctx }) {
         <Panel>
           <ShortcutRow
             label="Shortcut"
-            help="Starts a pick from anywhere. Left click opens the colour in Kit; middle click copies it."
+            help="Starts a pick from anywhere. Left click opens the colour in Wisp; middle click copies it."
             keys={s.colorHotkey}
             state={ctx.shortcuts?.color}
             extra={
@@ -477,7 +477,7 @@ export function Brightness({ ctx }: { ctx: Ctx }) {
   const { settings: s } = ctx;
   const { monitors, error, setOne, drag, reload } = useMonitors();
   return (
-    <Page title="Brightness" blurb="Control external monitors from Kit, without their buttons.">
+    <Page title="Brightness" blurb="Control external monitors from Wisp, without their buttons.">
       <Group title="Monitors" aside="Detected over DDC/CI, or the built-in panel">
         <Panel>
           {monitors === null && <Row compact label="Looking for monitors…" />}
@@ -595,21 +595,21 @@ export function About({ ctx }: { ctx: Ctx }) {
   useEffect(() => void api.appInfo().then(setInfo, () => {}), []);
   const diagnostics = () =>
     [
-      `Kit ${info?.version ?? "?"}`,
+      `Wisp ${info?.version ?? "?"}`,
       `Files backend: ${ctx.settings.filesBackend} (answering: ${index?.backend ?? "?"}, ${index?.files ?? "?"} entries)`,
       `Whole-drive index: ${ctx.settings.fullDriveIndex ? "on" : "off"}`,
       `Launcher shortcut: ${ctx.shortcuts ? JSON.stringify(ctx.shortcuts.launcher) : "?"}`,
       `Colour shortcut: ${ctx.shortcuts ? JSON.stringify(ctx.shortcuts.color) : "?"}`,
     ].join("\n");
   return (
-    <Page title="About" blurb="Kit is a small launcher and toolkit for Windows 11.">
-      <Group title="Kit">
+    <Page title="About" blurb="Wisp is a small launcher and toolkit for Windows 11.">
+      <Group title="Wisp">
         <Panel className="about">
           <span className="app">
             <img src={appIcon} alt="" />
           </span>
           <div style={{ flex: 1 }}>
-            <h2>Kit</h2>
+            <h2>Wisp</h2>
             <p>
               Version {info?.version ?? "…"} · Installed in <span className="path" style={{ fontSize: 12 }}>{info?.installDir}</span>
             </p>

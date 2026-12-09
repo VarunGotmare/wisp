@@ -20,7 +20,7 @@
     "allow-dock-release",
     "allow-dock-fit",
     "allow-dock-target",
-    "allow-dock-open-kit",
+    "allow-dock-open-wisp",
     "allow-set-dock-options"
   ]
 }

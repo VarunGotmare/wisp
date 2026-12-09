@@ -1,8 +1,8 @@
 {
   "$schema": "https://schema.tauri.app/config/2",
-  "productName": "Kit",
-  "version": "0.1.0",
-  "identifier": "app.kit.launcher",
+  "productName": "Wisp",
+  "version": "0.2.0",
+  "identifier": "app.wisp.launcher",
   "build": {
     "beforeDevCommand": "npm run dev",
     "devUrl": "http://localhost:1420",
@@ -13,7 +13,7 @@
     "windows": [
       {
         "label": "main",
-        "title": "Kit",
+        "title": "Wisp",
         "width": 750,
         "height": 58,
         "resizable": false,
@@ -44,7 +44,8 @@
     "windows": {
       "nsis": {
         "installMode": "perMachine",
-        "installerIcon": "icons/icon.ico"
+        "installerIcon": "icons/icon.ico",
+        "installerHooks": "windows/installer-hooks.nsh"
       }
     }
   }

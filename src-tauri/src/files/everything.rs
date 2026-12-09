@@ -19,7 +19,7 @@ const REQUEST_DATE_MODIFIED: u32 = 0x40;
 const REQUEST: u32 = REQUEST_NAME | REQUEST_PATH | REQUEST_SIZE | REQUEST_DATE_MODIFIED;
 const ITEM_FOLDER: u32 = 0x01;
 
-/// Folders Kit never shows (see `matcher::is_noise_dir`), excluded here so
+/// Folders Wisp never shows (see `matcher::is_noise_dir`), excluded here so
 /// they do not fill the candidates. Costs next to nothing at the end of a query.
 const NOISE: &str = concat!(
     r#"!path:"\node_modules\" !path:"\.git\" !path:"\$recycle.bin\" "#,
@@ -47,7 +47,7 @@ const KINDS: &[(&str, &str)] = &[
     ("mp4", "mp4"),
 ];
 
-/// One pass over Kit's keywords in Everything's search syntax, or `None` if the
+/// One pass over Wisp's keywords in Everything's search syntax, or `None` if the
 /// pass has nothing to add. `home` is the user's profile folder.
 ///
 /// Name tests go first and `path:` last: Everything tests terms left to right,

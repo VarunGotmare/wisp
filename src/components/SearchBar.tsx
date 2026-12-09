@@ -22,19 +22,19 @@ export const SearchBar = forwardRef<HTMLInputElement, Props>(function SearchBar(
   const TokenIcon = token && SCOPE_ICONS[token.id];
 
   return (
-    <div className="kit-search">
-      <span className="kit-search__icon">
+    <div className="wisp-search">
+      <span className="wisp-search__icon">
         <MagnifyingGlassIcon size={20} aria-hidden="true" />
       </span>
       {token && (
-        <span className={`kit-scope c-${token.cat}`}>
+        <span className={`wisp-scope c-${token.cat}`}>
           {TokenIcon && <TokenIcon size={18} weight="fill" aria-hidden="true" />}
-          <span className="kit-scope__name">{token.label}</span>
+          <span className="wisp-scope__name">{token.label}</span>
         </span>
       )}
       <input
         ref={ref}
-        className="kit-search__input"
+        className="wisp-search__input"
         value={value}
         onChange={(e) => onChange(e.target.value)}
         placeholder={
@@ -48,12 +48,12 @@ export const SearchBar = forwardRef<HTMLInputElement, Props>(function SearchBar(
         autoComplete="off"
         autoFocus
         aria-label="Search"
-        aria-controls="kit-results"
+        aria-controls="wisp-results"
       />
       {scope === "color" ? null : value ? (
-        <span className="kit-search__count">{count}</span>
+        <span className="wisp-search__count">{count}</span>
       ) : (
-        <span className="kit-search__hint">
+        <span className="wisp-search__hint">
           <kbd>/</kbd>Scope
         </span>
       )}

@@ -12,24 +12,24 @@ interface Props {
 export function CalculatorResult({ item, query, selected, onHover, onRun }: Props) {
   return (
     <div
-      id="kit-result-0"
+      id="wisp-result-0"
       role="option"
       aria-selected={selected}
-      className={`kit-calc${selected ? " is-selected" : ""}`}
+      className={`wisp-calc${selected ? " is-selected" : ""}`}
       onMouseMove={onHover}
       onClick={onRun}
     >
-      <span className="kit-calc__side">
-        <span className="kit-calc__expr">
+      <span className="wisp-calc__side">
+        <span className="wisp-calc__expr">
           {query.trim().replace(/^=\s*/, "").replace(/\*/g, "×")}
         </span>
-        <span className="kit-calc__label">Expression</span>
+        <span className="wisp-calc__label">Expression</span>
       </span>
-      <span className="kit-calc__arrow">→</span>
-      <span className="kit-calc__side">
-        <span className="kit-calc__value">{item.title}</span>
-        <span className="kit-calc__label c-calc">
-          <span className="kit-sq" />
+      <span className="wisp-calc__arrow">→</span>
+      <span className="wisp-calc__side">
+        <span className="wisp-calc__value">{item.title}</span>
+        <span className="wisp-calc__label c-calc">
+          <span className="wisp-sq" />
           Result
         </span>
       </span>

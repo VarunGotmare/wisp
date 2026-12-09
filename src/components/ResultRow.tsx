@@ -63,10 +63,10 @@ export const ResultRow = memo(function ResultRow({ item, index, selected, query,
 
   return (
     <li
-      id={`kit-result-${index}`}
+      id={`wisp-result-${index}`}
       role="option"
       aria-selected={selected}
-      className={`kit-row${selected ? " is-selected" : ""}`}
+      className={`wisp-row${selected ? " is-selected" : ""}`}
       onMouseMove={() => !selected && onHover(index)}
       // The later clicks of a double-click are not new actions.
       onClick={(e) => e.detail > 1 || dragged.current || onRun(index)}
@@ -79,26 +79,26 @@ export const ResultRow = memo(function ResultRow({ item, index, selected, query,
       }}
     >
       <ResultIcon item={item} selected={selected} />
-      <div className="kit-row__text">
-        <span className="kit-row__title">
+      <div className="wisp-row__text">
+        <span className="wisp-row__title">
           <Highlight text={item.title} query={query} />
         </span>
-        <span className="kit-row__sub">{item.subtitle}</span>
+        <span className="wisp-row__sub">{item.subtitle}</span>
       </div>
-      <span className="kit-row__meta">
+      <span className="wisp-row__meta">
         {selected ? (
           <>
-            <span className="kit-row__hint">{enterLabel(item)}</span>
+            <span className="wisp-row__hint">{enterLabel(item)}</span>
             <kbd>↵</kbd>
           </>
         ) : (
           <>
             {item.kind === "web" ? (
-              <span className="kit-row__ext">Browser</span>
+              <span className="wisp-row__ext">Browser</span>
             ) : (
               index < 9 && <span>Alt {index + 1}</span>
             )}
-            <span className="kit-row__code">{code}</span>
+            <span className="wisp-row__code">{code}</span>
           </>
         )}
       </span>

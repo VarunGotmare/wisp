@@ -1,9 +1,9 @@
-//! Kit: a keyboard launcher for Windows.
+//! Wisp: a keyboard launcher for Windows.
 //!
 //! Layout:
 //! - `providers/` result sources behind the [`providers::Provider`] trait
 //! - `search`     merges and ranks provider results (with frequency boost)
-//! - `files/`     file search: Everything / Spotlight, or Kit's own index
+//! - `files/`     file search: Everything / Spotlight, or Wisp's own index
 //!   (NTFS MFT + USN journal, folder fallback)
 //! - `usage`      launch-frequency store (`usage.json`)
 //! - `brightness` monitor brightness: DDC/CI and WMI, on a worker thread
@@ -17,10 +17,12 @@
 mod brightness;
 mod color;
 mod dock;
+mod env;
 mod files;
 mod flyout;
 mod fuzzy;
 mod launcher;
+mod migrate;
 mod providers;
 mod search;
 mod settings;
@@ -364,7 +366,7 @@ fn slot_hotkey_mut(settings: &mut Settings, slot: Slot) -> &mut String {
     }
 }
 
-/// Fails when another Kit shortcut already uses these keys.
+/// Fails when another Wisp shortcut already uses these keys.
 fn ensure_distinct(settings: &Settings, slot: Slot, new: &str) -> Result<(), String> {
     let new = launcher::parse_hotkey(new)?;
     let clash = Slot::ALL
@@ -373,7 +375,7 @@ fn ensure_distinct(settings: &Settings, slot: Slot, new: &str) -> Result<(), Str
         .map(|other| slot_hotkey(settings, other))
         .any(|other| !other.is_empty() && launcher::parse_hotkey(other).ok() == Some(new));
     if clash {
-        return Err("That shortcut is already used by Kit".into());
+        return Err("That shortcut is already used by Wisp".into());
     }
     Ok(())
 }
@@ -517,12 +519,12 @@ fn user_folders(app: &tauri::App) -> Vec<PathBuf> {
     .collect()
 }
 
-/// Debug builds only: `KIT_DEV_FILES=<folder>` indexes just that folder, with
+/// Debug builds only: `WISP_DEV_FILES=<folder>` indexes just that folder, with
 /// its own caches, no usage history and no drive indexing, so screenshots show
 /// sample data instead of personal files.
 fn demo_folder() -> Option<PathBuf> {
     cfg!(debug_assertions)
-        .then(|| std::env::var_os("KIT_DEV_FILES").map(PathBuf::from))
+        .then(|| crate::env::var_os("WISP_DEV_FILES").map(PathBuf::from))
         .flatten()
 }
 
@@ -641,7 +643,7 @@ fn copy_text(text: String, app: AppHandle) -> Result<(), String> {
     app.clipboard().write_text(text).map_err(|e| e.to_string())
 }
 
-const REPOSITORY: &str = "https://github.com/VarunGotmare/kit";
+const REPOSITORY: &str = "https://github.com/VarunGotmare/wisp";
 
 #[tauri::command]
 fn open_repository() -> Result<(), String> {
@@ -677,10 +679,10 @@ fn app_info(app: AppHandle) -> AppInfo {
 pub fn run() {
     trace::begin("startup", "run()");
     tauri::Builder::default()
-        // Must be first: a second launch only brings up the running Kit.
+        // Must be first: a second launch only brings up the running Wisp.
         .plugin(tauri_plugin_single_instance::init(|app, args, _cwd| {
-            // `kit.exe --flyout` / `--settings` open those surfaces in the
-            // running Kit (also how the timing runs are driven).
+            // `wisp.exe --flyout` / `--settings` open those surfaces in the
+            // running Wisp (also how the timing runs are driven).
             if args.iter().any(|a| a == "--flyout") {
                 trace::begin("flyout", "command-line");
                 flyout::show(app, None);
@@ -700,6 +702,16 @@ pub fn run() {
             let cache_dir = app.path().app_cache_dir()?;
 
             let demo = demo_folder();
+            // First run after the rename from Kit: bring the old data across.
+            // Demo runs keep to their own folder.
+            if demo.is_none() {
+                migrate::migrate_dir(&app_data);
+                migrate::migrate_dir(&config_dir);
+                // Debug builds leave the Run key alone: the exe would be a dev copy.
+                if !cfg!(debug_assertions) || env::var_os("WISP_DEV_MIGRATE_AUTOSTART").is_some() {
+                    win::autostart::migrate_legacy();
+                }
+            }
             let data_dir = demo.clone().unwrap_or(app_data);
             // Demo runs leave the real settings and histories alone.
             let settings_path = settings::path_in(demo.clone().unwrap_or(config_dir));
@@ -715,7 +727,7 @@ pub fn run() {
                     vec![dir.join("files")],
                     dir.join("files-index.bin"),
                     false,
-                    FilesBackend::Kit,
+                    FilesBackend::Wisp,
                 ),
                 None => FileSearch::start(
                     user_folders(app),
@@ -741,7 +753,7 @@ pub fn run() {
             );
 
             trace::mark("startup", "usage loaded, engine built");
-            // A Kit killed while picking leaves the crosshair behind.
+            // A Wisp killed while picking leaves the crosshair behind.
             win::picker::restore_cursor();
             launcher::setup_shortcuts(app.handle());
             let bind = |slot, hotkey: &str| launcher::bind(app.handle(), slot, hotkey);
@@ -791,9 +803,9 @@ pub fn run() {
             flyout::setup(app.handle())?;
             launcher::setup_tray(app.handle())?;
             settings_win::prepare(app.handle());
-            // Debug builds only: open Settings at startup (`KIT_DEV_SETTINGS=<section>`).
+            // Debug builds only: open Settings at startup (`WISP_DEV_SETTINGS=<section>`).
             if cfg!(debug_assertions) {
-                if let Some(section) = std::env::var_os("KIT_DEV_SETTINGS") {
+                if let Some(section) = crate::env::var_os("WISP_DEV_SETTINGS") {
                     settings_win::open(app.handle(), section.to_str().filter(|s| !s.is_empty()));
                 }
             }
@@ -857,11 +869,11 @@ pub fn run() {
             dock::dock_release,
             dock::dock_fit,
             dock::dock_target,
-            dock::dock_open_kit,
+            dock::dock_open_wisp,
             dock::set_dock_options
         ])
         .build(tauri::generate_context!())
-        .expect("error while running Kit")
+        .expect("error while running Wisp")
         .run(|_, event| {
             if let tauri::RunEvent::Exit = event {
                 win::keyhook::shutdown();

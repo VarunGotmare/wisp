@@ -1,0 +1,165 @@
+/* ==========================================================================
+   Wisp · shared pieces for the tray flyout and settings mockups.
+   Sits on top of design/tokens.css (liquid glass). Mockup chrome and a few
+   controls only; nothing here is a new token. Theme follows Windows:
+   <html data-theme> is set from prefers-color-scheme (or ?theme= / the toggle).
+   ========================================================================== */
+
+:root {
+  /* In src/styles/tokens.css, not yet in design/tokens.css */
+  --wisp-cat-color: #ff7a9c;
+}
+:root[data-theme="light"] { --wisp-cat-color: #cf2f5e; }
+
+* { box-sizing: border-box; margin: 0; padding: 0; }
+html, body { background: var(--wisp-bg); }
+body { font: var(--wisp-text-body); color: var(--wisp-fg); -webkit-font-smoothing: antialiased; }
+button { font: inherit; color: inherit; background: none; border: 0; cursor: pointer; text-align: inherit; }
+::selection { background: var(--wisp-accent-select); }
+:focus-visible { outline: var(--wisp-focus-ring); outline-offset: 1px; }
+i.ph, i.ph-fill { line-height: 1; display: inline-block; }
+
+/* ---- Mockup page chrome (not part of the app) ----------------------------- */
+.page { max-width: 1240px; margin: 0 auto; padding: 40px 40px 80px; }
+.page-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 32px; margin-bottom: 36px; }
+.brand { font: var(--wisp-text-label); color: var(--wisp-fg-muted); }
+.page-head h1 { font: 600 32px/1.15 var(--wisp-font-sans); letter-spacing: -.025em; margin: 10px 0; }
+.page-head p { color: var(--wisp-fg-muted); max-width: 520px; font-size: 14px; line-height: 1.6; }
+.controls { display: flex; flex-direction: column; align-items: flex-end; gap: 8px; flex: none; }
+.ctl { display: flex; align-items: center; gap: 10px; }
+.label { font: var(--wisp-text-label); color: var(--wisp-fg-muted); }
+.vnav { display: flex; gap: 2px; padding: 3px; border-radius: 999px; background: var(--wisp-glass-field); box-shadow: inset 0 0 0 1px var(--wisp-line); }
+.vnav button { font: var(--wisp-text-meta); color: var(--wisp-fg-muted); border-radius: 999px; padding: 5px 11px;
+  transition: color var(--wisp-dur-base), background var(--wisp-dur-base); }
+.vnav button:hover { color: var(--wisp-fg); }
+.vnav button[aria-pressed="true"] { color: var(--wisp-fg); background: var(--wisp-glass-selected); box-shadow: var(--wisp-glass-selected-rim); }
+.vnav-note { font: var(--wisp-text-small); color: var(--wisp-fg-subtle); text-align: right; }
+.state-head { display: flex; align-items: baseline; gap: 10px; margin-bottom: 14px; }
+.state-head h2 { font: 600 15px/20px var(--wisp-font-sans); letter-spacing: var(--wisp-track-title); }
+.state-head .spec { margin-left: auto; font: var(--wisp-text-small); color: var(--wisp-fg-subtle); }
+.state-note { color: var(--wisp-fg-muted); font: var(--wisp-text-small); line-height: 1.6; margin-top: 14px; max-width: 640px; }
+.state-note kbd { vertical-align: 1px; }
+
+/* ---- Sample wallpaper (same as the launcher mockup) ----------------------- */
+.desk {
+  position: relative; overflow: hidden; border-radius: 28px; isolation: isolate;
+  background:
+    radial-gradient(38% 42% at 24% 8%, #ff9e6d 0 55%, transparent 74%),
+    radial-gradient(55% 75% at 6% 70%, #6a4dff 0%, transparent 66%),
+    radial-gradient(40% 60% at 92% 82%, #e8488f 0%, transparent 64%),
+    radial-gradient(46% 55% at 76% 4%, #2aa8e8 0%, transparent 62%),
+    linear-gradient(160deg, #1b2260, #0a0c24);
+}
+:root[data-theme="light"] .desk {
+  background:
+    radial-gradient(38% 42% at 24% 8%, #ffc9a3 0 55%, transparent 74%),
+    radial-gradient(55% 75% at 6% 70%, #9fa8ff 0%, transparent 66%),
+    radial-gradient(40% 60% at 92% 82%, #ffa8cb 0%, transparent 64%),
+    radial-gradient(46% 55% at 76% 4%, #8fd6ff 0%, transparent 62%),
+    linear-gradient(160deg, #eef0ff, #d3daf5);
+}
+
+/* ---- Glass card: the shell. Rim + grain as on the launcher ---------------- */
+.glass {
+  position: relative; isolation: isolate;
+  background: var(--wisp-glass-tint), var(--wisp-glass-surface);
+  backdrop-filter: blur(var(--wisp-glass-blur)) saturate(var(--wisp-glass-saturate));
+  -webkit-backdrop-filter: blur(var(--wisp-glass-blur)) saturate(var(--wisp-glass-saturate));
+  box-shadow: 0 0 0 1px var(--wisp-glass-edge), var(--wisp-glass-highlight), var(--wisp-glass-shadow);
+}
+.glass::before {
+  content: ""; position: absolute; inset: 0; padding: 1px; border-radius: inherit; pointer-events: none; z-index: 4;
+  background: var(--wisp-glass-rim);
+  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+  -webkit-mask-composite: xor; mask-composite: exclude;
+}
+.glass::after { content: ""; position: absolute; inset: 0; border-radius: inherit; pointer-events: none; background-image: var(--wisp-grain);
+  opacity: var(--wisp-glass-grain); mix-blend-mode: overlay; }
+
+/* ---- Small controls -------------------------------------------------------- */
+kbd { display: inline-flex; align-items: center; justify-content: center; min-width: 18px; height: 18px; padding: 0 5px;
+  font: var(--wisp-text-kbd); color: var(--wisp-fg-muted); border-radius: var(--wisp-radius-kbd); background: var(--wisp-glass-key);
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.1), 0 0 0 .5px var(--wisp-line-faint), 0 1px 1px rgba(0,0,0,.14); }
+:root[data-theme="light"] kbd { box-shadow: inset 0 1px 0 rgba(255,255,255,.9), 0 0 0 .5px var(--wisp-line-faint), 0 1px 1px rgba(0,0,0,.08); }
+.keys { display: inline-flex; gap: 3px; align-items: center; }
+.keys.lg kbd { min-width: 26px; height: 26px; padding: 0 8px; font-size: 11px; border-radius: 8px; }
+
+.well { width: var(--wisp-icon-well); height: var(--wisp-icon-well); flex: none; display: grid; place-items: center; color: var(--c, var(--wisp-fg-muted));
+  border-radius: var(--wisp-radius-well); background: var(--wisp-glass-field); font-size: 16px; }
+.c-color { --c: var(--wisp-cat-color); }
+.c-clip { --c: var(--wisp-cat-clipboard); }
+.c-app { --c: var(--wisp-cat-app); }
+.c-file { --c: var(--wisp-cat-file); }
+.c-cmd { --c: var(--wisp-cat-command); }
+.c-calc { --c: var(--wisp-cat-calc); }
+.c-sys { --c: var(--wisp-cat-system); }
+.c-bright { --c: var(--wisp-cat-calc); }
+
+/* Switch: capsule, accent when on (state only) */
+.switch { position: relative; flex: none; width: 38px; height: 22px; border-radius: 999px; background: var(--wisp-glass-field);
+  box-shadow: inset 0 0 0 1px var(--wisp-line-faint); transition: background var(--wisp-dur-base); }
+.switch::after { content: ""; position: absolute; top: 3px; left: 3px; width: 16px; height: 16px; border-radius: 50%;
+  background: var(--wisp-fg-muted); transition: transform var(--wisp-dur-fast) var(--wisp-ease-spring), background var(--wisp-dur-base); }
+.switch[aria-checked="true"] { background: var(--wisp-accent); box-shadow: none; }
+.switch[aria-checked="true"]::after { transform: translateX(16px); background: #fff;
+  box-shadow: 0 1px 3px rgba(0,0,0,.3); }
+:root:not([data-theme="light"]) .switch[aria-checked="true"]::after { background: #0f2a1b; }
+.switch.sm { width: 32px; height: 18px; }
+.switch.sm::after { width: 12px; height: 12px; top: 3px; left: 3px; }
+.switch.sm[aria-checked="true"]::after { transform: translateX(14px); }
+
+/* Segmented control, same recipe as the page's .vnav */
+.seg { display: inline-flex; gap: 2px; padding: 3px; border-radius: 999px; background: var(--wisp-glass-field); box-shadow: inset 0 0 0 1px var(--wisp-line); }
+.seg button { font: var(--wisp-text-meta); color: var(--wisp-fg-muted); border-radius: 999px; padding: 4px 12px; display: inline-flex; align-items: center; gap: 6px;
+  transition: color var(--wisp-dur-base), background var(--wisp-dur-base); }
+.seg button:hover { color: var(--wisp-fg); }
+.seg button[aria-pressed="true"] { color: var(--wisp-fg); background: var(--wisp-glass-selected); box-shadow: var(--wisp-glass-selected-rim); }
+
+/* Buttons: capsules. .primary is the one inverted button per view. */
+.btn { display: inline-flex; align-items: center; gap: 8px; height: 30px; padding: 0 13px; font: 600 12px/1 var(--wisp-font-sans); white-space: nowrap;
+  color: var(--wisp-fg); background: var(--wisp-glass-field); box-shadow: inset 0 0 0 1px var(--wisp-line), inset 0 1px 0 rgba(255,255,255,.06); border-radius: 999px;
+  transition: background var(--wisp-dur-base); }
+.btn:hover { background: var(--wisp-glass-selected); }
+.btn.primary { color: var(--wisp-fg-on-fg); background: var(--wisp-fg); box-shadow: none; }
+.btn.primary:hover { background: var(--wisp-fg-body); }
+.btn.ghost { background: none; box-shadow: none; color: var(--wisp-fg-muted); }
+.btn.ghost:hover { color: var(--wisp-fg); background: var(--wisp-glass-hover); }
+.btn.sm { height: 26px; padding: 0 11px; font-size: 11.5px; }
+.btn i { font-size: 14px; }
+.icon-btn { width: 30px; height: 30px; display: grid; place-items: center; border-radius: 50%; color: var(--wisp-fg-muted); font-size: 17px;
+  transition: background var(--wisp-dur-base), color var(--wisp-dur-base); }
+.icon-btn:hover { background: var(--wisp-glass-selected); color: var(--wisp-fg); }
+
+.badge { display: inline-flex; align-items: center; height: 17px; padding: 0 7px; border-radius: 999px; font: 600 10px/1 var(--wisp-font-sans);
+  color: var(--wisp-fg-muted); background: var(--wisp-glass-field); letter-spacing: .01em; white-space: nowrap; }
+.badge.on { color: var(--wisp-fg); background: var(--wisp-accent-soft); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--wisp-accent) 38%, transparent); }
+.badge.warn { color: var(--wisp-warning); background: color-mix(in srgb, var(--wisp-warning) 14%, transparent); }
+.dot { width: 6px; height: 6px; border-radius: 50%; background: var(--wisp-accent); display: inline-block; flex: none; }
+.dot.off { background: var(--wisp-fg-subtle); }
+.dot.warn { background: var(--wisp-warning); }
+
+/* Slider. Real <input type=range> on top, drawn track below; --v is 0..100 */
+.slider { position: relative; height: 22px; display: flex; align-items: center; }
+.slider .track { position: absolute; left: 0; right: 0; height: 6px; border-radius: 999px; background: var(--wisp-glass-field); box-shadow: inset 0 0 0 1px var(--wisp-line); }
+.slider .fill { position: absolute; left: 0; height: 6px; border-radius: 999px; background: var(--wisp-accent); width: calc(9px + (100% - 18px) * var(--v) / 100); }
+.slider .thumb { position: absolute; top: 50%; left: calc((100% - 18px) * var(--v) / 100); width: 18px; height: 18px; margin: -9px 0 0 0; border-radius: 50%;
+  background: #fff; box-shadow: 0 0 0 .5px rgba(0,0,0,.18), 0 1px 4px rgba(0,0,0,.32); pointer-events: none; }
+.slider input { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; cursor: pointer; margin: 0; }
+.slider input:focus-visible ~ .thumb { outline: var(--wisp-focus-ring); outline-offset: 2px; }
+
+/* Control-Center style fat slider: icon inside, fill grows from the left */
+.fat { position: relative; height: 32px; border-radius: 999px; background: var(--wisp-glass-field); box-shadow: inset 0 0 0 1px var(--wisp-line); overflow: hidden; }
+.fat .fill { position: absolute; inset: 0 auto 0 0; width: max(calc(var(--v) * 1%), 32px); border-radius: 999px; background: var(--wisp-accent);
+  transition: width 60ms linear; }
+.fat .glyph { position: absolute; left: 0; top: 0; width: 32px; height: 32px; display: grid; place-items: center; font-size: 16px; color: var(--wisp-fg-on-fg); pointer-events: none; }
+:root[data-theme="light"] .fat .glyph { color: #fff; }
+.fat input { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; cursor: pointer; margin: 0; }
+.fat:has(input:focus-visible) { outline: var(--wisp-focus-ring); outline-offset: 2px; }
+
+@media (prefers-reduced-motion: reduce) {
+  .switch::after, .switch, .fat .fill { transition: none; }
+}
+
+/* ?bare=1 hides the page chrome so a screenshot is just the surface */
+.bare .page-head, .bare .notes, .bare .state-head, .bare .state-note { display: none; }
+.bare .page { padding: 0; max-width: none; }

@@ -1,10 +1,10 @@
 //! A lightweight timing trace for how fast each surface opens. Off unless the
-//! environment variable `KIT_TRACE=1` is set (in a release build the first
+//! environment variable `WISP_TRACE=1` is set (in a release build the first
 //! instance must also be started with `--trace`, so a stray variable in someone's
-//! environment cannot make an installed Kit write logs); then every surface logs the time
+//! environment cannot make an installed Wisp write logs); then every surface logs the time
 //! from its trigger (hotkey, window event, tray click) to each later step
 //! (window shown, page got the event, first frame painted, input focused) to
-//! `%TEMP%\kit-trace.log` (or `KIT_TRACE_FILE`) and to stderr.
+//! `%TEMP%\wisp-trace.log` (or `WISP_TRACE_FILE`) and to stderr.
 //!
 //! Off, every call is one relaxed atomic load.
 
@@ -22,7 +22,7 @@ static ORIGINS: OnceLock<Mutex<Origins>> = OnceLock::new();
 pub fn enabled() -> bool {
     match STATE.load(Ordering::Relaxed) {
         0 => {
-            let var = std::env::var_os("KIT_TRACE").is_some_and(|v| v != "0" && !v.is_empty());
+            let var = crate::env::var_os("WISP_TRACE").is_some_and(|v| v != "0" && !v.is_empty());
             let on = var && (cfg!(debug_assertions) || std::env::args().any(|a| a == "--trace"));
             STATE.store(if on { 2 } else { 1 }, Ordering::Relaxed);
             on
@@ -33,9 +33,9 @@ pub fn enabled() -> bool {
 
 fn write(line: &str) {
     eprintln!("{line}");
-    let path = std::env::var_os("KIT_TRACE_FILE")
+    let path = crate::env::var_os("WISP_TRACE_FILE")
         .map(std::path::PathBuf::from)
-        .unwrap_or_else(|| std::env::temp_dir().join("kit-trace.log"));
+        .unwrap_or_else(|| std::env::temp_dir().join("wisp-trace.log"));
     if let Ok(mut file) = std::fs::OpenOptions::new().create(true).append(true).open(path) {
         let _ = writeln!(file, "{line}");
     }
@@ -46,7 +46,7 @@ pub fn begin(surface: &'static str, trigger: &str) {
     begin_ago(surface, trigger, 0);
 }
 
-/// Like [`begin`] for a trigger Windows stamped `ago_ms` before Kit heard of it
+/// Like [`begin`] for a trigger Windows stamped `ago_ms` before Wisp heard of it
 /// (window events carry the time they were raised).
 pub fn begin_ago(surface: &'static str, trigger: &str, ago_ms: u64) {
     if !enabled() {

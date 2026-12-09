@@ -37,8 +37,8 @@ export function DockBar() {
   const seq = useRef(0);
 
   const tools: ToolItem[] = [
-    { label: "Open Kit", run: () => api.dockOpenKit(false) },
-    { label: "Kit settings", run: () => api.dockOpenKit(true) },
+    { label: "Open Wisp", run: () => api.dockOpenWisp(false) },
+    { label: "Wisp settings", run: () => api.dockOpenWisp(true) },
     {
       label: kind === "explorer" ? "Turn off the bar in Explorer" : "Turn off the bar in file dialogs",
       run: async () => {

@@ -18,7 +18,7 @@ const TOP_FRACTION: f64 = 0.22;
 /// Re-scan installed apps when the launcher opens if the index is older.
 const REINDEX_AFTER: Duration = Duration::from_secs(10 * 60);
 
-/// Kit's global shortcuts; the value is also the keyboard hook slot.
+/// Wisp's global shortcuts; the value is also the keyboard hook slot.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Slot {
     Launcher = 0,
@@ -211,9 +211,9 @@ fn window(app: &AppHandle) -> Option<WebviewWindow> {
     app.get_webview_window(WINDOW)
 }
 
-/// `KIT_DEV_SHOW=1` in a debug build keeps the window up for visual checks.
+/// `WISP_DEV_SHOW=1` in a debug build keeps the window up for visual checks.
 pub fn pinned() -> bool {
-    cfg!(debug_assertions) && std::env::var_os("KIT_DEV_SHOW").is_some()
+    cfg!(debug_assertions) && crate::env::var_os("WISP_DEV_SHOW").is_some()
 }
 
 pub fn setup_window(app: &AppHandle) {
@@ -384,14 +384,14 @@ fn tray_icon(light: bool) -> tauri::Result<Image<'static>> {
 }
 
 pub fn setup_tray(app: &AppHandle) -> tauri::Result<()> {
-    let show_item = MenuItem::with_id(app, "show", "Show Kit", true, None::<&str>)?;
+    let show_item = MenuItem::with_id(app, "show", "Show Wisp", true, None::<&str>)?;
     let settings_item = MenuItem::with_id(app, "settings", "Settings…", true, None::<&str>)?;
-    let quit_item = MenuItem::with_id(app, "quit", "Quit Kit", true, None::<&str>)?;
+    let quit_item = MenuItem::with_id(app, "quit", "Quit Wisp", true, None::<&str>)?;
     let separator = PredefinedMenuItem::separator(app)?;
     let menu = Menu::with_items(app, &[&show_item, &settings_item, &separator, &quit_item])?;
 
-    let builder = TrayIconBuilder::with_id("kit")
-        .tooltip("Kit")
+    let builder = TrayIconBuilder::with_id("wisp")
+        .tooltip("Wisp")
         .menu(&menu)
         .show_menu_on_left_click(false)
         .on_menu_event(|app, event| match event.id.as_ref() {

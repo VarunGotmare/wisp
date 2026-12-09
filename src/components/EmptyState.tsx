@@ -18,27 +18,27 @@ interface Props {
 export function EmptyState({ query, scope, note, onClear, onWiden }: Props) {
   const label = SCOPES.find((s) => s.id === scope)!.label.toLowerCase();
   return (
-    <div className="kit-empty">
-      <svg className="kit-rings" viewBox={`0 0 ${W} ${H}`} aria-hidden="true">
+    <div className="wisp-empty">
+      <svg className="wisp-rings" viewBox={`0 0 ${W} ${H}`} aria-hidden="true">
         {RINGS.map((r, i) => (
           <circle key={r} cx={W / 2} cy="74" r={r} opacity={0.17 - i * 0.024} />
         ))}
       </svg>
-      <div className="kit-empty__body">
-        <span className="kit-empty__icon">
+      <div className="wisp-empty__body">
+        <span className="wisp-empty__icon">
           <MagnifyingGlassIcon size={24} aria-hidden="true" />
         </span>
-        <span className="kit-empty__title">
+        <span className="wisp-empty__title">
           Nothing {scope === "all" ? "" : `in ${label} `}matches “{query}”
         </span>
-        <span className="kit-empty__text">
+        <span className="wisp-empty__text">
           {note ?? "Check the spelling"}, or{" "}
-          <button type="button" className="kit-link" onClick={onWiden}>
+          <button type="button" className="wisp-link" onClick={onWiden}>
             search everywhere
           </button>
           .
         </span>
-        <button type="button" className="kit-button" onClick={onClear}>
+        <button type="button" className="wisp-button" onClick={onClear}>
           Clear search <kbd>Esc</kbd>
         </button>
       </div>

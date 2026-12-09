@@ -1,32 +1,32 @@
 # Open-latency and performance
 
-Goal: every Kit surface is on screen in the frame of its trigger, like Listary:
+Goal: every Wisp surface is on screen in the frame of its trigger, like Listary:
 no blank window, no fade from empty, no waiting for a page to load.
 
 ## How it is measured
 
-`KIT_TRACE=1` (release builds also need `--trace` on the first instance; off by default; off, every trace call is one atomic load) makes
-Kit log the time from each surface's trigger to each later step, to
-`%TEMP%\kit-trace.log` (or `KIT_TRACE_FILE`) and stderr. The page reports its own
+`WISP_TRACE=1` (release builds also need `--trace` on the first instance; off by default; off, every trace call is one atomic load) makes
+Wisp log the time from each surface's trigger to each later step, to
+`%TEMP%\wisp-trace.log` (or `WISP_TRACE_FILE`) and stderr. The page reports its own
 steps back (event received, painted, input focused, a key reaching it).
 
 | Surface | Trigger (t = 0) | Steps |
 |---|---|---|
 | Launcher | hotkey press (`RegisterHotKey` or the keyboard hook) | window shown, keyboard handed over, page got the event, painted, input focused, a key typed right after arrives |
-| Tray flyout | click on the tray icon (`kit.exe --flyout` in the runs below) | same |
-| Settings | tray menu / flyout gear / launcher command (`kit.exe --settings`) | same |
+| Tray flyout | click on the tray icon (`wisp.exe --flyout` in the runs below) | same |
+| Settings | tray menu / flyout gear / launcher command (`wisp.exe --settings`) | same |
 | Docked bar | the window event Windows raised (`EVENT_SYSTEM_FOREGROUND`, or the target's `SHOW`/`UNCLOAKED`; stamped by Windows, so the hook queue is counted) | bar placed and shown, page got the event, painted; file dialog: file list found |
 | Bar focus | `Alt+Space` while the bar's window has the keyboard | `SetForegroundWindow` returned, page got the event, input focused, key arrives |
 
 `scripts/measure-open.ps1` drives all of it (real key presses, an Explorer
-window, a WinForms file dialog) against any `kit.exe` and prints median and
-worst per step, plus idle memory of Kit and its WebView2 processes:
+window, a WinForms file dialog) against any `wisp.exe` and prints median and
+worst per step, plus idle memory of Wisp and its WebView2 processes:
 
 ```
-pwsh scripts/measure-open.ps1 -Exe src-tauri\target\release\kit.exe -Runs 12
+pwsh scripts/measure-open.ps1 -Exe src-tauri\target\release\wisp.exe -Runs 12
 ```
 
-Stop any running Kit first (one instance at a time). Numbers below: release
+Stop any running Wisp first (one instance at a time). Numbers below: release
 build (LTO), Windows 11, one 60 Hz display, 12 runs each (10 for the baseline),
 medians in ms.
 
@@ -57,7 +57,7 @@ belongs to the window and the page has been told. "Painted" is the page's first
 | Start-up | setup finished (hotkey bound, launcher window styled) | 615 | 429 |
 | Idle memory | processes / private / working set | 9 / 343 MB / 576 MB | 8 / 345 MB / 524 MB (with Settings kept ready) |
 | Memory after Settings was used | private / working set | 399 / 621 MB | 328 / 571 MB |
-| `kit.exe` | size | 10,255,872 | 10,291,200 |
+| `wisp.exe` | size | 10,255,872 | 10,291,200 |
 
 Not in the trace: Windows' own show animation (fade and zoom of a newly shown
 window), which is now switched off for all four windows, so the card appears at
@@ -127,9 +127,9 @@ is no good way to time it from inside the process; it is the visible half of
 - **Code splitting**: Settings already is its own page and bundle; the
   launcher's bundle is 50 KB plus React, and loading the colour view lazily
   would only add a delay the first time it is used.
-- **The keyboard-hook and tray-click legs** are measured from Kit's handler
+- **The keyboard-hook and tray-click legs** are measured from Wisp's handler
   (the OS delivers them in well under a millisecond); the tray click itself is
-  simulated with `kit.exe --flyout`.
+  simulated with `wisp.exe --flyout`.
 - `GetTickCount` (the event stamp the bar's numbers rely on) has about 10–16 ms
   resolution, so the bar's "placed" figures are ±8 ms.
 - Polling still present, and why: the elevated indexer reads the USN journal

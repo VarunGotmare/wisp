@@ -1,9 +1,9 @@
-//! Showing and hiding Kit's windows in one step.
+//! Showing and hiding Wisp's windows in one step.
 //!
 //! `WebviewWindow::show()` goes through tao, which rewrites the window's style
 //! bits, forces a frame recalculation (and with it a synchronous resize of the
 //! webview) and only then calls `ShowWindow`: about 20 ms in which nothing is on
-//! screen. Kit's windows never change style after they are built, so they are
+//! screen. Wisp's windows never change style after they are built, so they are
 //! shown with a single `SetWindowPos(SWP_SHOWWINDOW)` instead, which also moves
 //! the window in the same call (a separate move is queued and would land after
 //! the window appeared). Windows' own show/hide fade is switched off too: the

@@ -39,7 +39,7 @@ pub enum Action {
     ShowColor { hex: String },
     /// Open the tray flyout, where the brightness sliders are.
     ShowBrightness,
-    /// Open Kit's Settings window.
+    /// Open Wisp's Settings window.
     ShowSettings,
 }
 

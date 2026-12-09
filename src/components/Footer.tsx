@@ -1,4 +1,4 @@
-import { KitMark } from "./KitMark";
+import { WispMark } from "./WispMark";
 
 export interface Hint {
   keys: string[];
@@ -19,17 +19,17 @@ interface Props {
 export function Footer({ status, hints, activeLabel, confirm, error }: Props) {
   if (error || confirm) {
     return (
-      <footer className="kit-footer">
-        <span className={`kit-footer__message ${error ? "is-error" : "is-confirm"}`}>
+      <footer className="wisp-footer">
+        <span className={`wisp-footer__message ${error ? "is-error" : "is-confirm"}`}>
           {error ?? confirm}
         </span>
-        <span className="kit-footer__spacer" />
+        <span className="wisp-footer__spacer" />
         {confirm && !error && (
           <>
-            <span className="kit-hint is-primary">
+            <span className="wisp-hint is-primary">
               <kbd>↵</kbd>Confirm
             </span>
-            <span className="kit-hint">
+            <span className="wisp-hint">
               <kbd>Esc</kbd>Cancel
             </span>
           </>
@@ -38,15 +38,15 @@ export function Footer({ status, hints, activeLabel, confirm, error }: Props) {
     );
   }
   return (
-    <footer className="kit-footer">
-      <span className="kit-footer__status">
-        <KitMark className="kit-footer__mark" />
+    <footer className="wisp-footer">
+      <span className="wisp-footer__status">
+        <WispMark className="wisp-footer__mark" />
         {status}
       </span>
-      <span className="kit-footer__spacer" />
+      <span className="wisp-footer__spacer" />
       {hints.slice(0, 5).map((h, i) => (
-        <span key={h.label} className={`kit-hint${i === 0 ? " is-primary" : ""}${h.label === activeLabel ? " is-active" : ""}`}>
-          <span className="kit-keys">
+        <span key={h.label} className={`wisp-hint${i === 0 ? " is-primary" : ""}${h.label === activeLabel ? " is-active" : ""}`}>
+          <span className="wisp-keys">
             {h.keys.map((k) => (
               <kbd key={k}>{k}</kbd>
             ))}

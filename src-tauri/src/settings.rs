@@ -60,7 +60,7 @@ pub struct Settings {
     pub max_results: usize,
     /// Index whole drives through the elevated helper (asks for admin).
     pub full_drive_index: bool,
-    /// Which index searches files: `auto`, `everything` or `kit`.
+    /// Which index searches files: `auto`, `everything` or `wisp`.
     pub files_backend: FilesBackend,
     /// Global shortcut that opens the screen colour picker.
     pub color_hotkey: String,
@@ -79,7 +79,7 @@ pub struct Settings {
     pub theme: Theme,
     pub accent: Accent,
     /// Folders (or `**\name` patterns) kept out of file results, besides the
-    /// ones Kit always skips.
+    /// ones Wisp always skips.
     pub excluded_folders: Vec<String>,
     /// The search bar docked to Open / Save / Browse dialogs.
     pub dialog_bar: Toggle,

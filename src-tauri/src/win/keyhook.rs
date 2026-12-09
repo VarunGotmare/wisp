@@ -1,4 +1,4 @@
-//! Low-level keyboard hook for Kit shortcuts that `RegisterHotKey` refuses
+//! Low-level keyboard hook for Wisp shortcuts that `RegisterHotKey` refuses
 //! because Windows or another app already holds them (Win+Shift+C, say), the
 //! way PowerToys does it. It runs only while such a shortcut is configured.
 //!
@@ -10,7 +10,7 @@
 //! The callback must stay tiny (no allocation, locks or IPC): Windows silently
 //! removes a hook that is slower than `LowLevelHooksTimeout`.
 
-/// How many shortcuts can be hooked (one per Kit shortcut).
+/// How many shortcuts can be hooked (one per Wisp shortcut).
 pub const SLOTS: usize = 4;
 
 /// A key-down this long after the last one is a new press, not auto-repeat:
@@ -380,7 +380,7 @@ mod win32 {
     fn start() -> Result<(u32, JoinHandle<()>), String> {
         let (ready, started) = mpsc::channel();
         let thread = std::thread::Builder::new()
-            .name("kit-keyhook".into())
+            .name("wisp-keyhook".into())
             .spawn(move || run(ready))
             .map_err(|e| e.to_string())?;
         let id = started
@@ -449,7 +449,7 @@ mod win32 {
 
     /// Presses and releases a key that means nothing. While Win or Alt is held
     /// this stops their release opening the Start menu or a menu bar, and it
-    /// makes Kit the last process to send input, so it may take the foreground.
+    /// makes Wisp the last process to send input, so it may take the foreground.
     pub fn tap_mask_key() {
         let key = |flags: KEYBD_EVENT_FLAGS| INPUT {
             r#type: INPUT_KEYBOARD,

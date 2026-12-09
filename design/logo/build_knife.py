@@ -31,7 +31,7 @@ def path(g, dx=0, dy=0):
     return "".join(d)
 
 
-def svg(w, h, d, label="Kit"):
+def svg(w, h, d, label="Wisp"):
     return (f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {w} {h}" width="{w}" height="{h}" '
             f'shape-rendering="crispEdges" role="img" aria-label="{label}"><path fill="currentColor" d="{d}"/></svg>\n')
 
@@ -74,24 +74,25 @@ def write_ico(file, images):
 
 
 def lockup(m):
-    """Mark on its 32 grid + the 12-row wordmark at 2x, baseline on the handle."""
+    """Mark on its 32 grid + the 14-row wordmark at 2x, baseline (row 11) on the handle;
+    the p descender hangs 4px below the mark."""
     word = zoom([[c == "#" for c in r] for r in WORD], 2)
-    return 72, 32, path(m[32]) + path(word, 35, 6)
+    return 35 + len(word[0]) + 1, 6 + len(word), path(m[32]) + path(word, 35, 6)
 
 
 def assets():
     m = VARIANTS[PICK][2]
     OUT.mkdir(exist_ok=True)
     for s, g in m.items():
-        (OUT / f"kit-mark-{s}.svg").write_text(svg(s, s, path(g)), encoding="utf-8")
+        (OUT / f"wisp-mark-{s}.svg").write_text(svg(s, s, path(g)), encoding="utf-8")
     word = [[c == "#" for c in r] for r in WORD]
-    (OUT / "kit-wordmark.svg").write_text(svg(len(word[0]), len(word), path(word)), encoding="utf-8")
-    (OUT / "kit-lockup.svg").write_text(svg(*lockup(m)), encoding="utf-8")
+    (OUT / "wisp-wordmark.svg").write_text(svg(len(word[0]), len(word), path(word)), encoding="utf-8")
+    (OUT / "wisp-lockup.svg").write_text(svg(*lockup(m)), encoding="utf-8")
     for s in (16, 24, 32, 48, 64, 128, 256, 512):
         for name, colour in (("white", WHITE), ("black", BLACK)):
-            png(at(m, s), colour).save(OUT / f"kit-{name}-{s}.png")
+            png(at(m, s), colour).save(OUT / f"wisp-{name}-{s}.png")
     for s in (32, 128, 256, 512):
-        keylined(m, s).save(OUT / f"kit-app-{s}.png")
+        keylined(m, s).save(OUT / f"wisp-app-{s}.png")
     for s in (16, 20, 24, 32):
         png(at(m, s), WHITE).save(OUT / f"tray-dark-{s}.png")   # for a dark taskbar
         png(at(m, s), BLACK).save(OUT / f"tray-light-{s}.png")  # for a light taskbar
@@ -120,7 +121,7 @@ def keyed(size):
     b = io.BytesIO()
     keylined(VARIANTS[PICK][2], size).save(b, "PNG")
     import base64
-    return (f'<img width="{size}" height="{size}" alt="Kit app icon {size}px" '
+    return (f'<img width="{size}" height="{size}" alt="Wisp app icon {size}px" '
             f'src="data:image/png;base64,{base64.b64encode(b.getvalue()).decode()}">')
 
 
@@ -157,8 +158,8 @@ def page():
         tiles = "".join(
             f'<div class="tile"><span class="ph big" style="background:{c}"></span><em>{n}</em></div>'
             for n, c in (("Files", "#f59e0b"), ("Terminal", "#475569"), ("Photos", "#3b82f6")))
-        return (f'<div class="start {theme}">{tiles}<div class="tile hl">{use(PICK, 32)}<em>Kit</em></div>'
-                f'<div class="tile hl">{keyed(32)}<em>Kit (.ico)</em></div></div>')
+        return (f'<div class="start {theme}">{tiles}<div class="tile hl">{use(PICK, 32)}<em>Wisp</em></div>'
+                f'<div class="tile hl">{keyed(32)}<em>Wisp (.ico)</em></div></div>')
 
     w, h, d = lockup(VARIANTS[PICK][2])
 
@@ -173,7 +174,7 @@ def page():
 
     html = f"""<!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Kit logo – pocket knife</title>
+<title>Wisp logo – pocket knife</title>
 <style>
 :root{{color-scheme:dark}}
 body{{margin:0;padding:32px 24px 64px;background:#131316;color:#e8e8ea;font:14px/1.5 Inter,"Segoe UI Variable","Segoe UI",system-ui,sans-serif}}
@@ -200,7 +201,7 @@ figure{{margin:0;display:flex;flex-direction:column;align-items:center;gap:8px}}
 code{{background:#26262b;border-radius:4px;padding:1px 5px;font-size:12px}}
 </style></head><body><main>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true">{symbols}</svg>
-<h1>Kit logo – pocket knife</h1>
+<h1>Wisp logo – pocket knife</h1>
 <p>Mark 07, redrawn. Tools now pivot from the two ends of the handle, so the gap between them survives at 16px.
 The handle has one pivot pin and a grip slot (two matching rivets looked like a face). One colour, transparent, hard pixels. Sizes are CSS px: at 100% display scaling they are exact; at 125% or 150% the browser resamples them.</p>
 
@@ -222,7 +223,7 @@ C is the clearest shape but loses the toolkit idea.</p>
 {start("dark")}{start("light")}
 
 <h2>Wordmark lockup</h2>
-<p>“kit” is drawn on the same grid as the mark, with 2px strokes, rather than set in Inter: the edges match, there is no font to
+<p>“wisp” is drawn on the same grid as the mark, with 2px strokes, rather than set in Inter: the edges match, there is no font to
 ship or license, and it exports as one SVG. Inter stays the UI text face.</p>
 {lock("dark")}{lock("light")}
 

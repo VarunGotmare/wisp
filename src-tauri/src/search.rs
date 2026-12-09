@@ -296,7 +296,7 @@ mod tests {
 
     #[test]
     fn icons_are_read_once_and_served_from_memory() {
-        let dir = std::env::temp_dir().join(format!("kit-icons-{}", std::process::id()));
+        let dir = std::env::temp_dir().join(format!("wisp-icons-{}", std::process::id()));
         std::fs::create_dir_all(&dir).unwrap();
         let file = dir.join("a.png");
         std::fs::write(&file, b"png").unwrap();

@@ -5,7 +5,7 @@ use std::sync::atomic::{AtomicBool, Ordering};
 
 static ACTIVE: AtomicBool = AtomicBool::new(false);
 
-/// True while a drag started by Kit is running; the launcher stays open.
+/// True while a drag started by Wisp is running; the launcher stays open.
 pub fn active() -> bool {
     ACTIVE.load(Ordering::SeqCst)
 }

@@ -81,7 +81,7 @@ export const api = {
   dockRelease: () => invoke<void>("dock_release"),
   dockFit: (height: number) => invoke<void>("dock_fit", { height }),
   dockTarget: () => invoke<DockKind | null>("dock_target"),
-  dockOpenKit: (settings: boolean) => invoke<void>("dock_open_kit", { settings }),
+  dockOpenWisp: (settings: boolean) => invoke<void>("dock_open_wisp", { settings }),
   setDockOptions: (dialogBar: boolean, explorerBar: boolean, activationKey: string) =>
     invoke<Settings>("set_dock_options", { dialogBar, explorerBar, activationKey }),
   /** Fits the (transparent) window and its blur to the card's height. */

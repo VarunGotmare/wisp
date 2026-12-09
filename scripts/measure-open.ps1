@@ -1,18 +1,18 @@
 <#
-  Measures how fast each Kit surface opens, using Kit's own KIT_TRACE log.
+  Measures how fast each Wisp surface opens, using Wisp's own WISP_TRACE log.
 
-    pwsh scripts/measure-open.ps1 -Exe src-tauri\target\release\kit.exe -Runs 12
+    pwsh scripts/measure-open.ps1 -Exe src-tauri\target\release\wisp.exe -Runs 12
 
-  Starts Kit with KIT_TRACE=1 and --trace, drives the launcher (Alt+Space), the tray
-  flyout (`kit.exe --flyout`), Settings (`kit.exe --settings`), an Explorer
+  Starts Wisp with WISP_TRACE=1 and --trace, drives the launcher (Alt+Space), the tray
+  flyout (`wisp.exe --flyout`), Settings (`wisp.exe --settings`), an Explorer
   window and a file dialog (the docked bar), and prints the median / worst
   time of every step after its trigger. Run it on an idle desktop: it sends real
-  key presses. Stop any other Kit first (only one runs at a time).
+  key presses. Stop any other Wisp first (only one runs at a time).
 #>
 param(
-  [string]$Exe = "src-tauri\target\release\kit.exe",
+  [string]$Exe = "src-tauri\target\release\wisp.exe",
   [int]$Runs = 12,
-  [string]$Out = (Join-Path $env:TEMP "kit-measure")
+  [string]$Out = (Join-Path $env:TEMP "wisp-measure")
 )
 $ErrorActionPreference = "Stop"
 $Exe = (Resolve-Path $Exe).Path
@@ -34,14 +34,14 @@ $ALT = 0x12; $SPACE = 0x20; $ESC = 0x1B
 
 function Wait-Ms($ms) { Start-Sleep -Milliseconds $ms }
 
-$env:KIT_TRACE = "1"
-$env:KIT_TRACE_FILE = $log
+$env:WISP_TRACE = "1"
+$env:WISP_TRACE_FILE = $log
 $kit = Start-Process $Exe -ArgumentList "--trace" -PassThru
 Wait-Ms 7000
 
-function Kit-Memory {
+function Wisp-Memory {
   $web = Get-CimInstance Win32_Process -Filter "Name='msedgewebview2.exe'" |
-    Where-Object { $_.CommandLine -like "*app.kit.launcher*" }
+    Where-Object { $_.CommandLine -like "*app.wisp.launcher*" }
   $procs = @(Get-Process -Id $kit.Id) + @($web | ForEach-Object { Get-Process -Id $_.ProcessId -ErrorAction SilentlyContinue })
   [pscustomobject]@{
     Processes = $procs.Count
@@ -49,7 +49,7 @@ function Kit-Memory {
     WorkingSetMB = [math]::Round(($procs | Measure-Object WorkingSet64 -Sum).Sum / 1MB, 0)
   }
 }
-$idle = Kit-Memory
+$idle = Wisp-Memory
 
 # Launcher: Alt+Space opens, Alt+Space again hides.
 for ($i = 0; $i -lt $Runs; $i++) {
@@ -68,7 +68,7 @@ for ($i = 0; $i -lt [math]::Min($Runs, 6); $i++) {
   [Keys]::Chord($ALT, 0x73); Wait-Ms 100   # Alt+F4 closes it
   Wait-Ms 600
 }
-$afterSettings = Kit-Memory
+$afterSettings = Wisp-Memory
 
 # Docked bar on an Explorer window, then the hotkey focusing it.
 $shell = New-Object -ComObject Shell.Application
@@ -98,7 +98,7 @@ $rows = Get-Content $log | ForEach-Object {
     [pscustomobject]@{ Surface = $f[0]; Ms = [double]$f[1]; Step = $f[2] }
   }
 } | Where-Object { $_.Step -notlike "trigger:*" }
-"Idle memory (Kit + its WebView2 processes): $($idle.Processes) processes, private $($idle.PrivateMB) MB, working set $($idle.WorkingSetMB) MB"
+"Idle memory (Wisp + its WebView2 processes): $($idle.Processes) processes, private $($idle.PrivateMB) MB, working set $($idle.WorkingSetMB) MB"
 "After Settings was used: $($afterSettings.Processes) processes, private $($afterSettings.PrivateMB) MB, working set $($afterSettings.WorkingSetMB) MB"
 $rows | Group-Object Surface, Step | ForEach-Object {
   $v = $_.Group.Ms | Sort-Object

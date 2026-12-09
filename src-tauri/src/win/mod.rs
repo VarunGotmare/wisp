@@ -12,8 +12,8 @@ pub mod picker;
 pub mod present;
 pub mod shell;
 
-/// WebView2 switches shared by every Kit window (they must all match, as the
-/// windows share one browser process). Kit's windows spend most of their life
+/// WebView2 switches shared by every Wisp window (they must all match, as the
+/// windows share one browser process). Wisp's windows spend most of their life
 /// hidden, and opening one must not wait for Chromium to notice it is visible:
 /// without these, a hidden window is treated as occluded and throttled, and
 /// its first frame after `ShowWindow` comes late.

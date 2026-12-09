@@ -22,15 +22,15 @@ export function ActionPanel({ item, actions, selected, onHover, onRun }: Props) 
   }, [actions.length]);
 
   return (
-    <div ref={panelRef} className="kit-actions" role="menu" aria-label={`Actions for ${item.title}`}>
+    <div ref={panelRef} className="wisp-actions" role="menu" aria-label={`Actions for ${item.title}`}>
       <svg width="0" height="0" style={{ position: "absolute" }} aria-hidden="true">
-        <filter id="kit-lens" x="0" y="0" width="100%" height="100%" colorInterpolationFilters="sRGB">
+        <filter id="wisp-lens" x="0" y="0" width="100%" height="100%" colorInterpolationFilters="sRGB">
           <feImage ref={mapRef} x="0" y="0" preserveAspectRatio="none" result="map" />
           <feDisplacementMap in="SourceGraphic" in2="map" scale="34" xChannelSelector="R" yChannelSelector="G" />
         </filter>
       </svg>
-      <div className={`kit-actions__head c-${describe(item).cat}`}>
-        <span className="kit-sq" />
+      <div className={`wisp-actions__head c-${describe(item).cat}`}>
+        <span className="wisp-sq" />
         <span>{item.title}</span>
       </div>
       {actions.map((a, i) => (
@@ -39,7 +39,7 @@ export function ActionPanel({ item, actions, selected, onHover, onRun }: Props) 
           type="button"
           role="menuitem"
           tabIndex={-1}
-          className={`kit-action${i === selected ? " is-selected" : ""}`}
+          className={`wisp-action${i === selected ? " is-selected" : ""}`}
           onMouseDown={(e) => e.preventDefault()}
           onMouseMove={() => onHover(i)}
           onClick={() => onRun(i)}
@@ -47,7 +47,7 @@ export function ActionPanel({ item, actions, selected, onHover, onRun }: Props) 
           <span>{a.label}</span>
           {i === 0 && <kbd>↵</kbd>}
           {i === 1 && (
-            <span className="kit-keys">
+            <span className="wisp-keys">
               <kbd>Ctrl</kbd>
               <kbd>↵</kbd>
             </span>

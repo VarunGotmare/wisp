@@ -2055,28 +2055,6 @@ dependencies = [
 ]
 
 [[package]]
-name = "kit"
-version = "0.1.0"
-dependencies = [
- "base64 0.22.1",
- "log",
- "notify",
- "nucleo-matcher",
- "png 0.17.16",
- "serde",
- "serde_json",
- "tauri",
- "tauri-build",
- "tauri-plugin-clipboard-manager",
- "tauri-plugin-dialog",
- "tauri-plugin-global-shortcut",
- "tauri-plugin-single-instance",
- "tempfile",
- "windows 0.61.3",
- "windows-numerics 0.2.0",
-]
-
-[[package]]
 name = "kqueue"
 version = "1.2.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -5124,6 +5102,28 @@ checksum = "7d6f32a0ff4a9f6f01231eb2059cc85479330739333e0e58cadf03b6af2cca10"
 dependencies = [
  "cfg-if",
  "windows-sys 0.61.2",
+]
+
+[[package]]
+name = "wisp"
+version = "0.2.0"
+dependencies = [
+ "base64 0.22.1",
+ "log",
+ "notify",
+ "nucleo-matcher",
+ "png 0.17.16",
+ "serde",
+ "serde_json",
+ "tauri",
+ "tauri-build",
+ "tauri-plugin-clipboard-manager",
+ "tauri-plugin-dialog",
+ "tauri-plugin-global-shortcut",
+ "tauri-plugin-single-instance",
+ "tempfile",
+ "windows 0.61.3",
+ "windows-numerics 0.2.0",
 ]
 
 [[package]]

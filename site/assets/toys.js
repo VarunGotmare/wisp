@@ -1,7 +1,7 @@
-/* Kit launch site: the colour picker, brightness and dialog-bar toys. No dependencies. */
+/* Wisp launch site: the colour picker, brightness and dialog-bar toys. No dependencies. */
 (function () {
   "use strict";
-  var Kit = window.Kit, $ = Kit.$;
+  var Wisp = window.Wisp, $ = Wisp.$;
   function esc(s) { return s.replace(/[&<>"]/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]; }); }
   function ic(n) { return '<svg class="ic" aria-hidden="true"><use href="#i-' + n + '"/></svg>'; }
   function hex2(r, g, b) { return "#" + [r, g, b].map(function (v) { return ("0" + v.toString(16)).slice(-2); }).join("").toUpperCase(); }
@@ -63,7 +63,7 @@
       for (var i = 0; i < 5; i++) {
         if (picked[i]) {
           var b = document.createElement("button"); b.type = "button"; b.style.background = picked[i]; b.setAttribute("aria-label", "Copy " + picked[i]); b.title = picked[i];
-          b.addEventListener("click", (function (h) { return function () { Kit.copy(h); Kit.toast("Copied " + h, h); }; })(picked[i]));
+          b.addEventListener("click", (function (h) { return function () { Wisp.copy(h); Wisp.toast("Copied " + h, h); }; })(picked[i]));
           dots.appendChild(b);
         } else dots.appendChild(document.createElement("i"));
       }
@@ -71,7 +71,7 @@
     function pick() {
       if (!pos) return;
       var h = show(pos.x, pos.y);
-      Kit.copy(h); Kit.toast("Copied " + h, h);
+      Wisp.copy(h); Wisp.toast("Copied " + h, h);
       picked = [h].concat(picked.filter(function (c) { return c !== h; })).slice(0, 5);
       renderRecent();
     }
@@ -148,15 +148,15 @@
       "Documents": [["Reports", "dir"], ["Letters", "dir"], ["budget.xlsx"], ["resume.pdf"], ["notes.txt"]],
       "Documents\\Reports": [["annual-report-2025.pdf"], ["quarterly-report.xlsx"], ["report-draft.docx"]],
       "Documents\\Letters": [["cover-letter.docx"], ["landlord.pdf"]],
-      "Downloads": [["Kit_0.1.0_x64-setup.exe"], ["receipt.pdf"], ["archive.zip"]],
+      "Downloads": [["Wisp_0.2.0_x64-setup.exe"], ["receipt.pdf"], ["archive.zip"]],
       "Pictures": [["Holiday", "dir"], ["portrait.jpg"], ["banner.png"]],
       "Pictures\\Holiday": [["beach.jpg"], ["sunset.jpg"], ["mountain.jpg"], ["friends.jpg"]],
-      "Projects": [["kit", "dir"], ["website", "dir"], ["ideas.md"]],
-      "Projects\\kit": [["src", "dir"], ["README.md"], ["LICENSE"], ["package.json"]],
-      "Projects\\kit\\src": [["main.tsx"], ["App.tsx"]],
+      "Projects": [["wisp", "dir"], ["website", "dir"], ["ideas.md"]],
+      "Projects\\wisp": [["src", "dir"], ["README.md"], ["LICENSE"], ["package.json"]],
+      "Projects\\wisp\\src": [["main.tsx"], ["App.tsx"]],
       "Projects\\website": [["index.html"], ["site.css"]]
     };
-    var ORDER = ["Documents\\Reports", "Downloads", "Pictures\\Holiday", "Projects\\kit", "Desktop", "Documents"];
+    var ORDER = ["Documents\\Reports", "Downloads", "Pictures\\Holiday", "Projects\\wisp", "Desktop", "Documents"];
     var cur = "Documents", sel = 0, rows = [];
     function leaf(p) { return p.slice(p.lastIndexOf("\\") + 1); }
     function kind(name, t) {
@@ -233,7 +233,7 @@
       bar.hidden = true;
       if (refocus) dlg.focus({ preventScroll: true });
     }
-    function choose(i) { if (rows[i]) { go(rows[i]); closeBar(true); Kit.toast("Jumped to " + leaf(rows[i])); } }
+    function choose(i) { if (rows[i]) { go(rows[i]); closeBar(true); Wisp.toast("Jumped to " + leaf(rows[i])); } }
 
     dlg.addEventListener("keydown", function (e) {
       if (e.key === "/" && e.target !== kin && !e.ctrlKey && !e.metaKey && !e.altKey) { e.preventDefault(); openBar(); }

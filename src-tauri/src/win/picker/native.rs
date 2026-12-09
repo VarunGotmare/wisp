@@ -43,8 +43,8 @@ static OPEN: AtomicBool = AtomicBool::new(false);
 /// The thread the hooks report to.
 static TARGET: AtomicU32 = AtomicU32::new(0);
 
-const PILL_CLASS: PCWSTR = w!("KitColorPicker");
-const ZOOM_CLASS: PCWSTR = w!("KitColorZoom");
+const PILL_CLASS: PCWSTR = w!("WispColorPicker");
+const ZOOM_CLASS: PCWSTR = w!("WispColorZoom");
 const TEXT_FACE: PCWSTR = w!("Segoe UI Variable Text");
 
 const WM_COMMAND_FINISH: u32 = WM_APP + 1;
@@ -186,7 +186,7 @@ impl Drop for Surface {
     }
 }
 
-/// Copies a block of the live screen. Kit's picker windows are excluded from
+/// Copies a block of the live screen. Wisp's picker windows are excluded from
 /// capture, so they are never in it.
 struct Screen(HDC);
 
@@ -255,7 +255,7 @@ impl Sampler {
         shared.aim(at);
         let theirs = shared.clone();
         let join = std::thread::Builder::new()
-            .name("kit-picksample".into())
+            .name("wisp-picksample".into())
             .spawn(move || {
                 // SAFETY: only affects this thread.
                 unsafe { SetThreadDpiAwarenessContext(DPI_AWARENESS_CONTEXT_PER_MONITOR_AWARE_V2) };
@@ -463,7 +463,7 @@ impl Pill {
             let window = CreateWindowExW(
                 WS_EX_TOPMOST | WS_EX_TOOLWINDOW | WS_EX_NOACTIVATE,
                 PILL_CLASS,
-                w!("Kit colour picker"),
+                w!("Wisp colour picker"),
                 // The frame is never drawn; it gets the window Windows 11
                 // corners, shadow and backdrop. No caption: Windows would
                 // paint it in the accent colour.
@@ -679,7 +679,7 @@ impl Zoom {
                     | WS_EX_TOOLWINDOW
                     | WS_EX_NOACTIVATE,
                 ZOOM_CLASS,
-                w!("Kit colour zoom"),
+                w!("Wisp colour zoom"),
                 WS_POPUP,
                 0,
                 0,
@@ -1163,7 +1163,7 @@ impl Hooks {
     fn start() -> Option<Self> {
         let (ready, started) = mpsc::channel();
         let join = std::thread::Builder::new()
-            .name("kit-pickhook".into())
+            .name("wisp-pickhook".into())
             .spawn(move || run_hooks(ready))
             .ok()?;
         let thread = started.recv().ok()??;
@@ -1270,7 +1270,7 @@ pub fn pick(format: Format) -> Option<(Rgb, Choice)> {
     }
     let _close = Close;
     let result = run(format);
-    // A swallowed click or a hooked shortcut gives Kit no right to the
+    // A swallowed click or a hooked shortcut gives Wisp no right to the
     // foreground; sending input of our own does.
     if matches!(result, Some((_, Choice::Open))) {
         crate::win::keyhook::tap_mask_key();
@@ -1399,7 +1399,7 @@ pub fn toast(message: &str, colour: Rgb) {
         let Ok(window) = CreateWindowExW(
             WS_EX_LAYERED | WS_EX_TRANSPARENT | WS_EX_TOPMOST | WS_EX_TOOLWINDOW | WS_EX_NOACTIVATE,
             w!("STATIC"),
-            w!("Kit toast"),
+            w!("Wisp toast"),
             WS_POPUP,
             x,
             y,

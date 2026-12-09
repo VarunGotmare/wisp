@@ -1,4 +1,4 @@
-// Open-latency trace (KIT_TRACE=1, see src-tauri/src/trace.rs). Off, nothing
+// Open-latency trace (WISP_TRACE=1, see src-tauri/src/trace.rs). Off, nothing
 // here talks to the backend after the first check.
 import { invoke } from "@tauri-apps/api/core";
 

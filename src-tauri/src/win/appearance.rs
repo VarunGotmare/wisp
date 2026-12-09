@@ -230,7 +230,7 @@ mod tests {
     /// A scratch key: the real theme settings are never written.
     #[test]
     fn a_registry_change_is_seen_live() {
-        let key = format!("Software\\KitTest-{}", std::process::id());
+        let key = format!("Software\\WispTest-{}", std::process::id());
         let set = |value: &str| {
             let status = Command::new("reg")
                 .args([

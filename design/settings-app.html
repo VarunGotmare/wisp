@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Kit settings · liquid glass</title>
+<title>Wisp settings · liquid glass</title>
 <!-- Fonts and icons as in the app: Inter + JetBrains Mono (OFL), Phosphor regular/fill (MIT). -->
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/inter@5/400.css">
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/inter@5/500.css">
@@ -13,148 +13,148 @@
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@phosphor-icons/web@2.1.1/src/regular/style.css">
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@phosphor-icons/web@2.1.1/src/fill/style.css">
 <link rel="stylesheet" href="tokens.css">
-<link rel="stylesheet" href="kit-surfaces.css">
+<link rel="stylesheet" href="wisp-surfaces.css">
 <style>
 /* ==========================================================================
-   Settings: Kit's own window. Glass shell (radius 22), a sidebar of sections,
+   Settings: Wisp's own window. Glass shell (radius 22), a sidebar of sections,
    grouped fills (radius 14) for the settings. Same material as the launcher.
    ========================================================================== */
 .stage { padding: 52px 56px 56px; display: flex; justify-content: center; }
-.win { --kit-glass-surface: rgba(28, 28, 34, 0.76); width: 1000px; height: 700px; flex: none; border-radius: var(--kit-radius-card); display: grid; grid-template-columns: 236px 1fr; overflow: hidden;
-  animation: materialise var(--kit-dur-slow) var(--kit-ease-spring) both; }
+.win { --wisp-glass-surface: rgba(28, 28, 34, 0.76); width: 1000px; height: 700px; flex: none; border-radius: var(--wisp-radius-card); display: grid; grid-template-columns: 236px 1fr; overflow: hidden;
+  animation: materialise var(--wisp-dur-slow) var(--wisp-ease-spring) both; }
 @keyframes materialise { from { opacity: 0; transform: translateY(8px) scale(.98); } }
 
-:root[data-theme="light"] .win { --kit-glass-surface: rgba(248, 248, 251, 0.8); }
+:root[data-theme="light"] .win { --wisp-glass-surface: rgba(248, 248, 251, 0.8); }
 
 /* --- Sidebar --- */
-.side { display: flex; flex-direction: column; padding: 8px; border-right: 1px solid var(--kit-glass-divider); min-height: 0; }
+.side { display: flex; flex-direction: column; padding: 8px; border-right: 1px solid var(--wisp-glass-divider); min-height: 0; }
 .side-top { display: flex; align-items: center; gap: 10px; height: 48px; padding: 0 12px; }
-.mark { width: 22px; height: 22px; color: var(--kit-fg); display: grid; place-items: center; }
+.mark { width: 22px; height: 22px; color: var(--wisp-fg); display: grid; place-items: center; }
 .mark svg { width: 20px; height: 20px; display: block; shape-rendering: crispEdges; }
-.side-top b { font: 600 14px/20px var(--kit-font-sans); letter-spacing: var(--kit-track-title); }
-.side-top em { font: var(--kit-text-meta); font-style: normal; color: var(--kit-fg-subtle); }
-.find { display: flex; align-items: center; gap: 9px; height: 34px; margin: 2px 0 12px; padding: 0 10px 0 12px; border-radius: 999px; background: var(--kit-glass-field);
-  box-shadow: inset 0 0 0 1px var(--kit-line); color: var(--kit-fg-subtle); font: var(--kit-text-small); }
-.find i { font-size: 15px; color: var(--kit-fg-muted); }
+.side-top b { font: 600 14px/20px var(--wisp-font-sans); letter-spacing: var(--wisp-track-title); }
+.side-top em { font: var(--wisp-text-meta); font-style: normal; color: var(--wisp-fg-subtle); }
+.find { display: flex; align-items: center; gap: 9px; height: 34px; margin: 2px 0 12px; padding: 0 10px 0 12px; border-radius: 999px; background: var(--wisp-glass-field);
+  box-shadow: inset 0 0 0 1px var(--wisp-line); color: var(--wisp-fg-subtle); font: var(--wisp-text-small); }
+.find i { font-size: 15px; color: var(--wisp-fg-muted); }
 .find span { flex: 1; }
 .nav { display: flex; flex-direction: column; gap: 2px; }
-.nav-item { display: flex; align-items: center; gap: 12px; height: 38px; padding: 0 12px; border-radius: var(--kit-radius-row); color: var(--kit-fg-muted);
-  font: var(--kit-text-body); letter-spacing: 0; transition: background var(--kit-dur-base), color var(--kit-dur-base); }
-.nav-item i { font-size: 18px; color: var(--c, var(--kit-fg-muted)); }
-.nav-item:hover { background: var(--kit-glass-hover); color: var(--kit-fg); }
-.nav-item[aria-current="page"] { background: var(--kit-glass-selected); box-shadow: var(--kit-glass-selected-rim); color: var(--kit-fg); font-weight: 600; }
-.nav-sep { height: 1px; background: var(--kit-glass-divider); margin: 8px 12px; }
-.side-foot { margin-top: auto; display: flex; align-items: center; gap: 10px; padding: 10px 12px; border-radius: var(--kit-radius-row); background: var(--kit-glass-field); }
+.nav-item { display: flex; align-items: center; gap: 12px; height: 38px; padding: 0 12px; border-radius: var(--wisp-radius-row); color: var(--wisp-fg-muted);
+  font: var(--wisp-text-body); letter-spacing: 0; transition: background var(--wisp-dur-base), color var(--wisp-dur-base); }
+.nav-item i { font-size: 18px; color: var(--c, var(--wisp-fg-muted)); }
+.nav-item:hover { background: var(--wisp-glass-hover); color: var(--wisp-fg); }
+.nav-item[aria-current="page"] { background: var(--wisp-glass-selected); box-shadow: var(--wisp-glass-selected-rim); color: var(--wisp-fg); font-weight: 600; }
+.nav-sep { height: 1px; background: var(--wisp-glass-divider); margin: 8px 12px; }
+.side-foot { margin-top: auto; display: flex; align-items: center; gap: 10px; padding: 10px 12px; border-radius: var(--wisp-radius-row); background: var(--wisp-glass-field); }
 .side-foot .tx { flex: 1; display: flex; flex-direction: column; gap: 2px; }
-.side-foot .tx b { font: var(--kit-text-meta); color: var(--kit-fg); }
-.side-foot .tx span { display: inline-flex; align-items: center; gap: 6px; font: var(--kit-text-small); color: var(--kit-fg-subtle); }
+.side-foot .tx b { font: var(--wisp-text-meta); color: var(--wisp-fg); }
+.side-foot .tx span { display: inline-flex; align-items: center; gap: 6px; font: var(--wisp-text-small); color: var(--wisp-fg-subtle); }
 
 /* --- Main --- */
 .main { display: flex; flex-direction: column; min-width: 0; min-height: 0; }
 .titlebar { height: 40px; flex: none; display: flex; align-items: center; justify-content: flex-end; padding-left: 32px; }
 .titlebar .drag { flex: 1; }
 .caption { display: flex; height: 100%; }
-.caption button { width: 46px; display: grid; place-items: center; color: var(--kit-fg-muted); font-size: 14px; transition: background var(--kit-dur-base), color var(--kit-dur-base); }
-.caption button:hover { background: var(--kit-glass-hover); color: var(--kit-fg); }
-.caption button:last-child { border-top-right-radius: var(--kit-radius-card); }
+.caption button { width: 46px; display: grid; place-items: center; color: var(--wisp-fg-muted); font-size: 14px; transition: background var(--wisp-dur-base), color var(--wisp-dur-base); }
+.caption button:hover { background: var(--wisp-glass-hover); color: var(--wisp-fg); }
+.caption button:last-child { border-top-right-radius: var(--wisp-radius-card); }
 .caption button:last-child:hover { background: #e5484d; color: #fff; }
-.scroll { flex: 1; min-height: 0; overflow: auto; padding: 0 32px 28px; scrollbar-width: thin; scrollbar-color: var(--kit-line-hover) transparent; }
+.scroll { flex: 1; min-height: 0; overflow: auto; padding: 0 32px 28px; scrollbar-width: thin; scrollbar-color: var(--wisp-line-hover) transparent; }
 .panel-page { display: none; }
-.panel-page.on { display: block; animation: fade var(--kit-dur-slow) var(--kit-ease) both; }
+.panel-page.on { display: block; animation: fade var(--wisp-dur-slow) var(--wisp-ease) both; }
 @keyframes fade { from { opacity: 0; transform: translateY(4px); } }
 .page-title { padding: 0 4px 6px; }
-.page-title h1 { font: 600 24px/30px var(--kit-font-sans); letter-spacing: -.022em; }
-.page-title p { margin-top: 4px; font: var(--kit-text-body); color: var(--kit-fg-muted); }
+.page-title h1 { font: 600 24px/30px var(--wisp-font-sans); letter-spacing: -.022em; }
+.page-title p { margin-top: 4px; font: var(--wisp-text-body); color: var(--wisp-fg-muted); }
 
-.grp-h { font: var(--kit-text-label); color: var(--kit-fg-muted); padding: 0 6px 8px; margin-top: 22px; display: flex; align-items: center; gap: 8px; }
+.grp-h { font: var(--wisp-text-label); color: var(--wisp-fg-muted); padding: 0 6px 8px; margin-top: 22px; display: flex; align-items: center; gap: 8px; }
 .grp-h .sp { flex: 1; }
-.grp-h .aside { font: var(--kit-text-meta); color: var(--kit-fg-subtle); }
-.panel { border-radius: var(--kit-radius-row); background: var(--kit-glass-field); box-shadow: inset 0 1px 0 rgba(255,255,255,.05); }
+.grp-h .aside { font: var(--wisp-text-meta); color: var(--wisp-fg-subtle); }
+.panel { border-radius: var(--wisp-radius-row); background: var(--wisp-glass-field); box-shadow: inset 0 1px 0 rgba(255,255,255,.05); }
 :root[data-theme="light"] .panel { box-shadow: inset 0 0 0 .5px rgba(0,0,0,.05), 0 1px 2px rgba(0,0,0,.04); }
 .set { display: flex; align-items: center; gap: 20px; min-height: 56px; padding: 10px 16px; }
-.set + .set, .set + .extra, .extra + .set { border-top: 1px solid var(--kit-glass-divider); }
+.set + .set, .set + .extra, .extra + .set { border-top: 1px solid var(--wisp-glass-divider); }
 .set .well { width: 30px; height: 30px; font-size: 17px; }
 .set .tx { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
-.set .tx b { font: 500 13px/18px var(--kit-font-sans); letter-spacing: -.005em; display: flex; align-items: center; gap: 8px; }
-.set .tx em { font: var(--kit-text-small); font-style: normal; color: var(--kit-fg-muted); max-width: 440px; }
+.set .tx b { font: 500 13px/18px var(--wisp-font-sans); letter-spacing: -.005em; display: flex; align-items: center; gap: 8px; }
+.set .tx em { font: var(--wisp-text-small); font-style: normal; color: var(--wisp-fg-muted); max-width: 440px; }
 .set .ctl { flex: none; display: flex; align-items: center; gap: 10px; }
 .set.compact { min-height: 46px; padding: 6px 16px; }
 .extra { padding: 12px 16px; }
 
 .select { display: inline-flex; align-items: center; justify-content: space-between; gap: 14px; min-width: 150px; height: 30px; padding: 0 10px 0 13px; border-radius: 999px;
-  font: var(--kit-text-small); color: var(--kit-fg); background: var(--kit-glass-field); box-shadow: inset 0 0 0 1px var(--kit-line); transition: background var(--kit-dur-base); }
-.select:hover { background: var(--kit-glass-selected); }
-.select i { color: var(--kit-fg-subtle); font-size: 13px; }
+  font: var(--wisp-text-small); color: var(--wisp-fg); background: var(--wisp-glass-field); box-shadow: inset 0 0 0 1px var(--wisp-line); transition: background var(--wisp-dur-base); }
+.select:hover { background: var(--wisp-glass-selected); }
+.select i { color: var(--wisp-fg-subtle); font-size: 13px; }
 .dots { display: flex; gap: 10px; }
 .dots button { position: relative; width: 22px; height: 22px; border-radius: 50%; background: var(--d); box-shadow: inset 0 0 0 1px rgba(0,0,0,.18), inset 0 1px 0 rgba(255,255,255,.3); }
-.dots button[aria-pressed="true"]::after { content: ""; position: absolute; inset: -4px; border-radius: 50%; border: 2px solid var(--kit-fg); opacity: .9; }
-.status { display: inline-flex; align-items: center; gap: 7px; font: var(--kit-text-meta); color: var(--kit-fg-muted); }
-.path { font: 400 12px/16px var(--kit-font-mono); letter-spacing: var(--kit-track-code); color: var(--kit-fg-body); }
-.path small { color: var(--kit-fg-subtle); font-size: 11px; margin-left: 10px; font-family: var(--kit-font-sans); }
+.dots button[aria-pressed="true"]::after { content: ""; position: absolute; inset: -4px; border-radius: 50%; border: 2px solid var(--wisp-fg); opacity: .9; }
+.status { display: inline-flex; align-items: center; gap: 7px; font: var(--wisp-text-meta); color: var(--wisp-fg-muted); }
+.path { font: 400 12px/16px var(--wisp-font-mono); letter-spacing: var(--wisp-track-code); color: var(--wisp-fg-body); }
+.path small { color: var(--wisp-fg-subtle); font-size: 11px; margin-left: 10px; font-family: var(--wisp-font-sans); }
 .chipset { display: flex; gap: 6px; flex-wrap: wrap; }
-.chip { height: 26px; display: inline-flex; align-items: center; gap: 7px; padding: 0 11px; font: var(--kit-text-meta); color: var(--kit-fg-muted); border-radius: 999px; background: var(--kit-glass-field); box-shadow: inset 0 0 0 1px var(--kit-line); }
-.chip.on { color: var(--kit-fg); background: var(--kit-accent-soft); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--kit-accent) 38%, transparent); }
+.chip { height: 26px; display: inline-flex; align-items: center; gap: 7px; padding: 0 11px; font: var(--wisp-text-meta); color: var(--wisp-fg-muted); border-radius: 999px; background: var(--wisp-glass-field); box-shadow: inset 0 0 0 1px var(--wisp-line); }
+.chip.on { color: var(--wisp-fg); background: var(--wisp-accent-soft); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--wisp-accent) 38%, transparent); }
 .chip i { font-size: 13px; }
-.note { display: flex; gap: 10px; align-items: flex-start; padding: 12px 14px; border-radius: var(--kit-radius-row); background: var(--kit-bg-inset); box-shadow: inset 0 0 0 1px var(--kit-line);
-  font: var(--kit-text-small); color: var(--kit-fg-muted); line-height: 1.55; margin-top: 12px; }
-.note i { font-size: 16px; color: var(--kit-fg-subtle); margin-top: 1px; }
-.note b { color: var(--kit-fg); font-weight: 600; }
+.note { display: flex; gap: 10px; align-items: flex-start; padding: 12px 14px; border-radius: var(--wisp-radius-row); background: var(--wisp-bg-inset); box-shadow: inset 0 0 0 1px var(--wisp-line);
+  font: var(--wisp-text-small); color: var(--wisp-fg-muted); line-height: 1.55; margin-top: 12px; }
+.note i { font-size: 16px; color: var(--wisp-fg-subtle); margin-top: 1px; }
+.note b { color: var(--wisp-fg); font-weight: 600; }
 
 /* list rows (excluded folders) */
 .li { display: flex; align-items: center; gap: 12px; min-height: 42px; padding: 4px 8px 4px 16px; }
-.li + .li { border-top: 1px solid var(--kit-glass-divider); }
-.li > i { font-size: 17px; color: var(--kit-cat-file); }
+.li + .li { border-top: 1px solid var(--wisp-glass-divider); }
+.li > i { font-size: 17px; color: var(--wisp-cat-file); }
 .li .path { flex: 1; }
 .li.add { padding-left: 10px; }
 
 /* explorer illustration */
-.demo { position: relative; height: 140px; border-radius: var(--kit-radius-row); overflow: hidden; background: var(--kit-bg-inset); box-shadow: inset 0 0 0 1px var(--kit-line); }
-.demo .tb { height: 30px; display: flex; align-items: center; gap: 8px; padding: 0 12px; border-bottom: 1px solid var(--kit-glass-divider); }
-.demo .tb .crumbs { display: inline-flex; align-items: center; gap: 6px; height: 18px; padding: 0 10px; border-radius: 999px; background: var(--kit-glass-field); font: 400 10.5px/1 var(--kit-font-sans); color: var(--kit-fg-muted); }
-.demo .tb i { font-size: 12px; color: var(--kit-fg-subtle); }
+.demo { position: relative; height: 140px; border-radius: var(--wisp-radius-row); overflow: hidden; background: var(--wisp-bg-inset); box-shadow: inset 0 0 0 1px var(--wisp-line); }
+.demo .tb { height: 30px; display: flex; align-items: center; gap: 8px; padding: 0 12px; border-bottom: 1px solid var(--wisp-glass-divider); }
+.demo .tb .crumbs { display: inline-flex; align-items: center; gap: 6px; height: 18px; padding: 0 10px; border-radius: 999px; background: var(--wisp-glass-field); font: 400 10.5px/1 var(--wisp-font-sans); color: var(--wisp-fg-muted); }
+.demo .tb i { font-size: 12px; color: var(--wisp-fg-subtle); }
 .demo .files { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; padding: 14px 16px; }
-.demo .f { display: flex; flex-direction: column; align-items: center; gap: 6px; font: 400 10px/1 var(--kit-font-sans); color: var(--kit-fg-subtle); }
-.demo .f i { font-size: 24px; color: var(--kit-cat-file); opacity: .85; }
-.demo .f.d i { color: var(--kit-cat-app); }
+.demo .f { display: flex; flex-direction: column; align-items: center; gap: 6px; font: 400 10px/1 var(--wisp-font-sans); color: var(--wisp-fg-subtle); }
+.demo .f i { font-size: 24px; color: var(--wisp-cat-file); opacity: .85; }
+.demo .f.d i { color: var(--wisp-cat-app); }
 .demo .kbar { position: absolute; left: 50%; bottom: 12px; transform: translateX(-50%); width: 62%; height: 32px; display: flex; align-items: center; gap: 10px; padding: 0 8px 0 12px; border-radius: 999px;
-  background: var(--kit-glass-surface-raised); backdrop-filter: blur(16px) saturate(1.6); box-shadow: var(--kit-glass-highlight), var(--kit-shadow-popover); font: var(--kit-text-small); color: var(--kit-fg-subtle); }
-.demo .kbar i { color: var(--kit-fg-muted); font-size: 14px; }
-.demo .kbar span:not(.mk) { flex: 1; color: var(--kit-fg-muted); }
-.demo .kbar .mk { width: 14px; height: 14px; color: var(--kit-fg); }
+  background: var(--wisp-glass-surface-raised); backdrop-filter: blur(16px) saturate(1.6); box-shadow: var(--wisp-glass-highlight), var(--wisp-shadow-popover); font: var(--wisp-text-small); color: var(--wisp-fg-subtle); }
+.demo .kbar i { color: var(--wisp-fg-muted); font-size: 14px; }
+.demo .kbar span:not(.mk) { flex: 1; color: var(--wisp-fg-muted); }
+.demo .kbar .mk { width: 14px; height: 14px; color: var(--wisp-fg); }
 .demo .kbar .mk svg { width: 14px; height: 14px; display: block; shape-rendering: crispEdges; }
 
 /* colour preview */
 .cprev { display: flex; align-items: center; gap: 14px; }
 .cprev .big { width: 44px; height: 44px; border-radius: 13px; background: #6FD69A; box-shadow: inset 0 0 0 1px rgba(0,0,0,.14), inset 0 1px 0 rgba(255,255,255,.3); }
-.cprev .val { font: 500 18px/1.2 var(--kit-font-mono); letter-spacing: -.01em; }
-.cprev .sub { font: var(--kit-text-small); color: var(--kit-fg-muted); margin-top: 3px; }
+.cprev .val { font: 500 18px/1.2 var(--wisp-font-mono); letter-spacing: -.01em; }
+.cprev .sub { font: var(--wisp-text-small); color: var(--wisp-fg-muted); margin-top: 3px; }
 
 /* brightness monitors */
 .mon-set .slider { width: 190px; }
-.mon-set .pct { font: 500 12px/16px var(--kit-font-sans); font-variant-numeric: tabular-nums; color: var(--kit-fg-muted); min-width: 34px; text-align: right; }
+.mon-set .pct { font: 500 12px/16px var(--wisp-font-sans); font-variant-numeric: tabular-nums; color: var(--wisp-fg-muted); min-width: 34px; text-align: right; }
 .mon-set.off .well, .mon-set.off .tx b { opacity: .6; }
 .mon-set .ctl { gap: 14px; }
 
 /* shortcuts */
 .set .keys.lg { gap: 4px; }
-.fixed { font: var(--kit-text-meta); color: var(--kit-fg-subtle); }
+.fixed { font: var(--wisp-text-meta); color: var(--wisp-fg-subtle); }
 
 /* about */
 .about { display: flex; align-items: center; gap: 22px; padding: 22px 20px; }
-.about .app { width: 84px; height: 84px; flex: none; border-radius: 22px; display: grid; place-items: center; background: var(--kit-glass-surface-raised);
-  box-shadow: var(--kit-glass-selected-rim), 0 8px 22px rgba(0,0,0,.22); }
+.about .app { width: 84px; height: 84px; flex: none; border-radius: 22px; display: grid; place-items: center; background: var(--wisp-glass-surface-raised);
+  box-shadow: var(--wisp-glass-selected-rim), 0 8px 22px rgba(0,0,0,.22); }
 .about .app img { width: 56px; height: 56px; image-rendering: pixelated; }
-.about h2 { font: 600 22px/28px var(--kit-font-sans); letter-spacing: -.02em; }
-.about p { font: var(--kit-text-body); color: var(--kit-fg-muted); margin: 2px 0 12px; }
+.about h2 { font: 600 22px/28px var(--wisp-font-sans); letter-spacing: -.02em; }
+.about p { font: var(--wisp-text-body); color: var(--wisp-fg-muted); margin: 2px 0 12px; }
 .about .btns { display: flex; gap: 8px; }
-.credits { padding: 14px 16px; font: var(--kit-text-small); color: var(--kit-fg-muted); line-height: 1.7; }
-.credits b { color: var(--kit-fg); font-weight: 500; }
+.credits { padding: 14px 16px; font: var(--wisp-text-small); color: var(--wisp-fg-muted); line-height: 1.7; }
+.credits b { color: var(--wisp-fg); font-weight: 500; }
 
 /* Mockup: notes under the window */
 .notes { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; margin-top: 28px; }
-.notes > div { background: var(--kit-glass-field); border-radius: 16px; padding: 14px 16px; box-shadow: inset 0 0 0 1px var(--kit-line); }
-.notes h3 { font: var(--kit-text-label); color: var(--kit-fg-muted); margin-bottom: 6px; }
-.notes p { font: var(--kit-text-small); color: var(--kit-fg-muted); line-height: 1.6; }
+.notes > div { background: var(--wisp-glass-field); border-radius: 16px; padding: 14px 16px; box-shadow: inset 0 0 0 1px var(--wisp-line); }
+.notes h3 { font: var(--wisp-text-label); color: var(--wisp-fg-muted); margin-bottom: 6px; }
+.notes p { font: var(--wisp-text-small); color: var(--wisp-fg-muted); line-height: 1.6; }
 .notes kbd { vertical-align: 1px; }
 
 @media (prefers-reduced-motion: reduce) { .win, .panel-page.on { animation: none; } }
@@ -164,9 +164,9 @@
 <main class="page">
   <header class="page-head">
     <div>
-      <div class="brand">Kit · settings · liquid glass</div>
+      <div class="brand">Wisp · settings · liquid glass</div>
       <h1>Settings window</h1>
-      <p>Kit's own window: a glass shell, a sidebar of seven sections, grouped rows on fills. Click through the sidebar; every control is a real one. One accent, Phosphor icons in their category colours, filled when selected, like the launcher's tab strip.</p>
+      <p>Wisp's own window: a glass shell, a sidebar of seven sections, grouped rows on fills. Click through the sidebar; every control is a real one. One accent, Phosphor icons in their category colours, filled when selected, like the launcher's tab strip.</p>
     </div>
     <div class="controls">
       <div class="ctl"><span class="label">Theme</span>
@@ -176,13 +176,13 @@
   </header>
 
   <div class="desk stage">
-    <div class="win glass" role="application" aria-label="Kit settings">
+    <div class="win glass" role="application" aria-label="Wisp settings">
 
       <!-- ===== Sidebar ===== -->
       <aside class="side">
         <div class="side-top">
           <span class="mark"><svg viewBox="0 0 16 16" fill="currentColor"><path d="M2 1h1v1h-1zM2 2h2v1h-2zM10 2h4v1h-4zM2 3h3v1h-3zM10 3h4v1h-4zM2 4h4v1h-4zM11 4h2v1h-2zM2 5h4v1h-4zM11 5h2v1h-2zM3 6h3v1h-3zM11 6h2v1h-2zM3 7h4v1h-4zM10 7h2v1h-2zM4 8h3v1h-3zM10 8h2v1h-2zM4 9h3v1h-3zM10 9h2v1h-2zM2 10h12v1h-12zM1 11h14v1h-14zM1 12h2v1h-2zM4 12h2v1h-2zM12 12h3v1h-3zM1 13h14v1h-14zM2 14h12v1h-12z"/></svg></span>
-          <b>Kit</b><em>Settings</em>
+          <b>Wisp</b><em>Settings</em>
         </div>
         <div class="find"><i class="ph ph-magnifying-glass"></i><span>Find a setting</span><kbd>Ctrl</kbd><kbd>F</kbd></div>
         <nav class="nav" aria-label="Sections" id="nav">
@@ -197,7 +197,7 @@
           <button class="nav-item c-sys" data-s="about"><i class="ph ph-info"></i>About</button>
         </nav>
         <div class="side-foot">
-          <span class="tx"><b>Kit 0.1.0</b><span><span class="dot"></span>Up to date</span></span>
+          <span class="tx"><b>Wisp 0.1.0</b><span><span class="dot"></span>Up to date</span></span>
           <button class="icon-btn" title="Check for updates" aria-label="Check for updates"><i class="ph ph-arrows-clockwise"></i></button>
         </div>
       </aside>
@@ -211,11 +211,11 @@
 
           <!-- ---------- General ---------- -->
           <div class="panel-page" id="p-general">
-            <div class="page-title"><h1>General</h1><p>How Kit starts and looks.</p></div>
+            <div class="page-title"><h1>General</h1><p>How Wisp starts and looks.</p></div>
 
             <div class="grp-h">Startup</div>
             <div class="panel">
-              <div class="set"><div class="tx"><b>Start Kit when I sign in</b><em>Runs quietly in the tray so Alt Space is always ready.</em></div>
+              <div class="set"><div class="tx"><b>Start Wisp when I sign in</b><em>Runs quietly in the tray so Alt Space is always ready.</em></div>
                 <div class="ctl"><button class="switch" role="switch" aria-checked="true" aria-label="Start with Windows"></button></div></div>
               <div class="set"><div class="tx"><b>Show the tray icon</b><em>Left click opens the quick tools; right click has Settings and Quit.</em></div>
                 <div class="ctl"><button class="switch" role="switch" aria-checked="true" aria-label="Show tray icon"></button></div></div>
@@ -242,19 +242,19 @@
 
           <!-- ---------- Search & files ---------- -->
           <div class="panel-page" id="p-search">
-            <div class="page-title"><h1>Search &amp; files</h1><p>Where Kit looks for files, and what it skips.</p></div>
+            <div class="page-title"><h1>Search &amp; files</h1><p>Where Wisp looks for files, and what it skips.</p></div>
 
             <div class="grp-h">Search backend</div>
             <div class="panel">
-              <div class="set"><div class="tx"><b>Use</b><em>Auto picks Everything when it's running, and Kit's own index when it isn't.</em></div>
-                <div class="ctl"><div class="seg" role="group" aria-label="Backend"><button aria-pressed="true">Auto</button><button aria-pressed="false">Everything</button><button aria-pressed="false">Kit index</button></div></div></div>
+              <div class="set"><div class="tx"><b>Use</b><em>Auto picks Everything when it's running, and Wisp's own index when it isn't.</em></div>
+                <div class="ctl"><div class="seg" role="group" aria-label="Backend"><button aria-pressed="true">Auto</button><button aria-pressed="false">Everything</button><button aria-pressed="false">Wisp index</button></div></div></div>
               <div class="set compact"><span class="well c-file"><i class="ph ph-lightning"></i></span><div class="tx"><b>Everything <span class="badge on">In use</span></b><em>1.5 · 1,284,310 files · updated just now</em></div>
                 <div class="ctl"><span class="status"><span class="dot"></span>Running</span></div></div>
-              <div class="set compact"><span class="well"><i class="ph ph-database"></i></span><div class="tx"><b>Kit index</b><em>412,904 files · built 2 hours ago</em></div>
+              <div class="set compact"><span class="well"><i class="ph ph-database"></i></span><div class="tx"><b>Wisp index</b><em>412,904 files · built 2 hours ago</em></div>
                 <div class="ctl"><span class="status"><span class="dot"></span>Ready</span><button class="btn sm"><i class="ph ph-arrows-clockwise"></i>Rebuild</button></div></div>
             </div>
 
-            <div class="grp-h">Excluded folders<span class="sp"></span><span class="aside">Kit index only. <span class="path" style="font-size:11px">**</span> matches any depth.</span></div>
+            <div class="grp-h">Excluded folders<span class="sp"></span><span class="aside">Wisp index only. <span class="path" style="font-size:11px">**</span> matches any depth.</span></div>
             <div class="panel">
               <div class="li"><i class="ph ph-folder-simple"></i><span class="path">C:\Windows<small>System</small></span><button class="icon-btn" aria-label="Remove"><i class="ph ph-x"></i></button></div>
               <div class="li"><i class="ph ph-folder-simple"></i><span class="path">C:\Program Files\WindowsApps<small>System</small></span><button class="icon-btn" aria-label="Remove"><i class="ph ph-x"></i></button></div>
@@ -266,13 +266,13 @@
 
           <!-- ---------- Explorer & dialogs ---------- -->
           <div class="panel-page" id="p-explorer">
-            <div class="page-title"><h1>Explorer &amp; dialogs</h1><p>A slim Kit bar that appears in File Explorer and in Open and Save dialogs.</p></div>
+            <div class="page-title"><h1>Explorer &amp; dialogs</h1><p>A slim Wisp bar that appears in File Explorer and in Open and Save dialogs.</p></div>
 
             <div class="grp-h">Preview</div>
             <div class="demo" aria-hidden="true">
               <div class="tb"><i class="ph ph-caret-left"></i><i class="ph ph-caret-right"></i><span class="crumbs">This PC <i class="ph ph-caret-right"></i> Documents <i class="ph ph-caret-right"></i> Projects</span></div>
               <div class="files">
-                <div class="f d"><i class="ph-fill ph-folder"></i>kit</div><div class="f d"><i class="ph-fill ph-folder"></i>notes</div><div class="f"><i class="ph ph-file-pdf"></i>invoice.pdf</div><div class="f"><i class="ph ph-file-text"></i>readme.md</div>
+                <div class="f d"><i class="ph-fill ph-folder"></i>wisp</div><div class="f d"><i class="ph-fill ph-folder"></i>notes</div><div class="f"><i class="ph ph-file-pdf"></i>invoice.pdf</div><div class="f"><i class="ph ph-file-text"></i>readme.md</div>
               </div>
               <div class="kbar"><span class="mk"><svg viewBox="0 0 16 16" fill="currentColor"><path d="M2 1h1v1h-1zM2 2h2v1h-2zM10 2h4v1h-4zM2 3h3v1h-3zM10 3h4v1h-4zM2 4h4v1h-4zM11 4h2v1h-2zM2 5h4v1h-4zM11 5h2v1h-2zM3 6h3v1h-3zM11 6h2v1h-2zM3 7h4v1h-4zM10 7h2v1h-2zM4 8h3v1h-3zM10 8h2v1h-2zM4 9h3v1h-3zM10 9h2v1h-2zM2 10h12v1h-12zM1 11h14v1h-14zM1 12h2v1h-2zM4 12h2v1h-2zM12 12h3v1h-3zM1 13h14v1h-14zM2 14h12v1h-12z"/></svg></span><span>Search or run in this folder…</span><kbd>/</kbd></div>
             </div>
@@ -298,10 +298,10 @@
 
             <div class="grp-h">Pick</div>
             <div class="panel">
-              <div class="set"><div class="tx"><b>Shortcut</b><em>Starts a pick from anywhere. Kit takes the key over even if Windows refuses it.</em></div>
+              <div class="set"><div class="tx"><b>Shortcut</b><em>Starts a pick from anywhere. Wisp takes the key over even if Windows refuses it.</em></div>
                 <div class="ctl"><span class="keys lg"><kbd>Win</kbd><kbd>⇧</kbd><kbd>C</kbd></span><button class="btn sm">Change</button></div></div>
               <div class="set"><div class="tx"><b>Left click</b><em>What a click on the screen does while picking.</em></div>
-                <div class="ctl"><span class="select">Open in Kit <i class="ph ph-caret-down"></i></span></div></div>
+                <div class="ctl"><span class="select">Open in Wisp <i class="ph ph-caret-down"></i></span></div></div>
               <div class="set"><div class="tx"><b>Middle click</b></div>
                 <div class="ctl"><span class="select">Copy to clipboard <i class="ph ph-caret-down"></i></span></div></div>
               <div class="set"><div class="tx"><b>Show the zoom lens</b><em>A magnified view of the pixels around the cursor.</em></div>
@@ -320,7 +320,7 @@
 
           <!-- ---------- Brightness ---------- -->
           <div class="panel-page" id="p-brightness">
-            <div class="page-title"><h1>Brightness</h1><p>Control external monitors from Kit, without their buttons.</p></div>
+            <div class="page-title"><h1>Brightness</h1><p>Control external monitors from Wisp, without their buttons.</p></div>
 
             <div class="grp-h">Monitors<span class="sp"></span><span class="aside">Detected over DDC/CI</span></div>
             <div class="panel">
@@ -371,14 +371,14 @@
 
           <!-- ---------- About ---------- -->
           <div class="panel-page" id="p-about">
-            <div class="page-title"><h1>About</h1><p>Kit is a small launcher and toolkit for Windows 11.</p></div>
+            <div class="page-title"><h1>About</h1><p>Wisp is a small launcher and toolkit for Windows 11.</p></div>
 
-            <div class="grp-h">Kit</div>
+            <div class="grp-h">Wisp</div>
             <div class="panel about">
-              <span class="app"><img src="logo/final/kit-app-128.png" alt=""></span>
+              <span class="app"><img src="logo/final/wisp-app-128.png" alt=""></span>
               <div style="flex:1">
-                <h2>Kit</h2>
-                <p>Version 0.1.0 · Installed in <span class="path" style="font-size:12px">C:\Program Files\Kit</span></p>
+                <h2>Wisp</h2>
+                <p>Version 0.1.0 · Installed in <span class="path" style="font-size:12px">C:\Program Files\Wisp</span></p>
                 <div class="btns"><button class="btn primary"><i class="ph ph-arrows-clockwise"></i>Check for updates</button><button class="btn"><i class="ph ph-github-logo"></i>GitHub</button><button class="btn ghost"><i class="ph ph-folder-open"></i>Open logs</button></div>
               </div>
               <span class="status"><span class="dot"></span>Up to date · checked 2 min ago</span>
@@ -387,7 +387,7 @@
             <div class="grp-h">Support</div>
             <div class="panel">
               <div class="set compact"><div class="tx"><b>Copy diagnostics</b><em>Version, Windows build, backend and indexer state. No file names.</em></div><div class="ctl"><button class="btn sm"><i class="ph ph-copy"></i>Copy</button></div></div>
-              <div class="set compact"><div class="tx"><b>Reset all settings</b><em>Puts every option back to its default. Your recent picks are kept.</em></div><div class="ctl"><button class="btn sm" style="color:var(--kit-danger)">Reset…</button></div></div>
+              <div class="set compact"><div class="tx"><b>Reset all settings</b><em>Puts every option back to its default. Your recent picks are kept.</em></div><div class="ctl"><button class="btn sm" style="color:var(--wisp-danger)">Reset…</button></div></div>
             </div>
 
             <div class="grp-h">Made with</div>

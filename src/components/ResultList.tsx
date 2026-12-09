@@ -44,23 +44,23 @@ export function ResultList({ sections, selected, query, onSelect, onRun }: Props
     const list = listRef.current;
     if (!list) return;
     if (selected === 0) list.scrollTop = 0;
-    else list.querySelector(`#kit-result-${selected}`)?.scrollIntoView({ block: "nearest" });
+    else list.querySelector(`#wisp-result-${selected}`)?.scrollIntoView({ block: "nearest" });
   }, [selected, sections]);
 
   if (sections.length === 0) return null;
   return (
     <div
-      id="kit-results"
+      id="wisp-results"
       ref={listRef}
-      className="kit-list"
+      className="wisp-list"
       role="listbox"
-      aria-activedescendant={`kit-result-${selected}`}
+      aria-activedescendant={`wisp-result-${selected}`}
     >
       {sections.map((section) => (
         <ul key={section.label} role="group" aria-label={section.label}>
-          <li className="kit-group" role="presentation">
+          <li className="wisp-group" role="presentation">
             {section.label}
-            <span className="kit-badge">{section.items.length}</span>
+            <span className="wisp-badge">{section.items.length}</span>
           </li>
           {section.items.map((item, i) => (
             <ResultRow

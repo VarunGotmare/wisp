@@ -1,15 +1,15 @@
-/* Kit launch site: shared helpers, scroll-in, shortcut strip and the speed race. No dependencies. */
+/* Wisp launch site: shared helpers, scroll-in, shortcut strip and the speed race. No dependencies. */
 (function () {
   "use strict";
   var reduce = window.matchMedia("(prefers-reduced-motion: reduce)");
-  var Kit = (window.Kit = window.Kit || {});
-  Kit.reduce = function () { return reduce.matches; };
-  Kit.$ = function (id) { return document.getElementById(id); };
-  Kit.isTouch = window.matchMedia("(hover: none)").matches;
+  var Wisp = (window.Wisp = window.Wisp || {});
+  Wisp.reduce = function () { return reduce.matches; };
+  Wisp.$ = function (id) { return document.getElementById(id); };
+  Wisp.isTouch = window.matchMedia("(hover: none)").matches;
 
   /* ---- Toast + clipboard ---------------------------------------------------- */
-  var toastEl = Kit.$("toast"), toastTimer = 0;
-  Kit.toast = function (msg, colour) {
+  var toastEl = Wisp.$("toast"), toastTimer = 0;
+  Wisp.toast = function (msg, colour) {
     if (!toastEl) return;
     toastEl.textContent = "";
     var dot = document.createElement("i");
@@ -19,7 +19,7 @@
     clearTimeout(toastTimer);
     toastTimer = setTimeout(function () { toastEl.classList.remove("show"); }, 1900);
   };
-  Kit.copy = function (text) {
+  Wisp.copy = function (text) {
     function fallback() {
       var ta = document.createElement("textarea");
       ta.value = text; ta.setAttribute("readonly", ""); ta.style.cssText = "position:fixed;left:-999px;top:0;opacity:0";
@@ -43,7 +43,7 @@
   }
 
   /* ---- Shortcut strip: keys light up as you press them -------------------------- */
-  var grid = Kit.$("sc-grid");
+  var grid = Wisp.$("sc-grid");
   if (grid) {
     var cards = Array.prototype.slice.call(grid.querySelectorAll(".sc"));
     var down = {};
@@ -104,7 +104,7 @@
   }
 
   /* ---- Speed race ------------------------------------------------------------------ */
-  var race = Kit.$("race");
+  var race = Wisp.$("race");
   if (race) {
     // Medians from docs/perf.md (ms): time until the window is on screen.
     var DATA = [
@@ -114,7 +114,7 @@
     ];
     var SLOW = 30; // shown 30x slower
     var sel = 0, raf = 0;
-    var bB = Kit.$("lane-b"), bA = Kit.$("lane-a"), vB = Kit.$("val-b"), vA = Kit.$("val-a"), note = Kit.$("race-note"), go = Kit.$("race-go");
+    var bB = Wisp.$("lane-b"), bA = Wisp.$("lane-a"), vB = Wisp.$("val-b"), vA = Wisp.$("val-a"), note = Wisp.$("race-note"), go = Wisp.$("race-go");
     var segBtns = Array.prototype.slice.call(race.querySelectorAll(".seg button"));
     function fmtMs(n) { return (n >= 100 ? n.toFixed(0) : n.toFixed(1)) + " ms"; }
     function ratio(d) { var r = d.before / d.after; return r >= 10 ? String(Math.round(r)) : String(Math.round(r * 10) / 10).replace(/\.0$/, ""); }

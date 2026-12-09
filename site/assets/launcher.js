@@ -1,7 +1,7 @@
-/* Kit launch site: the typeable launcher in the hero. Fake data, real input. */
+/* Wisp launch site: the typeable launcher in the hero. Fake data, real input. */
 (function () {
   "use strict";
-  var Kit = window.Kit, $ = Kit.$;
+  var Wisp = window.Wisp, $ = Wisp.$;
   var L = $("launcher");
   if (!L) return;
   var input = $("l-input"), pane = $("l-list"), tabs = $("l-tabs"), status = $("l-status"), hintsEl = $("l-hints"),
@@ -14,7 +14,7 @@
   var ENTER = ic("arrow-elbow-down-left"), UP = ic("arrow-up"), DOWN = ic("arrow-down");
 
   /* ---- Pretend index --------------------------------------------------------------- */
-  var ROOT = "C:\\Users\\Public\\KitDemo\\";
+  var ROOT = "C:\\Users\\Public\\WispDemo\\";
   var APPS = ["Notepad", "Windows Terminal", "Calculator", "Paint", "Settings", "Microsoft Edge", "Visual Studio Code", "Task Manager", "Snipping Tool"];
   var CMDS = ["Lock", "Sleep", "Restart", "Shut down", "Empty Recycle Bin"];
   // [name, folder under ROOT, TYPE, icon]
@@ -28,7 +28,7 @@
     ["resume.pdf", "files", "PDF", "file-pdf"],
     ["notes.txt", "files", "TXT", "file"],
     ["holiday-photos", "files", "", "folder"],
-    ["README.md", "kit", "MD", "file"]
+    ["README.md", "wisp", "MD", "file"]
   ];
   var RECENT_ORDER = [["app", 0], ["file", 1], ["app", 1], ["file", 0]];
 
@@ -114,12 +114,12 @@
     }
     return "hsl(" + Math.round(h) + ", " + Math.round(s * 100) + "%, " + Math.round(l * 100) + "%)";
   }
-  Kit.hexOf = function (r, g, b) { return "#" + [r, g, b].map(function (v) { return ("0" + v.toString(16)).slice(-2); }).join("").toUpperCase(); };
+  Wisp.hexOf = function (r, g, b) { return "#" + [r, g, b].map(function (v) { return ("0" + v.toString(16)).slice(-2); }).join("").toUpperCase(); };
   function contrast(c) { return (0.299 * c.r + 0.587 * c.g + 0.114 * c.b) > 150 ? "#141416" : "#ffffff"; }
 
   /* ---- Rendering ------------------------------------------------------------------ */
   var tab = "all", items = [], sel = 0, auto = true, autoGen = 0, lastColour = parseHex("#6fd69a");
-  var TABS = { all: null, app: ["squares-four", "Apps", "var(--kit-cat-app)"], file: ["file", "Files", "var(--kit-cat-file)"], cmd: ["power", "Commands", "var(--kit-cat-command)"], col: ["eyedropper", "Colour", "var(--kit-cat-clipboard)"] };
+  var TABS = { all: null, app: ["squares-four", "Apps", "var(--wisp-cat-app)"], file: ["file", "Files", "var(--wisp-cat-file)"], cmd: ["power", "Commands", "var(--wisp-cat-command)"], col: ["eyedropper", "Colour", "var(--wisp-cat-clipboard)"] };
   var HINTS_OPEN = hint(key(ENTER), "Open") + hint(key(UP) + key(DOWN), "Move") + hint(key("Alt") + key("A–P"), "Scope", 1) + hint(key("Esc"), "Clear");
   var HINTS_COPY = hint(key(ENTER), "Copy") + hint(key(UP) + key(DOWN), "Move") + hint(key("Esc"), "Clear");
   var nid = 0;
@@ -168,15 +168,15 @@
     }
     // Apps, commands, files
     var sets = [];
-    if (wantAll || tab === "app") sets.push(["Apps", "app", APPS.map(function (n, i) { return { name: n, idx: i }; }), "var(--kit-cat-app)", "app-window"]);
-    if (wantAll || tab === "cmd") sets.push(["Commands", "cmd", CMDS.map(function (n, i) { return { name: n, idx: i }; }), "var(--kit-cat-command)", "power"]);
-    if (wantAll || tab === "file") sets.push(["Files", "file", FILES.map(function (f, i) { return { name: f[0], path: ROOT + f[1], f: f, idx: i }; }), "var(--kit-cat-file)", "file"]);
+    if (wantAll || tab === "app") sets.push(["Apps", "app", APPS.map(function (n, i) { return { name: n, idx: i }; }), "var(--wisp-cat-app)", "app-window"]);
+    if (wantAll || tab === "cmd") sets.push(["Commands", "cmd", CMDS.map(function (n, i) { return { name: n, idx: i }; }), "var(--wisp-cat-command)", "power"]);
+    if (wantAll || tab === "file") sets.push(["Files", "file", FILES.map(function (f, i) { return { name: f[0], path: ROOT + f[1], f: f, idx: i }; }), "var(--wisp-cat-file)", "file"]);
     var total = 0;
     if (empty && wantAll) {
       var rec = RECENT_ORDER.map(function (r) {
-        if (r[0] === "app") return { name: esc(APPS[r[1]]), icon: "app-window", colour: "var(--kit-cat-app)", tag: "App", run: true, label: APPS[r[1]] };
+        if (r[0] === "app") return { name: esc(APPS[r[1]]), icon: "app-window", colour: "var(--wisp-cat-app)", tag: "App", run: true, label: APPS[r[1]] };
         var f = FILES[r[1]];
-        return { name: esc(f[0]), icon: f[3], colour: "var(--kit-cat-file)", path: ROOT + f[1], tag: f[2], run: true, label: f[0] };
+        return { name: esc(f[0]), icon: f[3], colour: "var(--wisp-cat-file)", path: ROOT + f[1], tag: f[2], run: true, label: f[0] };
       });
       pushRows("Recent", rec, rec.length);
       out.status = "Recent"; out.count = 0;
@@ -238,8 +238,8 @@
 
   function activate(i) {
     var it = items[i]; if (!it) return;
-    if (it.copy) { Kit.copy(it.copy); Kit.toast("Copied " + it.copy, it.colour); }
-    else Kit.toast("Pretend-" + (/^(Lock|Sleep|Restart|Shut down|Empty)/.test(it.label) ? "ran " : "opened ") + it.label);
+    if (it.copy) { Wisp.copy(it.copy); Wisp.toast("Copied " + it.copy, it.colour); }
+    else Wisp.toast("Pretend-" + (/^(Lock|Sleep|Restart|Shut down|Empty)/.test(it.label) ? "ran " : "opened ") + it.label);
   }
 
   /* ---- Events ------------------------------------------------------------------- */
@@ -262,7 +262,7 @@
   });
   tabs.addEventListener("click", function (e) {
     var b = e.target.closest(".l-tab"); if (!b) return;
-    stopAuto(); setTab(b.getAttribute("data-tab")); if (!Kit.isTouch) input.focus({ preventScroll: true });
+    stopAuto(); setTab(b.getAttribute("data-tab")); if (!Wisp.isTouch) input.focus({ preventScroll: true });
   });
   pane.addEventListener("mousedown", function (e) { e.preventDefault(); }); // keep focus in the field
   pane.addEventListener("mousemove", function (e) {
@@ -278,21 +278,21 @@
 
   function typeInto(text, instant) {
     var g = ++autoGen;
-    if (instant || Kit.reduce()) { input.value = text; render(); return; }
+    if (instant || Wisp.reduce()) { input.value = text; render(); return; }
     input.value = ""; render(); var i = 0;
     (function step() { if (g !== autoGen) return; i++; input.value = text.slice(0, i); render(); if (i < text.length) setTimeout(step, 38); })();
   }
   chips.addEventListener("click", function (e) {
     var c = e.target.closest(".chip"); if (!c) return;
     stopAuto(); tab = "all"; typeInto(c.getAttribute("data-q"));
-    if (!Kit.isTouch) input.focus({ preventScroll: true });
+    if (!Wisp.isTouch) input.focus({ preventScroll: true });
   });
 
   /* Alt+Space and "/" bring the launcher up. */
   function focusLauncher(scroll) {
     stopAuto();
     var r = L.getBoundingClientRect(), inView = r.top < innerHeight * 0.8 && r.bottom > 80;
-    if (scroll && !inView) window.scrollTo({ top: 0, behavior: Kit.reduce() ? "auto" : "smooth" });
+    if (scroll && !inView) window.scrollTo({ top: 0, behavior: Wisp.reduce() ? "auto" : "smooth" });
     input.focus({ preventScroll: true });
   }
   document.addEventListener("keydown", function (e) {
@@ -327,6 +327,6 @@
   }
 
   render();
-  if (Kit.reduce()) { auto = false; autoShown = false; input.value = "report"; render(); L.classList.add("open"); }
+  if (Wisp.reduce()) { auto = false; autoShown = false; input.value = "report"; render(); L.classList.add("open"); }
   else demo();
 })();

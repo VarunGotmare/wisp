@@ -26,7 +26,7 @@ use windows::UI::Composition::Desktop::DesktopWindowTarget;
 use windows::UI::Composition::{CompositionRoundedRectangleGeometry, Compositor, SpriteVisual};
 use windows_numerics::Vector2;
 
-/// `--kit-radius-bar` and `--kit-radius-card` in tokens.css.
+/// `--wisp-radius-bar` and `--wisp-radius-card` in tokens.css.
 const BAR_RADIUS: f32 = 28.0;
 const CARD_RADIUS: f32 = 22.0;
 /// A window no taller than this (logical px) is the bar on its own.

@@ -104,7 +104,7 @@ fn build(app: &AppHandle) -> Result<(), String> {
     use tauri::{WebviewUrl, WebviewWindowBuilder};
     let window =
         WebviewWindowBuilder::new(app, LABEL, WebviewUrl::App("index.html?view=dock".into()))
-            .title("Kit bar")
+            .title("Wisp bar")
             .inner_size(classify::BAR_WIDTH_CAP, win::BAR_H)
             .decorations(false)
             .transparent(true)
@@ -222,7 +222,7 @@ fn explorer_paths() -> Vec<String> {
 }
 
 /// Rows for the bar: Explorer's open folders (Quick Switch) on top, then files
-/// and folders from Kit's file search.
+/// and folders from Wisp's file search.
 #[tauri::command(async)]
 pub fn dock_search(
     query: String,
@@ -412,9 +412,9 @@ pub fn dock_target() -> Option<classify::TargetKind> {
     None
 }
 
-/// The Tools menu's "Open Kit" and "Settings".
+/// The Tools menu's "Open Wisp" and "Settings".
 #[tauri::command]
-pub fn dock_open_kit(settings: bool, app: AppHandle) {
+pub fn dock_open_wisp(settings: bool, app: AppHandle) {
     crate::launcher::show(&app);
     if settings {
         use tauri::Emitter;

@@ -1,13 +1,13 @@
 [package]
-name = "kit"
-version = "0.1.0"
-description = "Kit: an all-in-one keyboard launcher and toolkit for Windows"
+name = "wisp"
+version = "0.2.0"
+description = "Wisp: an all-in-one keyboard launcher and toolkit for Windows"
 edition = "2021"
 license = "MIT"
 rust-version = "1.85"
 
 [lib]
-name = "kit_lib"
+name = "wisp_lib"
 crate-type = ["staticlib", "cdylib", "rlib"]
 
 [build-dependencies]

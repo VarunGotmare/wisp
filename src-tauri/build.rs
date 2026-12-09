@@ -53,7 +53,7 @@ const COMMANDS: &[&str] = &[
     "dock_release",
     "dock_fit",
     "dock_target",
-    "dock_open_kit",
+    "dock_open_wisp",
     "set_dock_options",
 ];
 

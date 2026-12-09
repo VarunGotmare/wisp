@@ -1,4 +1,4 @@
-//! The elevated half: `kit.exe --indexer <user SID>`.
+//! The elevated half: `wisp.exe --indexer <user SID>`.
 //!
 //! It only reads: MFT listings and journal changes go to the unelevated app
 //! over a named pipe that this one user may open. It writes no files, holds no
@@ -51,11 +51,11 @@ pub const FLAG: &str = "--indexer";
 const IDLE_EXIT: Duration = Duration::from_secs(10 * 60);
 const POLL: Duration = Duration::from_millis(750);
 /// Debug builds only: set to `1` to elevate a build outside Program Files.
-const DEV_FLAG: &str = "KIT_DEV_ELEVATE";
+const DEV_FLAG: &str = "WISP_DEV_ELEVATE";
 const PROFILE_LIST: &str = "SOFTWARE\\Microsoft\\Windows NT\\CurrentVersion\\ProfileList";
 
 pub fn pipe_name(sid: &str) -> String {
-    format!("\\\\.\\pipe\\kit-indexer-{sid}")
+    format!("\\\\.\\pipe\\wisp-indexer-{sid}")
 }
 
 /// A user account SID (local, domain or Entra ID) in string form, and nothing
@@ -105,7 +105,7 @@ fn may_elevate(exe: &Path, protected: &[PathBuf], dev_override: bool) -> bool {
 }
 
 /// Starts the helper through UAC. Fails if the user declines, and with
-/// `PermissionDenied` if this copy of Kit must not be elevated.
+/// `PermissionDenied` if this copy of Wisp must not be elevated.
 pub fn launch_elevated() -> io::Result<()> {
     let own = std::env::current_exe()?;
     // Asked of Windows: environment variables are the user's to set.
@@ -113,11 +113,11 @@ pub fn launch_elevated() -> io::Result<()> {
         .into_iter()
         .filter_map(known_folder)
         .collect();
-    let dev = cfg!(debug_assertions) && std::env::var_os(DEV_FLAG).is_some_and(|v| v == "1");
+    let dev = cfg!(debug_assertions) && crate::env::var_os(DEV_FLAG).is_some_and(|v| v == "1");
     if !may_elevate(&own, &protected, dev) {
         return Err(io::Error::new(
             io::ErrorKind::PermissionDenied,
-            "Whole drives need Kit installed in Program Files",
+            "Whole drives need Wisp installed in Program Files",
         ));
     }
     let exe = HSTRING::from(own.as_os_str());
@@ -136,8 +136,8 @@ pub fn launch_elevated() -> io::Result<()> {
 }
 
 pub(super) fn create_pipe(name: &str, sid: &str) -> io::Result<File> {
-    // Owned by Administrators, which is how Kit knows an elevated process made
-    // it. Without admin rights (tests) that is not allowed, and Kit refuses
+    // Owned by Administrators, which is how Wisp knows an elevated process made
+    // it. Without admin rights (tests) that is not allowed, and Wisp refuses
     // the resulting pipe.
     match create_owned_pipe(name, sid, "O:BA") {
         Err(e) if e.raw_os_error() == Some(ERROR_INVALID_OWNER.0 as i32) => {
@@ -149,7 +149,7 @@ pub(super) fn create_pipe(name: &str, sid: &str) -> io::Result<File> {
 
 fn create_owned_pipe(name: &str, sid: &str, owner: &str) -> io::Result<File> {
     // Full access for SYSTEM, read/write for the one user, nobody else. The
-    // medium label lets their unelevated Kit write the handshake.
+    // medium label lets their unelevated Wisp write the handshake.
     let sddl = HSTRING::from(format!(
         "{owner}D:P(A;;FA;;;SY)(A;;FRFW;;;{sid})S:(ML;;NW;;;ME)"
     ));
@@ -481,13 +481,13 @@ mod tests {
     fn only_elevates_from_protected_folders() {
         let protected = [PathBuf::from("C:\\Program Files")];
         let may = |exe: &str| may_elevate(Path::new(exe), &protected, false);
-        assert!(may("C:\\Program Files\\Kit\\kit.exe"));
-        assert!(may("c:\\program files\\Kit\\kit.exe"));
-        assert!(!may("C:\\Users\\me\\AppData\\Local\\Kit\\kit.exe"));
-        assert!(!may("C:\\Program Files Evil\\kit.exe"));
-        assert!(!may("C:\\Program Files\\..\\Temp\\kit.exe"));
-        assert!(!may("D:\\dev\\kit\\target\\debug\\kit.exe"));
-        let dev = Path::new("D:\\dev\\kit.exe");
+        assert!(may("C:\\Program Files\\Wisp\\wisp.exe"));
+        assert!(may("c:\\program files\\Wisp\\wisp.exe"));
+        assert!(!may("C:\\Users\\me\\AppData\\Local\\Wisp\\wisp.exe"));
+        assert!(!may("C:\\Program Files Evil\\wisp.exe"));
+        assert!(!may("C:\\Program Files\\..\\Temp\\wisp.exe"));
+        assert!(!may("D:\\dev\\kit\\target\\debug\\wisp.exe"));
+        let dev = Path::new("D:\\dev\\wisp.exe");
         assert!(may_elevate(dev, &protected, true));
     }
 

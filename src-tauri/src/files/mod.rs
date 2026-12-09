@@ -1,5 +1,5 @@
 //! File search. [`backend`] uses the system's index when there is one
-//! (Everything on Windows, Spotlight on macOS); otherwise Kit's own:
+//! (Everything on Windows, Spotlight on macOS); otherwise Wisp's own:
 //!
 //! - Whole drives: an elevated helper ([`helper`]) streams each NTFS volume's
 //!   Master File Table, then its USN journal, over a pipe. The index, the
@@ -42,7 +42,7 @@ use std::time::{Duration, Instant};
 /// hung one cannot slow every keystroke.
 const MAX_FAILURES: u32 = 2;
 const BACK_OFF: Duration = Duration::from_secs(10);
-/// How long a just-started engine is given to open before Kit does without.
+/// How long a just-started engine is given to open before Wisp does without.
 const START_WAIT: Duration = Duration::from_secs(10);
 
 #[derive(Debug, Clone, Serialize)]
@@ -53,7 +53,7 @@ pub struct Status {
     pub indexing: bool,
     pub files: usize,
     pub problem: Option<String>,
-    /// "Everything", "Spotlight" or "Kit".
+    /// "Everything", "Spotlight" or "Wisp".
     pub backend: &'static str,
     /// Why the wanted system engine is not used: "notInstalled" or
     /// "notRunning".
@@ -127,10 +127,10 @@ impl FileSearch {
         this
     }
 
-    /// Starts or stops Kit's indexer to suit `backend`. A closed system engine
+    /// Starts or stops Wisp's indexer to suit `backend`. A closed system engine
     /// is started first, and waited for, so it can make the indexer needless.
     fn apply(&self, backend: FilesBackend, full_drive_index: bool) {
-        let start = backend != FilesBackend::Kit
+        let start = backend != FilesBackend::Wisp
             && !self.engine_available()
             && !self.0.started_engine.load(Ordering::SeqCst)
             && self.0.engine.as_ref().is_some_and(|e| e.start());
@@ -186,7 +186,7 @@ impl FileSearch {
         self.apply(backend, full_drive_index);
     }
 
-    /// Turns whole-drive search on or off, as far as the backend needs Kit's
+    /// Turns whole-drive search on or off, as far as the backend needs Wisp's
     /// own index for it.
     pub fn set_full_drive_index(&self, enabled: bool) {
         if !enabled {
@@ -198,7 +198,7 @@ impl FileSearch {
 
     /// What to suggest when the system engine is wanted but not there.
     pub fn missing_engine(&self) -> Option<Missing> {
-        if *read(&self.0.backend) == FilesBackend::Kit {
+        if *read(&self.0.backend) == FilesBackend::Wisp {
             return None;
         }
         self.0.engine.as_ref()?.missing()
@@ -223,7 +223,7 @@ impl FileSearch {
     }
 
     fn find(&self, text: &str, opened: &[&str], limit: usize) -> Vec<Hit> {
-        // What the engine found, when Kit's index should add to it: it ran
+        // What the engine found, when Wisp's index should add to it: it ran
         // out of time, or found nothing.
         let mut hits = Vec::new();
         if let Some(engine) = self.engine() {
@@ -302,7 +302,7 @@ impl FileSearch {
                 || self.0.listing.load(Ordering::SeqCst),
             files,
             problem: lock(&self.0.problem).clone(),
-            backend: "Kit",
+            backend: "Wisp",
             missing: self.missing_engine().map(|m| match m {
                 Missing::NotInstalled => "notInstalled",
                 Missing::NotRunning(_) => "notRunning",
@@ -332,7 +332,7 @@ impl FileSearch {
         self.0.walking.store(false, Ordering::SeqCst);
     }
 
-    /// First walk, then apply watcher events for as long as Kit runs.
+    /// First walk, then apply watcher events for as long as Wisp runs.
     fn watch_folders(&self) {
         let this = self.clone();
         std::thread::spawn(move || {
@@ -771,9 +771,9 @@ mod tests {
         assert_eq!(working.status().backend, "Fake");
         assert!(!working.offers_drives());
 
-        let chosen_kit = service(engine(), FilesBackend::Kit);
-        assert_eq!(first(&chosen_kit), own);
-        assert_eq!(chosen_kit.status().backend, "Kit");
+        let chosen_wisp = service(engine(), FilesBackend::Wisp);
+        assert_eq!(first(&chosen_wisp), own);
+        assert_eq!(chosen_wisp.status().backend, "Wisp");
 
         let absent = Fake {
             absent: true,
@@ -794,7 +794,7 @@ mod tests {
         }
         assert!(broken.engine().is_none(), "should be resting");
 
-        // A pass that runs out of time, or no match: Kit's index fills in.
+        // A pass that runs out of time, or no match: Wisp's index fills in.
         for slow_loose in [true, false] {
             let engine = Fake {
                 slow_loose,

@@ -117,7 +117,7 @@ pub fn run_as_admin(path: &str) -> Result<(), String> {
     ))
 }
 
-/// Full path of a Windows program: a bare name would be looked for in Kit's
+/// Full path of a Windows program: a bare name would be looked for in Wisp's
 /// own folder first.
 #[cfg(windows)]
 fn system_program(folder: &windows::core::GUID, name: &str) -> Result<std::path::PathBuf, String> {

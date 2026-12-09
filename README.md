@@ -1,4 +1,4 @@
-# Kit
+# Wisp
 
 An all-in-one toolkit for Windows 11. At its core is a keyboard launcher
 in the spirit of Spotlight and Flow Launcher: press **Alt+Space**, type, and
@@ -23,7 +23,7 @@ Built with Tauri 2 (Rust), React and TypeScript (Vite).
 
 | Key | Action |
 | --- | --- |
-| Alt+Space | Show or hide Kit (you can change this in Settings) |
+| Alt+Space | Show or hide Wisp (you can change this in Settings) |
 | Up / Down (or Ctrl+P / Ctrl+N) | Move the selection |
 | Enter | Run the selected result |
 | Alt+1 … Alt+9 | Run result 1 to 9 |
@@ -32,10 +32,10 @@ Built with Tauri 2 (Rust), React and TypeScript (Vite).
 | Tab / Shift+Tab | Complete a row that takes arguments, otherwise next / previous tool in the tab strip |
 | Alt+A / F / P / C, Alt+0 | Open Apps, Files, Commands, Colour, or All |
 | `/apps `, `/files `, `/commands ` | Search inside one scope (Backspace removes it) |
-| Esc | Cancel a confirmation, clear the query or scope, then hide Kit |
+| Esc | Cancel a confirmation, clear the query or scope, then hide Wisp |
 
-Kit also hides when you click somewhere else. It lives in the system tray;
-right-click the tray icon for **Show Kit**, **Settings…** and **Quit Kit**.
+Wisp also hides when you click somewhere else. It lives in the system tray;
+right-click the tray icon for **Show Wisp**, **Settings…** and **Quit Wisp**.
 
 ## Tray flyout and Settings
 
@@ -50,7 +50,7 @@ elsewhere to close it.
 **Settings** is its own window (taskbar entry, resizable): General (start at
 sign-in, theme, accent, launcher hotkey), Search & files (backend, excluded
 folders), Explorer & dialogs, Colour picker, Brightness, Shortcuts and About.
-Open it from the flyout, the tray menu or the launcher (type `kit settings`).
+Open it from the flyout, the tray menu or the launcher (type `wisp settings`).
 Every change applies at once and is saved to `settings.json`.
 
 Brightness shortcuts: **Ctrl+Alt+Up / Down** raise and lower every monitor by
@@ -78,13 +78,13 @@ Excluded folders (`excludedFolders` in `settings.json`) are folders such as
   precisely, wheel down to close. Only the pixels shown are read, and nothing is
   saved. As in PowerToys, clicks over a window running as administrator reach
   that window. PowerToys Color Picker uses the same shortcut: turn it off there,
-  or change Kit's in Settings.
+  or change Wisp's in Settings.
 - **Shortcuts Windows refuses:** when `RegisterHotKey` fails (`Win+Shift+C` is
-  often already taken), Kit listens with a low-level keyboard hook instead, as
+  often already taken), Wisp listens with a low-level keyboard hook instead, as
   PowerToys does, and Settings says **Active (keyboard hook)**. The hook only
-  compares key presses with Kit's shortcuts; nothing is stored, logged or sent.
+  compares key presses with Wisp's shortcuts; nothing is stored, logged or sent.
   One limit: while a window running as administrator has focus, Windows hides
-  its keys from an unelevated Kit, so a hooked shortcut does nothing there.
+  its keys from an unelevated Wisp, so a hooked shortcut does nothing there.
   Only shortcuts with Ctrl, Alt or Win (or an F-key) are hooked, never system
   chords such as Alt+Tab or Alt+F4, and not Ctrl+Alt on AltGr layouts.
 - **Colour view:** also opens when you type `#hex`, `rgb()`, `hsl()`, `hsv()`,
@@ -94,7 +94,7 @@ Excluded folders (`excludedFolders` in `settings.json`) are folders such as
 
 ## Search bar in file dialogs and Explorer
 
-Like Listary, Kit docks a small search bar to every Open / Save / Browse dialog (centred under it) and to the
+Like Listary, Wisp docks a small search bar to every Open / Save / Browse dialog (centred under it) and to the
 bottom-right corner of File Explorer windows. Type a few letters, then pick a folder to send the dialog or
 Explorer window there, or a file to put its name in the dialog (Shift+Enter opens it at once; in Explorer a file
 opens). Folders of open Explorer windows are offered first (Quick Switch).
@@ -102,19 +102,19 @@ opens). Folders of open Explorer windows are offered first (Quick Switch).
 - `/` while a dialog or Explorer has the keyboard (and focus is not in a text box) focuses the bar and eats the
   `/`; so does the launcher hotkey. Esc gives the keyboard back.
 - `Ctrl+1` to `Ctrl+9` pick a row; `Ctrl+D` stars a folder; the buttons show favourites, recent folders and tools.
-- Settings: `dialogBar.enabled`, `explorerBar.enabled` and `activationKey` in `settings.json` (also in Kit's
+- Settings: `dialogBar.enabled`, `explorerBar.enabled` and `activationKey` in `settings.json` (also in Wisp's
   settings screen). Empty `activationKey` turns the `/` shortcut off.
 - It follows the window with out-of-process window event hooks (no DLL injected) and does nothing while no
-  dialog or Explorer window is in front. Elevated windows are left alone unless Kit is elevated too.
+  dialog or Explorer window is in front. Elevated windows are left alone unless Wisp is elevated too.
 - Not covered: the old tree-style "Browse for folder" box, and windows of other shells.
 
 ## File search
 
-If [Everything](https://www.voidtools.com/) is installed (1.4, or 1.5 alpha), Kit
-searches with it: whole drives, no admin prompt. Kit talks to it over its window
+If [Everything](https://www.voidtools.com/) is installed (1.4, or 1.5 alpha), Wisp
+searches with it: whole drives, no admin prompt. Wisp talks to it over its window
 message IPC, so there is no DLL to ship. The IPC window belongs to the Everything
-client, not its service, so if the client is closed Kit starts it once in the
-background (`Everything.exe -startup`). Otherwise Kit uses its own filename
+client, not its service, so if the client is closed Wisp starts it once in the
+background (`Everything.exe -startup`). Otherwise Wisp uses its own filename
 index, the way Listary does. It does not use Windows Search, and it never
 installs Everything; `/files` and Settings show a one-line hint instead.
 
@@ -122,48 +122,48 @@ installs Everything; `/files` and Settings show a one-line hint instead.
 
 | Value | Searches with |
 | --- | --- |
-| `auto` (default) | Everything when running, else Kit's index |
-| `everything` | Everything; without it, your folders only. Kit's elevated indexer never starts |
-| `kit` | Kit's index only |
+| `auto` (default) | Everything when running, else Wisp's index |
+| `everything` | Everything; without it, your folders only. Wisp's elevated indexer never starts |
+| `wisp` | Wisp's index only (`kit`, the old name, still works) |
 
-Kit sends Everything a few queries at once (your profile folder, all drives,
+Wisp sends Everything a few queries at once (your profile folder, all drives,
 abbreviations, and `ppt`-style words as extensions), each capped at 500 newest
 candidates and excluding the skipped folders below, then applies its own ranking.
 After 300 ms it keeps what has arrived and adds matches from its own index. If
 nothing arrives twice in a row, Everything is left alone for 10 seconds.
 
-On macOS the same setting uses Spotlight (`mdfind`). This is untested: Kit has
+On macOS the same setting uses Spotlight (`mdfind`). This is untested: Wisp has
 only been built and run on Windows.
 
 The rules below apply to either:
 
 - Keywords match word starts and abbreviations, across the name and the folders
-  above it, and all must match: `kit rd` finds `kit\README.md`, `ppt q3` finds
+  above it, and all must match: `wisp rd` finds `wisp\README.md`, `ppt q3` finds
   `Q3 deck.pptx`. Recently changed and often opened files rank higher.
 - Skipped by default: `Windows`, `$Recycle.Bin`, `node_modules`, `.git`,
   `AppData\Local`, `AppData\LocalLow`, cache folders under `AppData`, build output
   and package stores (`target`, `dist`, `.next`, `__pycache__`, `.venv`,
   `.cargo\registry`, `.rustup\toolchains`), and protected system files. Files
   under `Program Files`, `ProgramData` and `AppData` rank below your own.
-- Out of the box Kit walks Desktop, Documents, Downloads, Pictures, Videos,
+- Out of the box Wisp walks Desktop, Documents, Downloads, Pictures, Videos,
   Music and OneDrive, and watches them for changes. No admin needed.
-- **Whole drives** is opt-in (Settings, or the row in `/files`). Kit then
-  starts `kit.exe --indexer` through one UAC prompt. It lists each fixed NTFS
+- **Whole drives** is opt-in (Settings, or the row in `/files`). Wisp then
+  starts `wisp.exe --indexer` through one UAC prompt. It lists each fixed NTFS
   drive's Master File Table and follows the USN change journal. Declining, or a
   non-NTFS drive, leaves the folder walk in place.
 
 ### Why an elevated helper, not a service
 
-Kit itself never runs as admin. The helper is the same program in a second
-mode: nothing to install and nothing left registered. Kit only elevates itself
+Wisp itself never runs as admin. The helper is the same program in a second
+mode: nothing to install and nothing left registered. Wisp only elevates itself
 when it is installed under `Program Files` (both installers do that), so an
 unelevated program cannot swap what the UAC prompt runs. The cost is one UAC
 prompt per Windows session.
-The helper stays up while Kit runs and exits ten minutes after Kit goes away.
+The helper stays up while Wisp runs and exits ten minutes after Wisp goes away.
 
-It only reads. Records go to Kit over a named pipe that only your user (and
+It only reads. Records go to Wisp over a named pipe that only your user (and
 SYSTEM) can open and that refuses remote clients; the index and snapshot are
-built and written by unelevated Kit. Kit only talks to a pipe owned by
+built and written by unelevated Wisp. Wisp only talks to a pipe owned by
 Administrators or SYSTEM, so another program cannot pose as the helper.
 
 Reading the Master File Table ignores folder permissions. The helper leaves out
@@ -172,9 +172,9 @@ fixed drives are listed even where you could not open the folder**. While the
 helper runs, other programs running as you could ask it for the same listing.
 
 A development build is not under `Program Files`: to try whole-drive search
-with a debug build, set `KIT_DEV_ELEVATE=1`. Release builds ignore it.
+with a debug build, set `WISP_DEV_ELEVATE=1`. Release builds ignore it.
 
-In development the running helper keeps `kit.exe` locked: turn whole-drive
+In development the running helper keeps `wisp.exe` locked: turn whole-drive
 search off before rebuilding.
 
 ## Requirements
@@ -202,7 +202,23 @@ npm run tauri build
 
 Installers are written to `src-tauri/target/release/bundle/` (`nsis/` and
 `msi/`). Both install for all users into `Program Files`, so installing needs
-admin. Uninstall an older per-user copy (in `%LOCALAPPDATA%\Kit`) first.
+admin. Uninstall an older per-user copy (in `%LOCALAPPDATA%\Wisp`) first.
+
+### Coming from Kit (before 0.2.0)
+
+Wisp was called Kit until 0.2.0. The NSIS installer stops a running `kit.exe`
+and runs Kit's uninstaller silently before it installs Wisp (a Kit that was
+installed per machine, in `Program Files\Kit`), so you do not end up with both.
+The MSI does not do this: uninstall Kit first if you use it.
+
+The first time Wisp starts it copies `settings.json`, `dock.json` (favourite
+and recent folders), `colors.json` (colour history) and `usage.json` (launch
+counts) from `%APPDATA%pp.kit.launcher\` to `%APPDATA%pp.wisp.launcher\`,
+only if Wisp has none of them yet. Kit's folder is left in place. A "start when
+I sign in" entry that Kit made (the `Kit` value under the Run key) is replaced
+by Wisp's, so only one of them starts. The old `kit` file-search value and
+`kit settings` still work. Debug builds also read the old `KIT_*` environment
+variables; release builds only read `WISP_*`.
 
 ## Checks
 
@@ -223,13 +239,13 @@ cargo test --release indexes_real_c_drive -- --ignored --nocapture
 
 | File | Folder |
 | --- | --- |
-| `settings.json` (hotkeys, theme, file search, brightness, …) | `%APPDATA%\app.kit.launcher\` |
-| `usage.json` (launch counts) | `%APPDATA%\app.kit.launcher\` |
-| `files-index.bin` (drive index snapshot) | `%LOCALAPPDATA%\app.kit.launcher\` |
-| `icons\*.png` (icon cache) | `%LOCALAPPDATA%\app.kit.launcher\` |
+| `settings.json` (hotkeys, theme, file search, brightness, …) | `%APPDATA%\app.wisp.launcher\` |
+| `usage.json` (launch counts) | `%APPDATA%\app.wisp.launcher\` |
+| `files-index.bin` (drive index snapshot) | `%LOCALAPPDATA%\app.wisp.launcher\` |
+| `icons\*.png` (icon cache) | `%LOCALAPPDATA%\app.wisp.launcher\` |
 
 Delete the icon folder to rebuild the icon cache. The app index refreshes
-when Kit opens if it is more than 10 minutes old.
+when Wisp opens if it is more than 10 minutes old.
 
 ## Project layout
 
@@ -242,7 +258,7 @@ src/                       React UI
                            pages (`flyout.html`, `settings.html`) and styles
   lib/api.ts               typed wrappers for Tauri commands and events
   lib/types.ts             mirrors the Rust result types
-  styles/tokens.css        colours, sizes, fonts (--kit-* variables)
+  styles/tokens.css        colours, sizes, fonts (--wisp-* variables)
   styles/app.css           component styles, built only on the tokens
   styles/surfaces.css      controls shared by the flyout and Settings
 src-tauri/src/
@@ -264,19 +280,19 @@ src-tauri/src/
 ### Look
 
 The design lives in `design/` (liquid glass); the app's `src/styles/tokens.css`
-is a copy of `design/tokens.css`, so edit the design file first. Kit follows the
+is a copy of `design/tokens.css`, so edit the design file first. Wisp follows the
 Windows light/dark setting live. CSS cannot blur the desktop from WebView2, so
 the blur is native: a composition backdrop behind the webview, clipped to the
-card's 22px corners (`win/backdrop.rs`). If that cannot be created Kit falls
+card's 22px corners (`win/backdrop.rs`). If that cannot be created Wisp falls
 back to system acrylic with Windows' 8px corners. There is no outer shadow. With
 Windows transparency effects off, or on battery saver, the card turns solid.
 Fonts (Inter, JetBrains Mono, SIL OFL 1.1) are bundled from Fontsource; licence
 texts are in `public/licenses/`.
 
-In a debug build, `KIT_DEV_SHOW=1` shows the window at startup, without taking
-focus, and keeps it open for visual checks. `KIT_DEV_FLYOUT=1` does the same for
-the tray flyout, and `KIT_DEV_SETTINGS=<section>` (e.g. `brightness`) opens
-Settings at startup. `KIT_DEV_FILES=<folder>` indexes
+In a debug build, `WISP_DEV_SHOW=1` shows the window at startup, without taking
+focus, and keeps it open for visual checks. `WISP_DEV_FLYOUT=1` does the same for
+the tray flyout, and `WISP_DEV_SETTINGS=<section>` (e.g. `brightness`) opens
+Settings at startup. `WISP_DEV_FILES=<folder>` indexes
 only `<folder>\files`, with no usage history or drive indexing, for screenshots
 with sample data.
 

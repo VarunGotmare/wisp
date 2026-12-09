@@ -156,7 +156,7 @@ fn index_drives_row() -> Candidate {
     }
 }
 
-/// One line offering the faster search; Kit never installs it.
+/// One line offering the faster search; Wisp never installs it.
 fn everything_row(missing: Missing) -> Candidate {
     let (title, subtitle, action) = match missing {
         Missing::NotInstalled => (

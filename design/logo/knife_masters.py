@@ -1,4 +1,4 @@
-"""Pixel masters for the Kit pocket-knife mark. Every grid keeps a 1px clear
+"""Pixel masters for the Wisp pocket-knife mark. Every grid keeps a 1px clear
 margin (2px at 32/48) so the .ico keyline fits without clipping.
 16 and 24 are placed pixel by pixel; 32 and 48 are shapes drawn on the native grid."""
 
@@ -230,20 +230,22 @@ VARIANTS = {
 }
 PICK = "a"
 
-# 2px-stroke pixel wordmark, x-height 8 of 12 rows.
+# 2px-stroke pixel wordmark "wisp": x-height 8 rows, the i dot above it and the p descender below (14 rows).
 WORD = """
-##.......##.......
-##.......##...##..
-##............##..
-##.......##...##..
-##..##...##.######
-##.##....##.######
-####.....##...##..
-####.....##...##..
-##.##....##...##..
-##..##...##...##..
-##...##..##...####
-##...##..##....###
+..............................
+............##................
+............##................
+..............................
+##......##..##...####...#####.
+##......##..##..##..##..##..##
+##......##..##..##......##..##
+##..##..##..##...###....##..##
+##..##..##..##....###...##..##
+##.####.##..##......##..##..##
+.###..###...##..##..##..#####.
+..##..##....##...####...##....
+........................##....
+........................##....
 """.split()
 
 

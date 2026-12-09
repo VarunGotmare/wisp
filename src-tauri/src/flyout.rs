@@ -1,5 +1,5 @@
 //! The tray flyout: quick tools above the taskbar, opened by a left click on
-//! Kit's tray icon (see `src/flyout`).
+//! Wisp's tray icon (see `src/flyout`).
 //!
 //! One small frameless window with the launcher's glass. It is created hidden
 //! at startup and only shown and hidden after that, so a click opens it at
@@ -36,10 +36,10 @@ struct State {
     blurred_at: Mutex<Option<Instant>>,
 }
 
-/// `KIT_DEV_FLYOUT=1` in a debug build opens the flyout at startup and keeps it
+/// `WISP_DEV_FLYOUT=1` in a debug build opens the flyout at startup and keeps it
 /// open, for screenshots.
 pub fn pinned() -> bool {
-    cfg!(debug_assertions) && std::env::var_os("KIT_DEV_FLYOUT").is_some()
+    cfg!(debug_assertions) && crate::env::var_os("WISP_DEV_FLYOUT").is_some()
 }
 
 fn lock<T>(m: &Mutex<T>) -> std::sync::MutexGuard<'_, T> {
@@ -67,7 +67,7 @@ pub fn setup(app: &AppHandle) -> tauri::Result<()> {
 
 fn build(app: &AppHandle) -> tauri::Result<()> {
     let win = WebviewWindowBuilder::new(app, LABEL, WebviewUrl::App("flyout.html".into()))
-        .title("Kit flyout")
+        .title("Wisp flyout")
         .inner_size(WIDTH, 420.0)
         .decorations(false)
         .transparent(true)

@@ -198,7 +198,7 @@ pub fn start(app: AppHandle, bar: isize) -> Result<(), String> {
     BAR.store(bar, Ordering::Relaxed);
     let (ready, started) = mpsc::channel();
     std::thread::Builder::new()
-        .name("kit-dock".into())
+        .name("wisp-dock".into())
         .spawn(move || run(ready))
         .map_err(|e| e.to_string())?;
     started
@@ -284,7 +284,7 @@ unsafe extern "system" fn on_event(
 }
 
 /// Starts the trace clock at the moment Windows raised the event (`raised` is
-/// its tick count), so the time Kit's own hook queue added is counted too.
+/// its tick count), so the time Wisp's own hook queue added is counted too.
 fn trace_event(what: &str, raised: u32) {
     if crate::trace::enabled() {
         // SAFETY: a pure query.
@@ -331,8 +331,8 @@ unsafe fn process_elevated(process: windows::Win32::Foundation::HANDLE) -> Optio
     Some(elevation.TokenIsElevated != 0)
 }
 
-/// False for Kit's own windows and for programs Kit may not steer: an elevated
-/// one (when Kit is not elevated too) or one whose token it cannot read.
+/// False for Wisp's own windows and for programs Wisp may not steer: an elevated
+/// one (when Wisp is not elevated too) or one whose token it cannot read.
 fn accessible(hwnd: HWND) -> bool {
     let mut pid = 0u32;
     // SAFETY: queries only.
@@ -716,7 +716,7 @@ fn relayout() {
 fn take_focus() {
     let Some(_) = target() else { return };
     crate::trace::begin("dock-focus", "focus-bar");
-    // Makes Kit the last to have sent input, so Windows lets it take the
+    // Makes Wisp the last to have sent input, so Windows lets it take the
     // keyboard; it also stops a released Alt opening the target's menu bar.
     crate::win::keyhook::tap_mask_key();
     // SAFETY: asks Windows to bring our own window forward.

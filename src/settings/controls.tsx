@@ -127,7 +127,7 @@ export function Select<T extends string | number>({
           </option>
         ))}
       </select>
-      <CaretDownIcon style={{ position: "absolute", right: 11, top: 9, pointerEvents: "none", color: "var(--kit-fg-subtle)" }} />
+      <CaretDownIcon style={{ position: "absolute", right: 11, top: 9, pointerEvents: "none", color: "var(--wisp-fg-subtle)" }} />
     </span>
   );
 }

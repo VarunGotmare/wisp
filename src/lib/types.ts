@@ -59,7 +59,7 @@ export type Theme = "system" | "light" | "dark";
 export type Accent = "mint" | "blue" | "graphite";
 
 /** Which index searches files. */
-export type FilesBackend = "auto" | "everything" | "kit";
+export type FilesBackend = "auto" | "everything" | "wisp";
 
 export interface Settings {
   hotkey: string;
@@ -147,7 +147,7 @@ export interface IndexStatus {
   files: number;
   problem: string | null;
   /** The index answering now. */
-  backend: "Everything" | "Spotlight" | "Kit";
+  backend: "Everything" | "Spotlight" | "Wisp";
   /** Why the wanted system engine is not used. */
   missing: "notInstalled" | "notRunning" | null;
 }

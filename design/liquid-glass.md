@@ -1,10 +1,10 @@
-# Liquid glass: Kit's design language
+# Liquid glass: Wisp's design language
 
 Replaces `pxl-language.md` (owner feedback: rounded corners, less glow, take after Apple's Liquid Glass; keep the pixel icons).
 
 ## In one line
 
-A rounded sheet of glass that lets the desktop through, lit by a thin bright rim, with concentric shapes inside it, one calm accent, and Kit's 8×8 pixel icons as the only sharp-edged thing.
+A rounded sheet of glass that lets the desktop through, lit by a thin bright rim, with concentric shapes inside it, one calm accent, and Wisp's 8×8 pixel icons as the only sharp-edged thing.
 
 ## What Liquid Glass is
 
@@ -27,16 +27,16 @@ Sources:
 - [Liquid glass effects with CSS and SVG (LogRocket)](https://blog.logrocket.com/how-create-liquid-glass-effects-css-and-svg/)
 - [Tauri 2 window effects](https://v2.tauri.app/reference/javascript/api/namespacewindow/#effect)
 
-## How each trait maps to Kit on Windows
+## How each trait maps to Wisp on Windows
 
-| Trait | In Kit | Fidelity in the app | Cost |
+| Trait | In Wisp | Fidelity in the app | Cost |
 |---|---|---|---|
-| Blur of what's behind | Native acrylic (`set_effects`, already in `win/appearance.rs`) plus our tint on top | Real blur of the desktop, but Windows picks the blur radius, noise and base tint. CSS `backdrop-filter` **cannot** see the desktop, so `--kit-glass-blur` and `--kit-glass-saturate` only shape the mockup | Low at rest. Tauri warns acrylic is slow while resizing or dragging on some builds; the card resizes on every keystroke, so test it |
-| Lensing, card edge | Not possible: the desktop is outside the webview | Faked with `--kit-glass-highlight` (soft lit lip) and the rim | None |
-| Lensing, floating panel | SVG `feImage` + `feDisplacementMap` used as `backdrop-filter: url(#kit-lens)` | Real: the content behind the panel is inside the webview. Chromium only, which WebView2 is | Build the map once per panel size. Only on the action panel, never on the list |
-| Specular rim | A 1px gradient ring drawn with a masked `::before` (`--kit-glass-rim`) | Exact. Does not follow the pointer | None |
+| Blur of what's behind | Native acrylic (`set_effects`, already in `win/appearance.rs`) plus our tint on top | Real blur of the desktop, but Windows picks the blur radius, noise and base tint. CSS `backdrop-filter` **cannot** see the desktop, so `--wisp-glass-blur` and `--wisp-glass-saturate` only shape the mockup | Low at rest. Tauri warns acrylic is slow while resizing or dragging on some builds; the card resizes on every keystroke, so test it |
+| Lensing, card edge | Not possible: the desktop is outside the webview | Faked with `--wisp-glass-highlight` (soft lit lip) and the rim | None |
+| Lensing, floating panel | SVG `feImage` + `feDisplacementMap` used as `backdrop-filter: url(#wisp-lens)` | Real: the content behind the panel is inside the webview. Chromium only, which WebView2 is | Build the map once per panel size. Only on the action panel, never on the list |
+| Specular rim | A 1px gradient ring drawn with a masked `::before` (`--wisp-glass-rim`) | Exact. Does not follow the pointer | None |
 | Depth | Two levels: card, then action panel. Selected row, chips and keys are fills, not blurs | Exact | Low |
-| Concentric corners | `--kit-radius-card` 22 → rows 14; popover 16 → items 10; chips, token, buttons are capsules | Exact inside the card; the **window** corner is limited, see below | None |
+| Concentric corners | `--wisp-radius-card` 22 → rows 14; popover 16 → items 10; chips, token, buttons are capsules | Exact inside the card; the **window** corner is limited, see below | None |
 | Continuous ("squircle") corners | Plain `border-radius`. CSS `corner-shape: squircle` can be added where WebView2 supports it | Approximate | None |
 | Adaptive tint | Dark / light from the Windows theme; surfaces dense enough for muted text on a busy desktop | Does not adapt to what is actually behind: the webview can't sample it | None |
 | Restrained colour | One accent (mint by default): caret, live dot, on chip, focus ring, matched-letter underline, open panel's keys | Exact | None |

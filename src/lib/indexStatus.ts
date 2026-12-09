@@ -1,4 +1,5 @@
-// Polls the file index while something on screen shows it.
+// Reads the file index status when something on screen shows it, and keeps
+// reading only while it is still indexing (an idle index never wakes anything).
 import { useEffect, useState } from "react";
 import { api } from "./api";
 import type { IndexStatus } from "./types";
@@ -7,10 +8,22 @@ export function useIndexStatus(active: boolean): IndexStatus | null {
   const [status, setStatus] = useState<IndexStatus | null>(null);
   useEffect(() => {
     if (!active) return;
-    const read = () => api.indexStatus().then(setStatus, () => {});
+    let live = true;
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    const read = () =>
+      api.indexStatus().then(
+        (s) => {
+          if (!live) return;
+          setStatus(s);
+          if (s.indexing) timer = setTimeout(read, 1500);
+        },
+        () => {},
+      );
     read();
-    const timer = setInterval(read, 1500);
-    return () => clearInterval(timer);
+    return () => {
+      live = false;
+      clearTimeout(timer);
+    };
   }, [active]);
   return status;
 }

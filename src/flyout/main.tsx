@@ -7,6 +7,7 @@ import "@fontsource/inter/600.css";
 import "@fontsource/jetbrains-mono/400.css";
 import "@fontsource/jetbrains-mono/500.css";
 import { listen } from "@tauri-apps/api/event";
+import { tracePaint } from "../lib/trace";
 import { followWindowsAppearance } from "../lib/appearance";
 import "../styles/tokens.css";
 import "../styles/surfaces.css";
@@ -21,3 +22,4 @@ createRoot(document.getElementById("root")!).render(
     <Flyout />
   </StrictMode>,
 );
+tracePaint("startup", "flyout page painted");

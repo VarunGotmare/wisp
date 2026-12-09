@@ -5,7 +5,7 @@
 //! at startup and only shown and hidden after that, so a click opens it at
 //! once and nothing runs while it is closed.
 
-use crate::win::appearance;
+use crate::win::{appearance, present};
 use std::sync::Mutex;
 use std::time::{Duration, Instant};
 use tauri::{
@@ -50,9 +50,22 @@ fn window(app: &AppHandle) -> Option<WebviewWindow> {
     app.get_webview_window(LABEL)
 }
 
-/// Creates the hidden window. Call once, from setup.
+/// Makes the flyout's state and builds its hidden window in the background, so
+/// start-up does not wait for a second webview. Call once, from setup. Until it
+/// exists a click on the tray icon does nothing (it takes a fraction of a second).
 pub fn setup(app: &AppHandle) -> tauri::Result<()> {
     app.manage(State::default());
+    let app = app.clone();
+    // Building a window from the event loop's own thread can deadlock.
+    std::thread::spawn(move || {
+        if let Err(e) = build(&app) {
+            log::error!("flyout window: {e}");
+        }
+    });
+    Ok(())
+}
+
+fn build(app: &AppHandle) -> tauri::Result<()> {
     let win = WebviewWindowBuilder::new(app, LABEL, WebviewUrl::App("flyout.html".into()))
         .title("Kit flyout")
         .inner_size(WIDTH, 420.0)
@@ -64,32 +77,40 @@ pub fn setup(app: &AppHandle) -> tauri::Result<()> {
         .always_on_top(true)
         .visible(false)
         .focused(false)
+        .additional_browser_args(crate::win::BROWSER_ARGS)
         .build()?;
-    appearance::setup_frame(&win);
-    appearance::apply_glass(&win);
     let handle = app.clone();
-    win.on_window_event(move |event| match event {
-        WindowEvent::Resized(_) | WindowEvent::ScaleFactorChanged { .. } => {
-            if let Some(win) = window(&handle) {
-                appearance::resized(&win);
+    let (done, finished) = std::sync::mpsc::channel();
+    app.run_on_main_thread(move || {
+        appearance::setup_frame(&win);
+        appearance::apply_glass(&win);
+        present::adopt(&win);
+        let events = handle.clone();
+        win.on_window_event(move |event| match event {
+            WindowEvent::Resized(_) | WindowEvent::ScaleFactorChanged { .. } => {
+                if let Some(win) = window(&events) {
+                    appearance::resized(&win);
+                }
             }
-        }
-        WindowEvent::Focused(false) if !pinned() => {
-            if window(&handle).is_some_and(|w| w.is_visible().unwrap_or(false)) {
-                *lock(&handle.state::<State>().blurred_at) = Some(Instant::now());
-                hide(&handle);
+            WindowEvent::Focused(false) if !pinned() => {
+                if window(&events).is_some_and(|w| w.is_visible().unwrap_or(false)) {
+                    *lock(&events.state::<State>().blurred_at) = Some(Instant::now());
+                    hide(&events);
+                }
             }
+            // Alt+F4 only puts it away.
+            WindowEvent::CloseRequested { api, .. } => {
+                api.prevent_close();
+                hide(&events);
+            }
+            _ => {}
+        });
+        if pinned() {
+            show(&handle, None);
         }
-        // Alt+F4 only puts it away.
-        WindowEvent::CloseRequested { api, .. } => {
-            api.prevent_close();
-            hide(&handle);
-        }
-        _ => {}
-    });
-    if pinned() {
-        show(app, None);
-    }
+        let _ = done.send(());
+    })?;
+    let _ = finished.recv();
     Ok(())
 }
 
@@ -131,18 +152,22 @@ pub fn show(app: &AppHandle, click: Option<Click>) {
     };
     *lock(&state.icon) = icon;
     *lock(&state.cursor) = cursor;
-    place(&win, app);
+    crate::trace::mark("flyout", "show() entered");
+    let at = card_position(&win, app);
+    crate::trace::mark("flyout", "placed");
     appearance::apply_glass(&win);
-    let _ = win.show();
-    if !pinned() {
+    present::show(&win, at);
+    crate::trace::mark("flyout", "window shown (SetWindowPos returned)");
+    let _ = win.emit_to(LABEL, "flyout://shown", ());
+    if !pinned() && !present::activate(&win) {
         let _ = win.set_focus();
     }
-    let _ = win.emit_to(LABEL, "flyout://shown", ());
+    crate::trace::mark("flyout", "activated (native)");
 }
 
 pub fn hide(app: &AppHandle) {
     if let Some(win) = window(app) {
-        let _ = win.hide();
+        present::hide(&win);
     }
 }
 
@@ -154,17 +179,20 @@ pub fn fit(app: &AppHandle, height: f64) {
     let _ = win.set_size(LogicalSize::new(WIDTH, (height - 0.01).ceil()));
     appearance::set_card(&win, WIDTH, height);
     if win.is_visible().unwrap_or(false) {
-        place(&win, app);
+        if let Some((x, y)) = card_position(&win, app) {
+            let _ = win.set_position(PhysicalPosition::new(x, y));
+        }
     }
 }
 
-fn place(win: &WebviewWindow, app: &AppHandle) {
+/// Where the card goes (physical px), next to the tray icon.
+fn card_position(win: &WebviewWindow, app: &AppHandle) -> Option<(i32, i32)> {
     let state = app.state::<State>();
     let cursor = *lock(&state.cursor);
     let monitor = cursor
         .and_then(|(x, y)| win.monitor_from_point(x as f64, y as f64).ok().flatten())
         .or_else(|| win.primary_monitor().ok().flatten());
-    let Some(m) = monitor else { return };
+    let m = monitor?;
     let scale = m.scale_factor();
     let px = |r: &tauri::PhysicalRect<i32, u32>| Px {
         left: r.position.x,
@@ -193,7 +221,7 @@ fn place(win: &WebviewWindow, app: &AppHandle) {
         size,
         (GAP * scale).round() as i32,
     );
-    let _ = win.set_position(PhysicalPosition::new(at.0, at.1));
+    Some(at)
 }
 
 /// A rectangle in physical pixels; `right` and `bottom` are exclusive.

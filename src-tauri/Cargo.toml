@@ -52,6 +52,7 @@ windows = { version = "0.61", features = [
   "Win32_System_Registry",
   "Win32_UI_Accessibility",
   "Win32_System_Shutdown",
+  "Win32_System_SystemInformation",
   "Win32_System_Threading",
   "Win32_System_Variant",
   "Win32_System_Wmi",
@@ -73,3 +74,7 @@ codegen-units = 1
 lto = true
 opt-level = "s"
 strip = true
+
+# The fuzzy matcher is the hot loop of every keystroke: speed over size there.
+[profile.release.package.nucleo-matcher]
+opt-level = 3

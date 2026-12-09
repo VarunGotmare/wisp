@@ -9,7 +9,18 @@ pub mod dragout;
 pub mod icons;
 pub mod keyhook;
 pub mod picker;
+pub mod present;
 pub mod shell;
+
+/// WebView2 switches shared by every Kit window (they must all match, as the
+/// windows share one browser process). Kit's windows spend most of their life
+/// hidden, and opening one must not wait for Chromium to notice it is visible:
+/// without these, a hidden window is treated as occluded and throttled, and
+/// its first frame after `ShowWindow` comes late.
+/// - the first three are wry's defaults (no mini menu, PDF UI, SmartScreen);
+/// - `CalculateNativeWinOcclusion` and the `--disable-*` switches keep hidden
+///   pages running at full speed (an idle page costs nothing).
+pub const BROWSER_ARGS: &str = "--disable-features=msWebOOUI,msPdfOOUI,msSmartScreenProtection,CalculateNativeWinOcclusion --disable-background-timer-throttling --disable-renderer-backgrounding --disable-backgrounding-occluded-windows --renderer-process-limit=1";
 
 /// Where Windows keeps a special folder. Unlike environment variables, the
 /// user's other programs cannot redirect the machine-wide ones.

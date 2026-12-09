@@ -12,6 +12,7 @@ import {
 import { getCurrentWindow } from "@tauri-apps/api/window";
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { api, onDock } from "../lib/api";
+import { traceFocus, traceKey, traceMark, tracePaint } from "../lib/trace";
 import { middleEllipsis, quickPickIndex, rowPath, step } from "../lib/dock";
 import type { DockKind, ResultItem } from "../lib/types";
 
@@ -75,16 +76,25 @@ export function DockBar() {
 
   // Backend events: what the bar is docked to, going away, being focused.
   useEffect(() => {
+    // The field keeps the page's focus while the window is hidden, so when
+    // Windows hands the window the keyboard the caret is already in it: no
+    // round trip through this page sits between the key and the field.
+    inputRef.current?.focus();
     api.dockTarget().then(setKind, () => {});
     const subs = [
       onDock<DockKind>("target", (k) => {
+        traceMark("dock", "page got the target event");
+        tracePaint("dock", "painted (frame after target event)");
         setKind(k);
         reset();
       }),
       onDock("detached", reset),
       onDock("focus", () => {
+        traceMark("dock-focus", "page got the event");
         inputRef.current?.focus();
         inputRef.current?.select();
+        traceFocus("dock-focus", inputRef.current);
+        tracePaint("dock-focus");
         load("search", inputRef.current?.value ?? "");
       }),
       getCurrentWindow().onFocusChanged(({ payload }) => {
@@ -135,6 +145,7 @@ export function DockBar() {
 
   const onKeyDown = useCallback(
     (e: React.KeyboardEvent) => {
+      traceKey("dock-focus");
       const quick = quickPickIndex(e);
       if (quick !== null) {
         e.preventDefault();

@@ -25,6 +25,7 @@ mod providers;
 mod search;
 mod settings;
 mod settings_win;
+mod trace;
 mod usage;
 mod win;
 
@@ -41,6 +42,7 @@ use search::{Engine, ResultItem};
 use launcher::Slot;
 use settings::{Accent, Settings, Theme};
 use std::path::PathBuf;
+use std::sync::atomic::{AtomicU64, Ordering};
 use std::sync::Mutex;
 use tauri::{AppHandle, Emitter, Manager, State};
 use tauri_plugin_clipboard_manager::ClipboardExt;
@@ -53,6 +55,8 @@ pub struct AppState {
     settings: Mutex<Settings>,
     settings_path: PathBuf,
     colors: color::History,
+    /// Counts searches; a search that is no longer the latest gives up.
+    search_ticket: AtomicU64,
 }
 
 // `async` keeps searching off the UI thread.
@@ -64,7 +68,10 @@ fn search(query: String, scope: Scope, state: State<'_, AppState>) -> Vec<Result
         .map(|s| s.max_results)
         .unwrap_or(8)
         .clamp(1, 20);
-    state.engine.search(&query, scope, limit, usage::now())
+    let ticket = state.search_ticket.fetch_add(1, Ordering::SeqCst) + 1;
+    state.engine.search_unless(&query, scope, limit, usage::now(), &|| {
+        state.search_ticket.load(Ordering::SeqCst) != ticket
+    })
 }
 
 #[tauri::command]
@@ -648,10 +655,21 @@ fn app_info(app: AppHandle) -> AppInfo {
 
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
+    trace::begin("startup", "run()");
     tauri::Builder::default()
         // Must be first: a second launch only brings up the running Kit.
-        .plugin(tauri_plugin_single_instance::init(|app, _args, _cwd| {
-            launcher::show(app);
+        .plugin(tauri_plugin_single_instance::init(|app, args, _cwd| {
+            // `kit.exe --flyout` / `--settings` open those surfaces in the
+            // running Kit (also how the timing runs are driven).
+            if args.iter().any(|a| a == "--flyout") {
+                trace::begin("flyout", "command-line");
+                flyout::show(app, None);
+            } else if args.iter().any(|a| a == "--settings") {
+                settings_win::open(app, None);
+            } else {
+                trace::begin("launcher", "command-line");
+                launcher::show(app);
+            }
         }))
         .plugin(launcher::hotkey_plugin())
         .plugin(tauri_plugin_clipboard_manager::init())
@@ -667,8 +685,10 @@ pub fn run() {
             let settings_path = settings::path_in(demo.clone().unwrap_or(config_dir));
             let settings = Settings::load(&settings_path);
 
+            trace::mark("startup", "settings loaded");
             let apps = AppsProvider::new(cache_dir.join("icons"));
             apps.reindex();
+            trace::mark("startup", "apps indexing started");
             let files = match &demo {
                 // Sample data only, so never the system engine.
                 Some(dir) => FileSearch::start(
@@ -684,6 +704,7 @@ pub fn run() {
                     settings.files_backend,
                 ),
             };
+            trace::mark("startup", "file search started");
             files.set_excluded(settings.excluded_folders.clone());
             let engine = Engine::new(
                 vec![
@@ -699,6 +720,7 @@ pub fn run() {
                 usage::UsageStore::load(data_dir.join("usage.json")),
             );
 
+            trace::mark("startup", "usage loaded, engine built");
             // A Kit killed while picking leaves the crosshair behind.
             win::picker::restore_cursor();
             launcher::setup_shortcuts(app.handle());
@@ -722,6 +744,7 @@ pub fn run() {
                     log::warn!("brightness shortcut {keys}: {e}");
                 }
             }
+            trace::mark("startup", "hotkeys bound");
             let emitter = app.handle().clone();
             app.manage(Brightness::start(move |monitors| {
                 let _ = emitter.emit("brightness://changed", monitors);
@@ -733,8 +756,11 @@ pub fn run() {
                 files,
                 settings: Mutex::new(settings),
                 settings_path,
+                search_ticket: AtomicU64::new(0),
             });
+            trace::mark("startup", "state ready (index, providers, hotkeys)");
             launcher::setup_window(app.handle());
+            trace::mark("startup", "launcher window styled");
             let dock_settings = app
                 .state::<AppState>()
                 .settings
@@ -744,6 +770,7 @@ pub fn run() {
             dock::setup(app.handle(), &dock_settings, &data_dir)?;
             flyout::setup(app.handle())?;
             launcher::setup_tray(app.handle())?;
+            settings_win::prepare(app.handle());
             // Debug builds only: open Settings at startup (`KIT_DEV_SETTINGS=<section>`).
             if cfg!(debug_assertions) {
                 if let Some(section) = std::env::var_os("KIT_DEV_SETTINGS") {
@@ -755,6 +782,7 @@ pub fn run() {
             if launcher::pinned() {
                 launcher::show(app.handle());
             }
+            trace::mark("startup", "setup done (hotkey bound, windows created)");
             Ok(())
         })
         .invoke_handler(tauri::generate_handler![
@@ -797,6 +825,8 @@ pub fn run() {
             flyout::flyout_fit,
             flyout::flyout_hide,
             settings_win::open_settings,
+            trace::trace_enabled,
+            trace::trace_mark,
             shortcut_status,
             dock::dock_search,
             dock::dock_list,

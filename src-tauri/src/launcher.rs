@@ -1,15 +1,13 @@
 //! The launcher window: show/hide/positioning, global shortcuts and tray icon.
 
-use crate::win::{appearance, dragout, keyhook};
+use crate::win::{appearance, dragout, keyhook, present};
 use crate::AppState;
 use std::sync::{Mutex, MutexGuard};
 use std::time::Duration;
 use tauri::image::Image;
 use tauri::menu::{Menu, MenuItem, PredefinedMenuItem};
 use tauri::tray::{MouseButton, MouseButtonState, TrayIconBuilder, TrayIconEvent};
-use tauri::{
-    AppHandle, Emitter, LogicalSize, Manager, PhysicalPosition, WebviewWindow, WindowEvent,
-};
+use tauri::{AppHandle, Emitter, LogicalSize, Manager, WebviewWindow, WindowEvent};
 use tauri_plugin_global_shortcut::{GlobalShortcutExt, Modifiers, Shortcut, ShortcutState};
 
 const WINDOW: &str = "main";
@@ -97,7 +95,11 @@ pub fn hotkey_plugin() -> tauri::plugin::TauriPlugin<tauri::Wry> {
                     |&slot| matches!(&bindings[slot as usize], Binding::Registered(c) if c == shortcut),
                 )
             });
-            run_shortcut(app, slot.unwrap_or(Slot::Launcher));
+            let slot = slot.unwrap_or(Slot::Launcher);
+            if slot == Slot::Launcher {
+                crate::trace::begin("launcher", "hotkey");
+            }
+            run_shortcut(app, slot);
         })
         .build()
 }
@@ -119,6 +121,9 @@ pub fn setup_shortcuts(app: &AppHandle) {
     let app = app.clone();
     keyhook::init(move |slot| {
         let slot = Slot::from_index(slot);
+        if slot == Slot::Launcher {
+            crate::trace::begin("launcher", "keyhook");
+        }
         let handle = app.clone();
         let _ = app.run_on_main_thread(move || run_shortcut(&handle, slot));
     });
@@ -215,6 +220,7 @@ pub fn setup_window(app: &AppHandle) {
     let Some(win) = window(app) else { return };
     appearance::setup_frame(&win);
     appearance::apply_glass(&win);
+    present::adopt(&win);
     let handle = app.clone();
     win.on_window_event(move |event| match event {
         WindowEvent::Resized(_) | WindowEvent::ScaleFactorChanged { .. } => {
@@ -294,16 +300,23 @@ pub fn toggle(app: &AppHandle) {
 
 pub fn show(app: &AppHandle) {
     let Some(win) = window(app) else { return };
-    place_on_active_monitor(&win);
+    crate::trace::mark("launcher", "show() entered");
+    let at = position_on_active_monitor(&win);
+    crate::trace::mark("launcher", "placed");
     // Re-read each time: the transparency setting may have changed.
     appearance::apply_glass(&win);
-    let _ = win.show();
-    let _ = win.unminimize();
+    crate::trace::mark("launcher", "glass applied");
     // A pinned (debug) window must not take the keyboard from other apps.
-    if !pinned() {
+    present::show(&win, at);
+    crate::trace::mark("launcher", "window shown (SetWindowPos returned)");
+    // Told before the keyboard is handed over, which takes a while (the
+    // webview has to take the focus): the page gets ready meanwhile.
+    let _ = win.emit("launcher://shown", ());
+    if !pinned() && !present::activate(&win) {
+        // Windows would not hand the keyboard over; tao has a way around that.
         let _ = win.set_focus();
     }
-    let _ = win.emit("launcher://shown", ());
+    crate::trace::mark("launcher", "activated (native)");
     if let Some(state) = app.try_state::<AppState>() {
         state.apps.reindex_if_older_than(REINDEX_AFTER);
     }
@@ -320,25 +333,25 @@ pub fn refocus(app: &AppHandle) {
 
 pub fn hide(app: &AppHandle) {
     if let Some(win) = window(app) {
-        let _ = win.hide();
+        present::hide(&win);
         let _ = win.emit("launcher://hidden", ());
     }
 }
 
-/// Centres the window horizontally in the upper third of the monitor under
-/// the mouse cursor (falling back to the primary monitor).
-fn place_on_active_monitor(win: &WebviewWindow) {
+/// Where the window goes (physical px): centred horizontally in the upper third
+/// of the monitor under the mouse cursor, falling back to the primary monitor.
+fn position_on_active_monitor(win: &WebviewWindow) -> Option<(i32, i32)> {
     let monitor = win
         .cursor_position()
         .ok()
         .and_then(|c| win.monitor_from_point(c.x, c.y).ok().flatten())
         .or_else(|| win.primary_monitor().ok().flatten());
-    let Some(m) = monitor else { return };
+    let m = monitor?;
     let (pos, size) = (m.position(), m.size());
     let width = (WIDTH * m.scale_factor()).round() as i32;
     let x = pos.x + (size.width as i32 - width) / 2;
     let y = pos.y + (size.height as f64 * TOP_FRACTION).round() as i32;
-    let _ = win.set_position(PhysicalPosition::new(x, y));
+    Some((x, y))
 }
 
 /// The pocket knife for the tray: white on a dark taskbar, black on a light one,
@@ -396,6 +409,7 @@ pub fn setup_tray(app: &AppHandle) -> tauri::Result<()> {
                 ..
             } = event
             {
+                crate::trace::begin("flyout", "tray-click");
                 crate::flyout::toggle(tray.app_handle(), Some((rect, position)));
             }
         });

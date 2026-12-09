@@ -10,6 +10,7 @@ import { followWindowsAppearance } from "../lib/appearance";
 import "../styles/tokens.css";
 import "../styles/surfaces.css";
 import "./settings.css";
+import { tracePaint, traceMark } from "../lib/trace";
 import Settings from "./Settings";
 
 followWindowsAppearance((again) => {
@@ -23,3 +24,6 @@ createRoot(document.getElementById("root")!).render(
     <Settings />
   </StrictMode>,
 );
+
+traceMark("settings", "page script running");
+tracePaint("settings");

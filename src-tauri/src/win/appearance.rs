@@ -104,16 +104,6 @@ pub fn resized(win: &WebviewWindow) {
     let _ = win;
 }
 
-/// Drops the window's backdrop; call before destroying a window that had one.
-pub fn forget(win: &WebviewWindow) {
-    #[cfg(windows)]
-    if let Some(hwnd) = hwnd_of(win) {
-        super::backdrop::remove(hwnd);
-    }
-    #[cfg(not(windows))]
-    let _ = win;
-}
-
 /// A DWORD under HKCU, if it is there.
 #[cfg(windows)]
 fn user_dword(key: &str, name: &str) -> Option<u32> {

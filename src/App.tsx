@@ -12,6 +12,7 @@ import { api, onColorPicked, onLauncher } from "./lib/api";
 import { looksLikeColor } from "./lib/color";
 import { confirmStep, type Armed } from "./lib/confirm";
 import { onFileDrop } from "./lib/drag";
+import { traceFocus, traceKey, traceMark, tracePaint } from "./lib/trace";
 import { describeIndex, useIndexStatus } from "./lib/indexStatus";
 import { nextScope, parseScopeToken, scopeForKey, scopeRows } from "./lib/scopes";
 import type { ColorInfo, ItemAction, Picked, ResultItem, Scope } from "./lib/types";
@@ -112,8 +113,11 @@ export default function App() {
   useEffect(() => {
     const subs = [
       onLauncher("shown", () => {
+        traceMark("launcher", "page got the event");
         inputRef.current?.focus();
         inputRef.current?.select();
+        traceFocus("launcher", inputRef.current);
+        tracePaint("launcher");
         runSearch(latest.current.query, latest.current.scope);
       }),
       onLauncher("hidden", () => {
@@ -235,6 +239,7 @@ export default function App() {
 
   const onKeyDown = useCallback(
     (e: KeyboardEvent) => {
+      traceKey("launcher");
       if (e.key === "Escape") {
         e.preventDefault();
         if (panel !== null) setPanel(null);

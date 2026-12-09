@@ -32,47 +32,68 @@ pub struct Dock {
     store: store::Store,
 }
 
-/// Creates the bar window and starts listening. Call once, from setup.
+/// Starts the bar: its window is built in the background (so start-up does not
+/// wait for another webview) and listening starts once it exists. Call once,
+/// from setup.
 pub fn setup(app: &AppHandle, settings: &Settings, data_dir: &Path) -> tauri::Result<()> {
     app.manage(Dock {
         store: store::Store::load(data_dir.join("dock.json")),
     });
     #[cfg(windows)]
     {
-        use tauri::{WebviewUrl, WebviewWindowBuilder};
-        let window =
-            WebviewWindowBuilder::new(app, LABEL, WebviewUrl::App("index.html?view=dock".into()))
-                .title("Kit bar")
-                .inner_size(classify::BAR_WIDTH_CAP, win::BAR_H)
-                .decorations(false)
-                .transparent(true)
-                .shadow(false)
-                .resizable(false)
-                .skip_taskbar(true)
-                .always_on_top(true)
-                .visible(false)
-                .focused(false)
-                .build()?;
-        style_window(&window);
-        window.on_window_event(|event| {
-            // A move to a screen of another scale resizes the window by itself.
-            if matches!(event, tauri::WindowEvent::ScaleFactorChanged { .. }) {
-                win::refresh_layout();
-            }
-        });
         win::set_enabled(
             settings.dialog_bar.enabled,
             settings.explorer_bar.enabled,
             &settings.activation_key,
         );
-        let hwnd = window.hwnd()?;
-        if let Err(e) = win::start(app.clone(), hwnd.0 as isize) {
-            log::warn!("docked bar: {e}");
-        }
+        let app = app.clone();
+        // Building a window from the event loop's own thread can deadlock.
+        std::thread::spawn(move || {
+            if let Err(e) = build(&app) {
+                log::warn!("docked bar: {e}");
+            }
+        });
     }
     #[cfg(not(windows))]
     let _ = settings;
     Ok(())
+}
+
+#[cfg(windows)]
+fn build(app: &AppHandle) -> Result<(), String> {
+    use tauri::{WebviewUrl, WebviewWindowBuilder};
+    let window =
+        WebviewWindowBuilder::new(app, LABEL, WebviewUrl::App("index.html?view=dock".into()))
+            .title("Kit bar")
+            .inner_size(classify::BAR_WIDTH_CAP, win::BAR_H)
+            .decorations(false)
+            .transparent(true)
+            .shadow(false)
+            .resizable(false)
+            .skip_taskbar(true)
+            .always_on_top(true)
+            .visible(false)
+            .focused(false)
+            .additional_browser_args(crate::win::BROWSER_ARGS)
+            .build()
+            .map_err(|e| e.to_string())?;
+    let styled = window.clone();
+    let (done, finished) = std::sync::mpsc::channel();
+    app.run_on_main_thread(move || {
+        style_window(&styled);
+        crate::win::present::no_transitions(&styled);
+        styled.on_window_event(|event| {
+            // A move to a screen of another scale resizes the window by itself.
+            if matches!(event, tauri::WindowEvent::ScaleFactorChanged { .. }) {
+                win::refresh_layout();
+            }
+        });
+        let _ = done.send(());
+    })
+    .map_err(|e| e.to_string())?;
+    let _ = finished.recv();
+    let hwnd = window.hwnd().map_err(|e| e.to_string())?;
+    win::start(app.clone(), hwnd.0 as isize)
 }
 
 /// Keeps the bar out of Alt+Tab, gives it the system's rounded corners and
@@ -197,6 +218,7 @@ pub fn dock_search(query: String, state: State<'_, AppState>) -> Vec<ResultItem>
         }
     }
     rows.truncate(ROWS);
+    crate::trace::mark("dock-focus", "rows ready (dock_search)");
     rows
 }
 

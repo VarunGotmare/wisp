@@ -34,7 +34,7 @@ use windows::Win32::UI::WindowsAndMessaging::{
     CallNextHookEx, GetAncestor, GetForegroundWindow, GetGUIThreadInfo, GetMessageW, GetWindowRect,
     GetWindowThreadProcessId, IsIconic, IsWindow, IsWindowVisible, KillTimer, PeekMessageW,
     PostThreadMessageW, SetForegroundWindow, SetTimer, SetWindowPos, SetWindowsHookExW,
-    UnhookWindowsHookEx, EVENT_OBJECT_CLOAKED, EVENT_OBJECT_DESTROY, EVENT_OBJECT_HIDE,
+    UnhookWindowsHookEx, EVENT_OBJECT_CLOAKED, EVENT_OBJECT_CREATE, EVENT_OBJECT_DESTROY, EVENT_OBJECT_HIDE,
     EVENT_OBJECT_LOCATIONCHANGE, EVENT_OBJECT_SHOW, EVENT_OBJECT_UNCLOAKED,
     EVENT_SYSTEM_FOREGROUND, GA_ROOT, GUITHREADINFO, HC_ACTION, HHOOK, HWND_TOPMOST,
     KBDLLHOOKSTRUCT, LLKHF_UP, MSG, OBJID_WINDOW, PM_NOREMOVE, SWP_ASYNCWINDOWPOS, SWP_HIDEWINDOW,
@@ -50,8 +50,10 @@ const WM_FOCUS_BAR: u32 = WM_APP + 2;
 const WM_RELAYOUT: u32 = WM_APP + 3;
 const WM_RELEASE: u32 = WM_APP + 4;
 const RETRY_TIMER: usize = 1;
-const RETRY_MS: u32 = 150;
-const RETRIES: u32 = 8;
+/// The fallback for a file dialog's list not announcing itself (the probe hook
+/// below normally catches it at once).
+const RETRY_MS: u32 = 40;
+const RETRIES: u32 = 30;
 
 static APP: OnceLock<AppHandle> = OnceLock::new();
 static THREAD: AtomicU32 = AtomicU32::new(0);
@@ -78,6 +80,8 @@ struct Hooks {
     keyboard: isize,
     retry_for: isize,
     retries_left: u32,
+    /// Hears the candidate's windows being created, to see its file list arrive.
+    probe: isize,
     /// Last placement, so an unchanged one is not sent again.
     placed: Option<(i32, i32, i32, i32)>,
 }
@@ -218,10 +222,19 @@ unsafe extern "system" fn on_event(
     object: i32,
     _child: i32,
     _thread: u32,
-    _time: u32,
+    time: u32,
 ) {
     match event {
-        EVENT_SYSTEM_FOREGROUND => evaluate(hwnd),
+        EVENT_SYSTEM_FOREGROUND => {
+            trace_event("foreground", time);
+            evaluate(hwnd)
+        }
+        // A file dialog's list appearing is what makes it a target.
+        EVENT_OBJECT_CREATE | EVENT_OBJECT_SHOW
+            if object == OBJID_WINDOW.0 && probing() && nav::class_name(hwnd) == classify::SHELL_VIEW_CLASS =>
+        {
+            recheck(false)
+        }
         EVENT_OBJECT_DESTROY if object == OBJID_WINDOW.0 && is_target(hwnd) => detach(),
         // A window can appear, or come back from another desktop, without moving.
         EVENT_OBJECT_LOCATIONCHANGE
@@ -231,10 +244,28 @@ unsafe extern "system" fn on_event(
         | EVENT_OBJECT_UNCLOAKED
             if object == OBJID_WINDOW.0 && is_target(hwnd) =>
         {
+            if matches!(event, EVENT_OBJECT_SHOW | EVENT_OBJECT_UNCLOAKED) {
+                trace_event("target shown", time);
+            }
             relayout()
         }
         _ => {}
     }
+}
+
+/// Starts the trace clock at the moment Windows raised the event (`raised` is
+/// its tick count), so the time Kit's own hook queue added is counted too.
+fn trace_event(what: &str, raised: u32) {
+    if crate::trace::enabled() {
+        // SAFETY: a pure query.
+        let ago = unsafe { windows::Win32::System::SystemInformation::GetTickCount() }
+            .wrapping_sub(raised);
+        crate::trace::begin_ago("dock", what, u64::from(ago.min(5000)));
+    }
+}
+
+fn probing() -> bool {
+    HOOKS.with_borrow(|h| h.retries_left > 0)
 }
 
 fn is_target(hwnd: HWND) -> bool {
@@ -338,9 +369,26 @@ fn evaluate(foreground: HWND) {
 }
 
 fn schedule_retry(top: HWND) {
+    stop_retry();
+    let mut pid = 0u32;
+    // SAFETY: queries, then a hook limited to the candidate's own thread.
+    let probe = unsafe {
+        let thread = GetWindowThreadProcessId(top, Some(&mut pid));
+        SetWinEventHook(
+            EVENT_OBJECT_CREATE,
+            EVENT_OBJECT_SHOW,
+            None,
+            Some(on_event),
+            pid,
+            thread,
+            WINEVENT_OUTOFCONTEXT,
+        )
+        .0 as isize
+    };
     HOOKS.with_borrow_mut(|h| {
         h.retry_for = top.0 as isize;
         h.retries_left = RETRIES;
+        h.probe = probe;
     });
     // SAFETY: a thread timer, delivered to this thread's loop.
     unsafe {
@@ -349,7 +397,11 @@ fn schedule_retry(top: HWND) {
 }
 
 fn stop_retry() {
-    HOOKS.with_borrow_mut(|h| h.retries_left = 0);
+    HOOKS.with_borrow_mut(|h| {
+        h.retries_left = 0;
+        // SAFETY: a handle this thread installed.
+        unsafe { unhook(&mut h.probe) };
+    });
     // SAFETY: matches the timer set above.
     unsafe {
         let _ = KillTimer(None, RETRY_TIMER);
@@ -357,10 +409,21 @@ fn stop_retry() {
 }
 
 fn retry() {
+    recheck(true);
+}
+
+/// Looks at the candidate again. `tick`: this is a timer tick, which counts
+/// down the tries left.
+fn recheck(tick: bool) {
     let (window, left) = HOOKS.with_borrow_mut(|h| {
-        h.retries_left = h.retries_left.saturating_sub(1);
+        if tick {
+            h.retries_left = h.retries_left.saturating_sub(1);
+        }
         (h.retry_for, h.retries_left)
     });
+    if window == 0 {
+        return;
+    }
     let top = HWND(window as *mut _);
     // SAFETY: pure queries.
     let current =
@@ -372,6 +435,7 @@ fn retry() {
     if let Some(kind) = classify_window(top) {
         stop_retry();
         if enabled(kind) && accessible(top) {
+            crate::trace::mark_once("dock", "file list found, attaching");
             attach(top, kind);
         }
     } else if left == 0 {
@@ -613,19 +677,27 @@ fn relayout() {
             h,
             SWP_SHOWWINDOW | SWP_NOACTIVATE | SWP_ASYNCWINDOWPOS,
         );
+        crate::trace::mark_once("dock", "placed+shown (native)");
     }
 }
 
 fn take_focus() {
     let Some(_) = target() else { return };
+    crate::trace::begin("dock-focus", "focus-bar");
     // Makes Kit the last to have sent input, so Windows lets it take the
     // keyboard; it also stops a released Alt opening the target's menu bar.
     crate::win::keyhook::tap_mask_key();
     // SAFETY: asks Windows to bring our own window forward.
-    unsafe {
+    let granted = unsafe {
         let _ = SetForegroundWindow(bar());
-    }
-    if let Some(app) = APP.get() {
+        GetForegroundWindow() == bar()
+    };
+    crate::trace::mark("dock-focus", "SetForegroundWindow returned");
+    let Some(app) = APP.get() else { return };
+    // The page's field keeps the DOM focus while hidden, so there is nothing
+    // left to do on the UI thread unless Windows refused (then tao's own way
+    // of taking the focus gets a go).
+    if !granted {
         let handle = app.clone();
         let _ = app.run_on_main_thread(move || {
             use tauri::Manager;
@@ -633,8 +705,8 @@ fn take_focus() {
                 let _ = win.set_focus();
             }
         });
-        let _ = app.emit("dock://focus", ());
     }
+    let _ = app.emit("dock://focus", ());
 }
 
 fn give_focus_back() {

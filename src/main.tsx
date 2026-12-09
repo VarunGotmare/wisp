@@ -10,6 +10,7 @@ import "@fontsource/inter/700.css";
 import "@fontsource/jetbrains-mono/400.css";
 import "@fontsource/jetbrains-mono/500.css";
 import { onLauncher } from "./lib/api";
+import { tracePaint } from "./lib/trace";
 import { followWindowsAppearance } from "./lib/appearance";
 import "./styles/tokens.css";
 import "./styles/app.css";
@@ -28,3 +29,4 @@ createRoot(document.getElementById("root")!).render(
     {dock ? <DockBar /> : <App />}
   </StrictMode>,
 );
+tracePaint("startup", "launcher/dock page painted");

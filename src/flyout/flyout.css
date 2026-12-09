@@ -4,16 +4,9 @@
 .flyout {
   width: 372px; border-radius: var(--kit-radius-card); padding: var(--kit-inset);
 }
-/* The card is the window, so it stays put; what is inside rises in, one block
-   after another, each time the flyout opens. */
+/* The card is the window and shows complete, in the frame the click opens it:
+   no entrance animation, nothing fades in from empty. */
 .fo-body { display: flex; flex-direction: column; gap: 8px; }
-.fo-body > * { animation: rise var(--kit-dur-slow) var(--kit-ease-spring) both; animation-delay: calc(var(--n, 0) * 28ms); }
-.fo-body > :nth-child(2) { --n: 1; }
-.fo-body > :nth-child(3) { --n: 2; }
-.fo-body > :nth-child(4) { --n: 3; }
-.fo-body > :nth-child(5) { --n: 4; }
-.fo-body > :nth-child(6) { --n: 5; }
-@keyframes rise { from { opacity: 0; transform: translateY(8px); } }
 
 .fo-head { display: flex; align-items: center; gap: 10px; height: 36px; padding: 0 2px 0 8px; }
 .mark { width: 22px; height: 22px; color: var(--kit-fg); display: grid; place-items: center; }
@@ -114,6 +107,6 @@ button:disabled { cursor: default; }
 .fat.dragging .fill, .fat.dragging .glyph svg { transition: none; }
 
 @media (prefers-reduced-motion: reduce) {
-  .fo-body > *, .fold, .fat .fill, .fat .glyph, .fat .glyph svg { animation: none; transition: none; }
+  .fold, .fat .fill, .fat .glyph, .fat .glyph svg { animation: none; transition: none; }
   .sw { transition: none; }
 }

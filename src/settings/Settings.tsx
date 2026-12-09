@@ -16,10 +16,11 @@ import {
 } from "@phosphor-icons/react";
 import { listen } from "@tauri-apps/api/event";
 import { getCurrentWindow } from "@tauri-apps/api/window";
-import { useCallback, useEffect, useRef, useState } from "react";
+import { Fragment, useCallback, useEffect, useRef, useState } from "react";
 import { KitMark } from "../components/KitMark";
 import { api } from "../lib/api";
 import type { ShortcutStatuses } from "../lib/types";
+import { traceMark, tracePaint } from "../lib/trace";
 import { useSettings } from "../lib/useSettings";
 import { About, Brightness, Colour, Explorer, General, Search, Shortcuts, type Ctx } from "./pages";
 
@@ -51,6 +52,8 @@ export default function Settings() {
   const [find, setFind] = useState("");
   const [version, setVersion] = useState("");
   const [maximised, setMaximised] = useState(false);
+  /** Counts times the window was put away: the page starts afresh behind it. */
+  const [epoch, setEpoch] = useState(0);
   const scroll = useRef<HTMLDivElement>(null);
   const findBox = useRef<HTMLInputElement>(null);
 
@@ -59,8 +62,25 @@ export default function Settings() {
   useEffect(() => {
     refreshShortcuts();
     api.appInfo().then((i) => setVersion(i.version), () => {});
-    const sub = listen<string>("settings://section", (e) => isSection(e.payload) && setSection(e.payload));
-    return () => void sub.then((unlisten) => unlisten());
+    // The window is kept (hidden) when closed, so it opens at once; what it
+    // shows is reset while nobody is looking.
+    const subs = [
+      listen<string>("settings://section", (e) => isSection(e.payload) && setSection(e.payload)),
+      listen("settings://hidden", () => {
+        setEpoch((n) => n + 1);
+        setSection("general");
+        setFind("");
+        setError(null);
+        setRecording(null);
+        refreshShortcuts();
+      }),
+      listen("settings://shown", () => {
+        traceMark("settings", "page got the event");
+        tracePaint("settings");
+        refreshShortcuts();
+      }),
+    ];
+    return () => subs.forEach((p) => void p.then((unlisten) => unlisten()));
   }, [refreshShortcuts]);
 
   // Maximised: square corners, edge to edge (see win/backdrop.rs).
@@ -192,7 +212,7 @@ export default function Settings() {
         <div className="scroll" ref={scroll}>
           {error && <div className="note err">{error}</div>}
           {ctx && (
-            <>
+            <Fragment key={epoch}>
               {section === "general" && <General ctx={ctx} />}
               {section === "search" && <Search ctx={ctx} />}
               {section === "explorer" && <Explorer ctx={ctx} />}
@@ -200,7 +220,7 @@ export default function Settings() {
               {section === "brightness" && <Brightness ctx={ctx} />}
               {section === "shortcuts" && <Shortcuts ctx={ctx} />}
               {section === "about" && <About ctx={ctx} />}
-            </>
+            </Fragment>
           )}
         </div>
       </section>

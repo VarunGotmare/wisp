@@ -21,6 +21,7 @@ import { KitMark } from "../components/KitMark";
 import { api } from "../lib/api";
 import { averagePercent, percent } from "../lib/brightness";
 import { formatHotkey } from "../lib/hotkey";
+import { tracePaint, traceMark } from "../lib/trace";
 import { useMonitors } from "../lib/useMonitors";
 import { useSettings } from "../lib/useSettings";
 import type { ColorInfo, IndexStatus, Monitor } from "../lib/types";
@@ -38,12 +39,9 @@ export default function Flyout() {
   const [copied, setCopied] = useState<string | null>(null);
   const [index, setIndex] = useState<IndexStatus | null>(null);
   const [version, setVersion] = useState("");
-  /** Counts openings: the contents rise in again each time (see flyout.css). */
-  const [opened, setOpened] = useState(0);
   const shell = useRef<HTMLDivElement>(null);
 
   const refresh = useCallback(() => {
-    setOpened((n) => n + 1);
     api.colorHistory().then((list) => {
       setRecent(list.slice(0, SWATCHES));
       setChosen(null);
@@ -58,7 +56,11 @@ export default function Flyout() {
   useEffect(() => {
     refresh();
     api.appInfo().then((i) => setVersion(i.version), () => {});
-    const shown = listen("flyout://shown", refresh);
+    const shown = listen("flyout://shown", () => {
+      traceMark("flyout", "page got the event");
+      tracePaint("flyout");
+      refresh();
+    });
     return () => void shown.then((unlisten) => unlisten());
   }, [refresh]);
 
@@ -112,7 +114,7 @@ export default function Flyout() {
 
   return (
     <div ref={shell} className="flyout glass" aria-label="Kit quick tools">
-      <div className="fo-body" key={opened}>
+      <div className="fo-body">
       <div className="fo-head">
         <span className="mark">
           <KitMark />

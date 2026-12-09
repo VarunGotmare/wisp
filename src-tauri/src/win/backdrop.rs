@@ -136,11 +136,6 @@ pub fn is_installed(hwnd: HWND) -> bool {
     BACKDROPS.with(|map| map.borrow().contains_key(&(hwnd.0 as isize)))
 }
 
-/// Drops the window's backdrop, for a window that is about to be destroyed.
-pub fn remove(hwnd: HWND) {
-    BACKDROPS.with(|map| map.borrow_mut().remove(&(hwnd.0 as isize)));
-}
-
 fn with(hwnd: HWND, f: impl FnOnce(&Backdrop) -> Result<()>) {
     BACKDROPS.with(|map| {
         if let Some(b) = map.borrow().get(&(hwnd.0 as isize)) {

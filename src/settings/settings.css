@@ -44,7 +44,7 @@ body { user-select: none; }
 .scroll { flex: 1; min-height: 0; overflow: auto; padding: 0 32px 28px; scrollbar-width: thin; scrollbar-color: var(--kit-line-hover) transparent; }
 .panel-page { display: none; }
 .panel-page.on { display: block; animation: fade var(--kit-dur-slow) var(--kit-ease) both; }
-@keyframes fade { from { opacity: 0; transform: translateY(4px); } }
+@keyframes fade { from { transform: translateY(4px); } }
 .page-title { padding: 0 4px 6px; }
 .page-title h1 { font: 600 24px/30px var(--kit-font-sans); letter-spacing: -.022em; }
 .page-title p { margin-top: 4px; font: var(--kit-text-body); color: var(--kit-fg-muted); }

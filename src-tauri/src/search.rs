@@ -5,6 +5,9 @@ use crate::providers::{Action, Candidate, ItemAction, Kind, Provider, QueryCtx, 
 use crate::usage::UsageStore;
 use base64::Engine as _;
 use serde::Serialize;
+use std::collections::HashMap;
+use std::path::{Path, PathBuf};
+use std::sync::Mutex;
 
 /// What the UI receives for each row.
 #[derive(Debug, Clone, Serialize)]
@@ -46,14 +49,40 @@ impl Engine {
     }
 
     pub fn search(&self, query: &str, scope: Scope, limit: usize, now: u64) -> Vec<ResultItem> {
-        self.rank(query, scope, limit, now)
+        self.search_unless(query, scope, limit, now, &|| false)
+    }
+
+    /// [`search`](Self::search) that gives up (with nothing) as soon as `stale`
+    /// says a newer query has replaced this one, so fast typing does not queue
+    /// up work nobody will look at.
+    pub fn search_unless(
+        &self,
+        query: &str,
+        scope: Scope,
+        limit: usize,
+        now: u64,
+        stale: &dyn Fn() -> bool,
+    ) -> Vec<ResultItem> {
+        self.rank_unless(query, scope, limit, now, stale)
             .into_iter()
             .map(to_item)
             .collect()
     }
 
     /// Ranked candidates without icon loading (separate so it is testable).
+    #[cfg(test)]
     pub fn rank(&self, query: &str, scope: Scope, limit: usize, now: u64) -> Vec<Candidate> {
+        self.rank_unless(query, scope, limit, now, &|| false)
+    }
+
+    fn rank_unless(
+        &self,
+        query: &str,
+        scope: Scope,
+        limit: usize,
+        now: u64,
+        stale: &dyn Fn() -> bool,
+    ) -> Vec<Candidate> {
         let query = query.trim();
         let providers = || {
             self.providers
@@ -87,10 +116,13 @@ impl Engine {
         };
         // One letter would match half the disk: wait for two in the root list.
         let skip_files = scope == Scope::All && query.chars().count() < 2;
-        let mut out: Vec<Candidate> = providers()
-            .filter(|p| !(skip_files && p.scope() == Scope::Files))
-            .flat_map(|p| p.query(query, &ctx))
-            .collect();
+        let mut out: Vec<Candidate> = Vec::new();
+        for p in providers().filter(|p| !(skip_files && p.scope() == Scope::Files)) {
+            if stale() {
+                return Vec::new();
+            }
+            out.extend(p.query(query, &ctx));
+        }
         // Only launched ids have usage, so this is a no-op for calc/web.
         for c in &mut out {
             c.score += self.usage.boost(&c.id, now);
@@ -129,17 +161,37 @@ impl Engine {
     }
 }
 
+/// Icons already read and encoded, by cache file: a keystroke re-lists mostly
+/// the same few apps, and reading and encoding them each time is wasted work.
+static ICONS: Mutex<Option<HashMap<PathBuf, String>>> = Mutex::new(None);
+/// Past this many (a few hundred KB), the cache starts over.
+const ICONS_KEPT: usize = 400;
+
+fn icon_data_uri(path: &Path) -> Option<String> {
+    if let Some(hit) = ICONS
+        .lock()
+        .ok()
+        .and_then(|icons| icons.as_ref()?.get(path).cloned())
+    {
+        return Some(hit);
+    }
+    let bytes = std::fs::read(path).ok()?;
+    let uri = format!(
+        "data:image/png;base64,{}",
+        base64::engine::general_purpose::STANDARD.encode(bytes)
+    );
+    if let Ok(mut icons) = ICONS.lock() {
+        let icons = icons.get_or_insert_with(HashMap::new);
+        if icons.len() >= ICONS_KEPT {
+            icons.clear();
+        }
+        icons.insert(path.to_path_buf(), uri.clone());
+    }
+    Some(uri)
+}
+
 fn to_item(c: Candidate) -> ResultItem {
-    let icon = c
-        .icon_path
-        .as_deref()
-        .and_then(|p| std::fs::read(p).ok())
-        .map(|bytes| {
-            format!(
-                "data:image/png;base64,{}",
-                base64::engine::general_purpose::STANDARD.encode(bytes)
-            )
-        });
+    let icon = c.icon_path.as_deref().and_then(icon_data_uri);
     ResultItem {
         id: c.id,
         title: c.title,
@@ -185,6 +237,27 @@ mod tests {
 
     fn titles(c: &[Candidate]) -> Vec<&str> {
         c.iter().map(|c| c.title.as_str()).collect()
+    }
+
+    #[test]
+    fn a_search_replaced_by_a_newer_one_gives_up() {
+        let e = engine();
+        assert!(e.search_unless("no", Scope::All, 8, 0, &|| true).is_empty());
+        assert!(!e.search_unless("no", Scope::All, 8, 0, &|| false).is_empty());
+    }
+
+    #[test]
+    fn icons_are_read_once_and_served_from_memory() {
+        let dir = std::env::temp_dir().join(format!("kit-icons-{}", std::process::id()));
+        std::fs::create_dir_all(&dir).unwrap();
+        let file = dir.join("a.png");
+        std::fs::write(&file, b"png").unwrap();
+        let first = icon_data_uri(&file).unwrap();
+        assert!(first.starts_with("data:image/png;base64,"));
+        // Gone from disk, still answered: it came from memory.
+        std::fs::remove_dir_all(&dir).unwrap();
+        assert_eq!(icon_data_uri(&file), Some(first));
+        assert_eq!(icon_data_uri(&dir.join("missing.png")), None);
     }
 
     #[test]

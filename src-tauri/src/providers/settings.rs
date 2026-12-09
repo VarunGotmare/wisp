@@ -19,11 +19,11 @@ impl Provider for SettingsProvider {
         ctx.fuzzy
             .best_score(
                 &pattern,
-                ["Settings", "Kit settings", "preferences", "options", "hotkey"],
+                ["Kit Settings", "Settings", "preferences", "options", "hotkey"],
             )
             .map(|score| Candidate {
                 id: "system:settings".into(),
-                title: "Settings".into(),
+                title: "Kit Settings".into(),
                 subtitle: "Open Kit's settings".into(),
                 kind: Kind::System,
                 action: Action::ShowSettings,
@@ -56,7 +56,8 @@ mod tests {
     #[test]
     fn found_by_typing_but_never_listed() {
         assert_eq!(run("settings")[0].action, Action::ShowSettings);
-        assert_eq!(run("prefer")[0].title, "Settings");
+        assert_eq!(run("prefer")[0].title, "Kit Settings");
+        assert_eq!(run("kit sett")[0].action, Action::ShowSettings);
         assert!(run("xyzzy").is_empty());
         assert!(SettingsProvider.browse(&[]).is_empty());
     }

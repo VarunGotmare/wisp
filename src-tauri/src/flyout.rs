@@ -96,12 +96,13 @@ pub fn setup(app: &AppHandle) -> tauri::Result<()> {
 /// Left click on the tray icon (or the command that opens it elsewhere).
 pub fn toggle(app: &AppHandle, click: Option<Click>) {
     let Some(win) = window(app) else { return };
-    if win.is_visible().unwrap_or(false) {
+    let visible = win.is_visible().unwrap_or(false);
+    let state = app.state::<State>();
+    let just_closed = lock(&state.blurred_at).is_some_and(|t| t.elapsed() < REOPEN_GUARD);
+    if visible {
         hide(app);
         return;
     }
-    let state = app.state::<State>();
-    let just_closed = lock(&state.blurred_at).is_some_and(|t| t.elapsed() < REOPEN_GUARD);
     if just_closed && click.is_some() {
         return;
     }

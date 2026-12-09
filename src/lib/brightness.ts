@@ -1,7 +1,8 @@
 // Monitor values are in each monitor's own range; sliders show percent.
 import type { Monitor } from "./types";
 
-export const percent = (m: Monitor) => Math.round(((m.value - m.min) / Math.max(1, m.max - m.min)) * 100);
+export const percent = (m: Monitor) =>
+  Math.min(100, Math.max(0, Math.round(((m.value - m.min) / Math.max(1, m.max - m.min)) * 100)));
 
 export const atPercent = (m: Monitor, pct: number) => m.min + Math.round(((m.max - m.min) * pct) / 100);
 

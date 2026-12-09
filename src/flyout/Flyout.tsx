@@ -29,7 +29,8 @@ const SWATCHES = 7;
 
 export default function Flyout() {
   const [settings] = useSettings();
-  const { monitors, setOne, setAll, drag, reload } = useMonitors();
+  const { monitors, error, setOne, setAll, drag, reload } = useMonitors();
+  const [problem, setProblem] = useState<string | null>(null);
   const [recent, setRecent] = useState<string[]>([]);
   const [chosen, setChosen] = useState<string | null>(null);
   const [info, setInfo] = useState<ColorInfo | null>(null);
@@ -37,9 +38,12 @@ export default function Flyout() {
   const [copied, setCopied] = useState<string | null>(null);
   const [index, setIndex] = useState<IndexStatus | null>(null);
   const [version, setVersion] = useState("");
+  /** Counts openings: the contents rise in again each time (see flyout.css). */
+  const [opened, setOpened] = useState(0);
   const shell = useRef<HTMLDivElement>(null);
 
   const refresh = useCallback(() => {
+    setOpened((n) => n + 1);
     api.colorHistory().then((list) => {
       setRecent(list.slice(0, SWATCHES));
       setChosen(null);
@@ -96,7 +100,11 @@ export default function Flyout() {
   const canLink = usable.length > 1;
   const linked = canLink && (settings?.brightnessLinked ?? false);
   const setLinked = (on: boolean) =>
-    settings && api.setBrightnessOptions(on, settings.brightnessStep).catch(() => {});
+    settings &&
+    api.setBrightnessOptions(on, settings.brightnessStep).then(
+      () => setProblem(null),
+      (e) => setProblem(String(e)),
+    );
 
   const launcherKeys = settings ? formatHotkey(settings.hotkey) : [];
   const pickKeys = settings ? formatHotkey(settings.colorHotkey) : [];
@@ -104,6 +112,7 @@ export default function Flyout() {
 
   return (
     <div ref={shell} className="flyout glass" aria-label="Kit quick tools">
+      <div className="fo-body" key={opened}>
       <div className="fo-head">
         <span className="mark">
           <KitMark />
@@ -221,15 +230,10 @@ export default function Flyout() {
         <div className="mons">
           {monitors === null && <div className="hint-line">Looking for monitors…</div>}
           {monitors?.length === 0 && <div className="hint-line">No monitors found.</div>}
-          {linked ? (
-            <Monitor
-              name="All monitors"
-              note={`${usable.length} linked`}
-              value={averagePercent(monitors ?? [])}
-              onChange={setAll}
-            />
-          ) : (
-            monitors?.map((m, i) => (
+          {(problem ?? error) && <div className="hint-line err">{problem ?? error}</div>}
+          {/* Both layouts stay mounted; Link all folds one away and unfolds the other. */}
+          <Fold open={!linked}>
+            {monitors?.map((m, i) => (
               <Monitor
                 key={m.id}
                 name={m.name}
@@ -239,7 +243,17 @@ export default function Flyout() {
                 onChange={(v) => setOne(m, v)}
                 onDrag={(on) => drag(m.id, on)}
               />
-            ))
+            ))}
+          </Fold>
+          {canLink && (
+            <Fold open={linked}>
+              <Monitor
+                name="All monitors"
+                note={`${usable.length} linked`}
+                value={averagePercent(monitors ?? [])}
+                onChange={setAll}
+              />
+            </Fold>
           )}
         </div>
       </div>
@@ -255,12 +269,22 @@ export default function Flyout() {
           <PowerIcon />
         </button>
       </div>
+      </div>
     </div>
   );
 }
 
 const noteFor = (m: Monitor, i: number) =>
   !m.supported ? "No control" : m.kind === "internal" ? "Built-in" : i === 0 ? "Primary" : "External";
+
+/** Collapses to nothing (height and opacity ease) and stays out of the tab order. */
+function Fold({ open, children }: { open: boolean; children: React.ReactNode }) {
+  return (
+    <div className="fold" data-open={open} inert={!open}>
+      <div className="fold-inner">{children}</div>
+    </div>
+  );
+}
 
 interface MonitorProps {
   name: string;
@@ -273,6 +297,12 @@ interface MonitorProps {
 
 /** One fat slider (the fill grows from the left; the sun sits inside it). */
 function Monitor({ name, note, value, disabled, onChange, onDrag }: MonitorProps) {
+  // While dragging, the fill follows the pointer with no easing.
+  const [dragging, setDragging] = useState(false);
+  const hold = (on: boolean) => {
+    setDragging(on);
+    onDrag?.(on);
+  };
   return (
     <div className="mon">
       <div className="mon-h">
@@ -281,9 +311,11 @@ function Monitor({ name, note, value, disabled, onChange, onDrag }: MonitorProps
         <em>{note}</em>
         <span className="pct">{disabled ? "n/a" : `${value}%`}</span>
       </div>
-      <div className="fat" style={{ "--v": value } as React.CSSProperties}>
+      <div className={`fat${dragging ? " dragging" : ""}`} style={{ "--v": value } as React.CSSProperties}>
         <div className="fill" />
-        <SunIcon weight="fill" className="glyph" />
+        <span className="glyph">
+          <SunIcon size={16} />
+        </span>
         <input
           type="range"
           min={0}
@@ -292,9 +324,10 @@ function Monitor({ name, note, value, disabled, onChange, onDrag }: MonitorProps
           disabled={disabled}
           aria-label={`${name} brightness`}
           onChange={(e) => onChange(Number(e.target.value))}
-          onPointerDown={() => onDrag?.(true)}
-          onPointerUp={() => onDrag?.(false)}
-          onBlur={() => onDrag?.(false)}
+          onPointerDown={() => hold(true)}
+          onPointerUp={() => hold(false)}
+          onPointerCancel={() => hold(false)}
+          onBlur={() => hold(false)}
         />
       </div>
     </div>

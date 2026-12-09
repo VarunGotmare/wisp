@@ -37,6 +37,27 @@ Built with Tauri 2 (Rust), React and TypeScript (Vite).
 Kit also hides when you click somewhere else. It lives in the system tray;
 right-click the tray icon for **Show Kit**, **Settings…** and **Quit Kit**.
 
+## Tray flyout and Settings
+
+**Left-click the tray icon** for the quick-tools flyout, a small glass card next
+to the taskbar (it follows the taskbar to any edge, on the monitor with the
+tray, at any scale). It has **Open launcher**, the **colour picker** (the Pick
+button, your recent picks as swatches; click one to copy it), tiles for tools
+that are coming, and a **Brightness** card with one slider per monitor. **Link
+all** turns them into one slider. Click the tray icon again, press Esc or click
+elsewhere to close it.
+
+**Settings** is its own window (taskbar entry, resizable): General (start at
+sign-in, theme, accent, launcher hotkey), Search & files (backend, excluded
+folders), Explorer & dialogs, Colour picker, Brightness, Shortcuts and About.
+Open it from the flyout, the tray menu or the launcher (type `kit settings`).
+Every change applies at once and is saved to `settings.json`.
+
+Brightness shortcuts: **Ctrl+Alt+Up / Down** raise and lower every monitor by
+10% (change the keys or the step in Settings → Brightness, or turn them off).
+Excluded folders (`excludedFolders` in `settings.json`) are folders such as
+`D:\Backups`, or `**\name` patterns, that never show up in file results.
+
 ## Drag and drop, colour picker
 
 - **Drag out:** drag a file, folder or app row into Explorer, a chat, a browser
@@ -171,7 +192,7 @@ npm run tauri dev
 ```
 
 The first build compiles all Rust dependencies and takes a few minutes. The
-window starts hidden: press **Alt+Space** or click the tray icon.
+window starts hidden: press **Alt+Space** or left-click the tray icon.
 
 ## Build an installer
 
@@ -202,7 +223,7 @@ cargo test --release indexes_real_c_drive -- --ignored --nocapture
 
 | File | Folder |
 | --- | --- |
-| `settings.json` (hotkey, result count, file search) | `%APPDATA%\app.kit.launcher\` |
+| `settings.json` (hotkeys, theme, file search, brightness, …) | `%APPDATA%\app.kit.launcher\` |
 | `usage.json` (launch counts) | `%APPDATA%\app.kit.launcher\` |
 | `files-index.bin` (drive index snapshot) | `%LOCALAPPDATA%\app.kit.launcher\` |
 | `icons\*.png` (icon cache) | `%LOCALAPPDATA%\app.kit.launcher\` |
@@ -216,14 +237,19 @@ when Kit opens if it is more than 10 minutes old.
 src/                       React UI
   App.tsx                  state, keyboard handling, window sizing
   components/              SearchBar, ToolStrip, ResultList, ResultRow,
-                           EmptyState, Footer, SettingsPanel, …
+                           EmptyState, Footer, …
+  flyout/, settings/       the tray flyout and the Settings window: their own
+                           pages (`flyout.html`, `settings.html`) and styles
   lib/api.ts               typed wrappers for Tauri commands and events
   lib/types.ts             mirrors the Rust result types
   styles/tokens.css        colours, sizes, fonts (--kit-* variables)
   styles/app.css           component styles, built only on the tokens
+  styles/surfaces.css      controls shared by the flyout and Settings
 src-tauri/src/
   lib.rs                   app setup and Tauri commands
-  launcher.rs              window show/hide/placement, hotkey, tray
+  launcher.rs              window show/hide/placement, hotkeys, tray
+  flyout.rs                the tray flyout window and where it opens
+  settings_win.rs          the Settings window (created when opened)
   search.rs                runs providers, ranks and merges results
   fuzzy.rs                 nucleo fuzzy matcher wrapper
   usage.rs                 launch-frequency store and ranking boost
@@ -248,8 +274,10 @@ Fonts (Inter, JetBrains Mono, SIL OFL 1.1) are bundled from Fontsource; licence
 texts are in `public/licenses/`.
 
 In a debug build, `KIT_DEV_SHOW=1` shows the window at startup, without taking
-focus, and keeps it open for visual checks. `KIT_DEV_FILES=<folder>` indexes
-only `<folder>iles`, with no usage history or drive indexing, for screenshots
+focus, and keeps it open for visual checks. `KIT_DEV_FLYOUT=1` does the same for
+the tray flyout, and `KIT_DEV_SETTINGS=<section>` (e.g. `brightness`) opens
+Settings at startup. `KIT_DEV_FILES=<folder>` indexes
+only `<folder>\files`, with no usage history or drive indexing, for screenshots
 with sample data.
 
 ### Adding a provider

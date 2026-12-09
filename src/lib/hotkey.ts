@@ -8,7 +8,8 @@ const MODIFIER_CODES = new Set([
 
 /** Returns null while only modifiers are held, or if no modifier is used. */
 export function hotkeyFromEvent(e: KeyboardEvent): string | null {
-  if (MODIFIER_CODES.has(e.code)) return null;
+  // Synthetic key events can arrive without a code.
+  if (!e.code || MODIFIER_CODES.has(e.code)) return null;
   const mods: string[] = [];
   if (e.ctrlKey) mods.push("Ctrl");
   if (e.altKey) mods.push("Alt");

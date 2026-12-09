@@ -1,0 +1,298 @@
+/* GENERATED from design/tokens.css: identical tokens, except the light block is wrapped in
+   @media (prefers-color-scheme: light) so the site follows the OS with no JavaScript. */
+/* ==========================================================================
+   Kit — design tokens · liquid glass
+   Source of truth for colour, type, radius, spacing, shadow, blur, motion.
+   See design/liquid-glass.md for the rules and what Windows can reproduce.
+
+   Dark is the default. The app sets data-theme="light" on <html> from the
+   Windows app theme, data-glass="off" when transparency is off, and
+   data-corners="native" while the window uses Windows' own 8px corners.
+   Token names match the previous set so app.css keeps resolving.
+   ========================================================================== */
+
+:root {
+  color-scheme: dark;
+
+  /* ---- Type: system-like sans everywhere, mono only for keys and code --- */
+  --kit-font-sans: "Inter", "Segoe UI Variable Text", "Segoe UI", system-ui, sans-serif;
+  --kit-font-mono: "JetBrains Mono", "Cascadia Mono", ui-monospace, Consolas, monospace;
+
+  --kit-text-query: 400 20px/28px var(--kit-font-sans);
+  --kit-text-title: 500 14px/20px var(--kit-font-sans);
+  --kit-text-body: 400 13px/18px var(--kit-font-sans);
+  --kit-text-small: 400 12px/16px var(--kit-font-sans);
+  --kit-text-label: 600 11px/14px var(--kit-font-sans);    /* group heads */
+  --kit-text-meta: 500 11px/14px var(--kit-font-sans);     /* row status, footer */
+  --kit-text-code: 400 12px/19px var(--kit-font-mono);     /* clipboard preview */
+  --kit-text-kbd: 500 10px/1 var(--kit-font-mono);
+  --kit-text-result: 600 40px/44px var(--kit-font-sans);
+  --kit-text-stat: 400 22px/1 var(--kit-font-sans);
+
+  --kit-track-label: 0.005em;
+  --kit-track-hint: 0;
+  --kit-track-code: 0.02em;
+  --kit-track-title: -0.011em;
+
+  /* ---- Text and lines (dark) ------------------------------------------- */
+  --kit-fg: #f5f5f7;
+  --kit-fg-body: rgba(245, 245, 247, 0.88);
+  --kit-fg-muted: rgba(235, 235, 245, 0.64);
+  --kit-fg-subtle: rgba(235, 235, 245, 0.42);
+  --kit-fg-on-fg: #141416;
+
+  --kit-line: rgba(255, 255, 255, 0.1);
+  --kit-line-faint: rgba(255, 255, 255, 0.13);
+  --kit-line-hover: rgba(255, 255, 255, 0.24);
+
+  --kit-bg: #101014;
+  --kit-bg-card-solid: #242428;
+  --kit-bg-raised-solid: #2e2e33;
+  --kit-bg-inset: rgba(0, 0, 0, 0.22);
+  --kit-bg-menu-hover: rgba(255, 255, 255, 0.11);
+
+  /* ---- Accent: one calm green, used sparingly, never glowing ----------- */
+  --kit-accent: #6fd69a;
+  --kit-accent-soft: rgba(111, 214, 154, 0.16);
+  --kit-accent-select: rgba(111, 214, 154, 0.3);
+  --kit-accent-glow: 0 0 0 transparent;
+  --kit-focus-ring: 2px solid var(--kit-accent);
+  --kit-focus-offset: 2px;
+
+  /* ---- Category colours: only on tool icons and tiny dots ----- */
+  --kit-cat-app: #22e4ff;
+  --kit-cat-file: #ffe14d;
+  --kit-cat-command: #a77bff;
+  --kit-cat-clipboard: #ff4fd8;
+  --kit-cat-calc: #ffa94d;
+  --kit-cat-web: #4d6bff;
+  --kit-cat-system: #a0a4ab;
+  --kit-cat-glow: 0px;
+
+  /* ---- Status ----------------------------------------------------------- */
+  --kit-success: var(--kit-accent);
+  --kit-warning: #ffbe5c;
+  --kit-danger: #ff6961;
+  --kit-danger-menu: #ff7a73;
+  --kit-danger-soft: rgba(255, 105, 97, 0.18);
+
+  /* ---- Radius: concentric (child = parent radius - inset) -------------- */
+  --kit-radius-bar: 28px;        /* collapsed bar: a capsule */
+  --kit-radius-card: 22px;       /* expanded launcher */
+  --kit-inset: 8px;              /* gap between the card edge and what's in it */
+  --kit-radius-row: calc(var(--kit-radius-card) - var(--kit-inset));            /* 14 */
+  --kit-radius-popover: 16px;
+  --kit-popover-pad: 6px;
+  --kit-radius-menu-item: calc(var(--kit-radius-popover) - var(--kit-popover-pad)); /* 10 */
+  --kit-radius-well: 7px;        /* icon tile inside a row */
+  --kit-radius-kbd: 6px;
+  --kit-radius-pill: 999px;      /* chips, scope token, buttons, badges */
+  --kit-radius: var(--kit-radius-kbd);   /* old name, still used by app.css */
+
+  /* ---- Spacing (4px grid) ---------------------------------------------- */
+  --kit-space-1: 4px;
+  --kit-space-2: 8px;
+  --kit-space-3: 12px;
+  --kit-space-4: 16px;
+  --kit-space-5: 20px;
+  --kit-space-6: 24px;
+  --kit-space-8: 32px;
+
+  /* ---- Layout (unchanged from the previous design) --------------------- */
+  --kit-launcher-width: 750px;
+  --kit-search-height: 56px;
+  --kit-row-height: 40px;
+  --kit-group-header-height: 28px;
+  --kit-footer-height: 36px;
+  --kit-icon-well: 26px;
+  --kit-pixel: 2px;
+  --kit-marker: 7px;
+  --kit-list-max-rows: 8;
+  --kit-action-panel-width: 300px;
+  --kit-preview-split: 42%;
+  --kit-chip-height: 26px;
+  --kit-scope-height: 28px;
+  --kit-empty-height: 288px;
+
+  /* ---- Glass: the card -------------------------------------------------- */
+  --kit-glass-surface: rgba(30, 30, 36, 0.58);
+  --kit-glass-blur: 40px;                    /* mockup only; DWM acrylic in the app */
+  --kit-glass-saturate: 1.7;
+  --kit-glass-tint:
+    radial-gradient(120% 70% at 12% -12%, rgba(255, 255, 255, 0.11), rgba(255, 255, 255, 0) 55%),
+    linear-gradient(180deg, rgba(255, 255, 255, 0.05), rgba(255, 255, 255, 0) 30%);
+  --kit-glass-edge: rgba(255, 255, 255, 0.06);
+  /* specular rim: bright where the light enters (top-left) and leaves (bottom-right) */
+  --kit-glass-rim: linear-gradient(145deg,
+    rgba(255, 255, 255, 0.52) 0%, rgba(255, 255, 255, 0.1) 22%,
+    rgba(255, 255, 255, 0.04) 55%, rgba(255, 255, 255, 0.08) 78%,
+    rgba(255, 255, 255, 0.3) 100%);
+  /* thickness: a soft lit lip just inside the edge */
+  --kit-glass-highlight:
+    inset 0 1px 1px rgba(255, 255, 255, 0.1),
+    inset 0 0 18px rgba(255, 255, 255, 0.045),
+    inset 0 -1px 1px rgba(255, 255, 255, 0.05);
+  --kit-glass-shadow: 0 2px 6px rgba(0, 0, 0, 0.18), 0 24px 60px rgba(0, 0, 0, 0.38);
+  --kit-glass-divider: rgba(255, 255, 255, 0.09);
+  --kit-glass-grain: 0.025;
+  --kit-grain: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+
+  /* ---- Glass: things on the card (fills, never a second blur) ---------- */
+  --kit-glass-field: rgba(255, 255, 255, 0.075);   /* chips, tiles, buttons */
+  --kit-glass-hover: rgba(255, 255, 255, 0.055);
+  --kit-glass-selected: rgba(255, 255, 255, 0.11); /* selected row lozenge */
+  --kit-glass-selected-rim:
+    inset 0 1px 0 rgba(255, 255, 255, 0.13),
+    inset 0 0 0 1px rgba(255, 255, 255, 0.05);
+  --kit-glass-key: rgba(255, 255, 255, 0.09);
+
+  /* ---- Glass: floating layer (action panel, menus) --------------------- */
+  --kit-glass-surface-raised: rgba(52, 52, 60, 0.7);
+  --kit-glass-blur-raised: 16px;
+  --kit-glass-lens: url(#kit-lens);          /* edge refraction; WebView2 only */
+  --kit-shadow-popover: 0 2px 8px rgba(0, 0, 0, 0.2), 0 18px 44px rgba(0, 0, 0, 0.42);
+
+  /* ---- Motion ----------------------------------------------------------- */
+  --kit-ease: cubic-bezier(0.32, 0.72, 0, 1);      /* settle */
+  --kit-ease-spring: cubic-bezier(0.34, 1.3, 0.5, 1); /* morph, small overshoot */
+  --kit-dur-fast: 180ms;     /* action panel */
+  --kit-dur-base: 160ms;     /* hover */
+  --kit-dur-slow: 320ms;     /* open, expand, toast */
+  --kit-dur-pulse: 0s;       /* no pulsing mark any more */
+}
+
+/* ---- Light --------------------------------------------------------------- */
+/* Light follows the visitor's OS setting (the app sets data-theme instead). */
+@media (prefers-color-scheme: light) {
+  :root {
+    color-scheme: light;
+
+    --kit-fg: #1d1d1f;
+    --kit-fg-body: rgba(29, 29, 31, 0.9);
+    --kit-fg-muted: rgba(29, 29, 31, 0.68);
+    --kit-fg-subtle: rgba(29, 29, 31, 0.5);
+    --kit-fg-on-fg: #ffffff;
+
+    --kit-line: rgba(0, 0, 0, 0.09);
+    --kit-line-faint: rgba(0, 0, 0, 0.12);
+    --kit-line-hover: rgba(0, 0, 0, 0.24);
+
+    --kit-bg: #f2f2f5;
+    --kit-bg-card-solid: #f4f4f6;
+    --kit-bg-raised-solid: #ffffff;
+    --kit-bg-inset: rgba(255, 255, 255, 0.55);
+    --kit-bg-menu-hover: rgba(0, 0, 0, 0.065);
+
+    --kit-accent: #14743f;
+    --kit-accent-soft: rgba(20, 116, 63, 0.13);
+    --kit-accent-select: rgba(20, 116, 63, 0.22);
+
+    --kit-cat-app: #0099b8;
+    --kit-cat-file: #b89400;
+    --kit-cat-command: #7a4dff;
+    --kit-cat-clipboard: #d61fae;
+    --kit-cat-calc: #d97400;
+    --kit-cat-web: #2a46e0;
+    --kit-cat-system: #6b6f76;
+
+    --kit-warning: #a15c00;
+    --kit-danger: #c9252d;
+    --kit-danger-menu: #c9252d;
+    --kit-danger-soft: rgba(201, 37, 45, 0.11);
+
+    --kit-glass-surface: rgba(248, 248, 251, 0.64);
+    --kit-glass-saturate: 1.8;
+    --kit-glass-tint:
+      radial-gradient(120% 70% at 12% -12%, rgba(255, 255, 255, 0.55), rgba(255, 255, 255, 0) 55%),
+      linear-gradient(180deg, rgba(255, 255, 255, 0.25), rgba(255, 255, 255, 0) 30%);
+    --kit-glass-edge: rgba(0, 0, 0, 0.1);
+    --kit-glass-rim: linear-gradient(145deg,
+      rgba(255, 255, 255, 1) 0%, rgba(255, 255, 255, 0.55) 22%,
+      rgba(255, 255, 255, 0.15) 55%, rgba(255, 255, 255, 0.4) 78%,
+      rgba(255, 255, 255, 0.9) 100%);
+    --kit-glass-highlight:
+      inset 0 1px 1px rgba(255, 255, 255, 0.85),
+      inset 0 0 20px rgba(255, 255, 255, 0.38),
+      inset 0 -1px 1px rgba(255, 255, 255, 0.5);
+    --kit-glass-shadow: 0 2px 6px rgba(0, 0, 0, 0.08), 0 24px 60px rgba(20, 20, 50, 0.2);
+    --kit-glass-divider: rgba(0, 0, 0, 0.085);
+    --kit-glass-grain: 0.02;
+    --kit-glass-field: rgba(255, 255, 255, 0.55);
+    --kit-glass-hover: rgba(0, 0, 0, 0.035);
+    --kit-glass-selected: rgba(255, 255, 255, 0.72);
+    --kit-glass-selected-rim:
+      inset 0 1px 0 rgba(255, 255, 255, 0.9),
+      0 0 0 0.5px rgba(0, 0, 0, 0.08),
+      0 1px 3px rgba(0, 0, 0, 0.08);
+    --kit-glass-key: rgba(255, 255, 255, 0.7);
+    --kit-glass-surface-raised: rgba(255, 255, 255, 0.72);
+    --kit-shadow-popover: 0 2px 8px rgba(0, 0, 0, 0.08), 0 18px 44px rgba(20, 20, 50, 0.22);
+  }
+}
+
+/* ---- Accent options (mint is the default) -------------------------------- */
+:root[data-accent="blue"] {
+  --kit-accent: #5ea9ff;
+  --kit-accent-soft: rgba(94, 169, 255, 0.18);
+  --kit-accent-select: rgba(94, 169, 255, 0.32);
+}
+:root[data-theme="light"][data-accent="blue"] {
+  --kit-accent: #0061c9;
+  --kit-accent-soft: rgba(0, 97, 201, 0.12);
+  --kit-accent-select: rgba(0, 97, 201, 0.2);
+}
+:root[data-accent="graphite"] {
+  --kit-accent: #d6d6dc;
+  --kit-accent-soft: rgba(214, 214, 220, 0.18);
+  --kit-accent-select: rgba(214, 214, 220, 0.3);
+}
+:root[data-theme="light"][data-accent="graphite"] {
+  --kit-accent: #3a3a40;
+  --kit-accent-soft: rgba(58, 58, 64, 0.11);
+  --kit-accent-select: rgba(58, 58, 64, 0.2);
+}
+
+/* ---- Native corners ------------------------------------------------------
+   Windows acrylic fills the whole window rectangle, and DWM only rounds a
+   window at about 8px. Use this until the app can clip the backdrop itself. */
+:root[data-corners="native"] {
+  --kit-radius-bar: 8px;
+  --kit-radius-card: 8px;
+  --kit-inset: 4px;
+  --kit-radius-popover: 8px;
+  --kit-popover-pad: 4px;
+  --kit-radius-well: 4px;
+  --kit-radius-kbd: 4px;
+}
+
+/* ---- Glass off: solid surfaces, no blur, lens, sheen or noise ------------ */
+:root[data-glass="off"] {
+  --kit-glass-surface: var(--kit-bg-card-solid);
+  --kit-glass-surface-raised: var(--kit-bg-raised-solid);
+  --kit-glass-blur: 0px;
+  --kit-glass-blur-raised: 0px;
+  --kit-glass-saturate: 1;
+  --kit-glass-tint: linear-gradient(transparent, transparent);
+  --kit-glass-rim: linear-gradient(var(--kit-line-faint), var(--kit-line-faint));
+  --kit-glass-highlight: inset 0 0 0 transparent;
+  --kit-glass-lens: ;
+  --kit-glass-grain: 0;
+}
+
+@media (prefers-contrast: more) {
+  :root {
+    --kit-fg-muted: var(--kit-fg);
+    --kit-fg-subtle: var(--kit-fg);
+    --kit-glass-surface: var(--kit-bg-card-solid);
+    --kit-glass-surface-raised: var(--kit-bg-raised-solid);
+    --kit-glass-edge: var(--kit-fg);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :root {
+    --kit-dur-fast: 0ms;
+    --kit-dur-base: 0ms;
+    --kit-dur-slow: 0ms;
+  }
+}

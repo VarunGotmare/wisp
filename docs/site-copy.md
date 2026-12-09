@@ -22,7 +22,7 @@ Kit is a free, open-source launcher and toolkit for Windows 11. Find apps and fi
 ## Hero
 
 **Headline:**
-A pocket knife for Windows.
+A Swiss knife for Windows.
 
 **Alternatives:**
 1. Small kit. Sharp tools.
@@ -32,9 +32,9 @@ A pocket knife for Windows.
 **Subline:**
 Kit is a free, open-source launcher and toolkit for Windows 11. Apps, files, maths, colours and screen brightness, all one keypress away.
 
-**Primary button:** Download for Windows
+**Primary button:** Download for Windows (links straight to `https://github.com/VarunGotmare/kit/releases/download/v0.1.0/Kit_0.1.0_x64-setup.exe`)
 **Secondary button:** View on GitHub
-**Small print under the buttons:** Free. Windows 11. Installs for all users.
+**Small print under the buttons:** v0.1.0 · Windows 11 · x64 · Free, MIT · All releases (links to `/releases`)
 
 **Hero image:** `idle-dark.png` (the empty launcher). Use `idle-light.png` for light mode.
 
@@ -141,7 +141,10 @@ Median of 12 runs. Release build, Windows 11, one 60 Hz display. "Time to appear
 ## FAQ
 
 **Is Kit really free?**
-Yes. Kit is free to download and use, and the source code is public on GitHub. There is no account and no paid plan.
+Yes. Kit is free to download and use, and the source code is public on GitHub under the MIT licence. There is no account and no paid plan.
+
+**Windows warned me about the installer. Is that normal?**
+Yes, for now. The installer isn't code-signed yet, so Windows SmartScreen may show a warning the first time you run it. Click More info, then Run anyway. The source code is public, so you can read it or build Kit yourself.
 
 **Does it work on Windows 10?**
 Kit is built and tested for Windows 11 only. It may start on Windows 10, but we don't support it and haven't tested it.
@@ -162,25 +165,24 @@ Not yet. Kit is built for Windows 11 and has only been run on Windows.
 
 ## Footer
 
-**Tagline:** Kit. A pocket knife for Windows.
+**Tagline:** Kit. A Swiss knife for Windows.
 
 **Links:**
-- Download: https://github.com/VarunGotmare/kit/releases/latest *(placeholder, see open items)*
+- Download: https://github.com/VarunGotmare/kit/releases/download/v0.1.0/Kit_0.1.0_x64-setup.exe
+- All releases: https://github.com/VarunGotmare/kit/releases
 - Source: https://github.com/VarunGotmare/kit
 - Report a bug: https://github.com/VarunGotmare/kit/issues
 - Docs: https://github.com/VarunGotmare/kit#readme
 
-**Line:** Made for Windows 11. Free and open source.
+**Line:** Made for Windows 11. Free and open source under the MIT licence.
 **Version line:** Kit 0.1.0
-
-*(Add the licence name and copyright line once the repo has a licence file.)*
 
 ---
 
 ## Open items for the owner
 
-1. **No LICENSE file in the repo.** "Open source" needs one. Without it, the code is public but not legally open source. Pick a licence, add the file, then I can name it in the footer and FAQ.
-2. **No release to download yet.** The "Download for Windows" button points to `releases/latest` as a placeholder. I could not confirm a published release or installer. Both installers (NSIS and MSI) are built by `npm run tauri build`.
+1. ~~No LICENSE file in the repo.~~ Resolved: the repo is MIT licensed and the page says so.
+2. ~~No release to download yet.~~ Resolved: the Download button links straight to the v0.1.0 NSIS installer (`Kit_0.1.0_x64-setup.exe`). The installer is not code-signed yet, so the FAQ explains the SmartScreen warning. Update the version and file name in the page when a new release ships.
 3. **Windows 10.** `README.md` says "Windows 10 or 11", but the project brief says Windows 11 only and the look depends on Windows 11 effects. I wrote "Windows 11 only, not tested on 10". Tell me if you want it softer or firmer, and fix the README line to match.
 4. **Privacy claim is checked against the code at `75168b1`.** `Cargo.toml` has no HTTP client, updater or analytics crate. The page's content security policy allows only local content. The only outbound action is opening your browser for web search. Re-check before each release, and the "Up to date" label seen in a Settings screenshot is not in the current code, so I left updates out of the copy.
 5. **Missing screenshots:** drag-and-drop, and the bar inside a real Open/Save dialog. The docs only have the Settings preview of the bar.

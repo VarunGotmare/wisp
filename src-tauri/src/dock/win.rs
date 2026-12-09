@@ -1,0 +1,711 @@
+//! The Windows side of the docked bar: one thread with a message loop that
+//! hears window events (out of context, no DLL goes into any other program),
+//! puts the bar window next to the dialog or Explorer window in front, and
+//! hands focus to it.
+//!
+//! Idle cost is nil: the only always-on hook is the foreground one. While a
+//! target is shown, two more hooks are limited to that window's own thread (so
+//! they hear its moves and its closing and nothing else), and the keyboard hook
+//! for the activation key is installed only then too.
+
+use super::classify::{self, Rect, TargetKind};
+use super::nav;
+use std::cell::RefCell;
+use std::sync::atomic::{AtomicBool, AtomicI32, AtomicIsize, AtomicU32, AtomicU8, Ordering};
+use std::sync::{mpsc, OnceLock};
+use tauri::{AppHandle, Emitter};
+use windows::Win32::Foundation::{CloseHandle, HWND, LPARAM, LRESULT, RECT, WPARAM};
+use windows::Win32::Graphics::Dwm::{
+    DwmGetWindowAttribute, DWMWA_CLOAKED, DWMWA_EXTENDED_FRAME_BOUNDS,
+};
+use windows::Win32::Graphics::Gdi::{
+    GetMonitorInfoW, MonitorFromWindow, MONITORINFO, MONITOR_DEFAULTTONEAREST,
+};
+use windows::Win32::Security::{GetTokenInformation, TokenElevation, TOKEN_ELEVATION, TOKEN_QUERY};
+use windows::Win32::System::LibraryLoader::GetModuleHandleW;
+use windows::Win32::System::Threading::{
+    GetCurrentProcess, GetCurrentProcessId, GetCurrentThreadId, OpenProcess, OpenProcessToken,
+    PROCESS_QUERY_LIMITED_INFORMATION,
+};
+use windows::Win32::UI::Accessibility::{SetWinEventHook, UnhookWinEvent, HWINEVENTHOOK};
+use windows::Win32::UI::HiDpi::GetDpiForWindow;
+use windows::Win32::UI::Input::KeyboardAndMouse::{GetAsyncKeyState, VkKeyScanW};
+use windows::Win32::UI::WindowsAndMessaging::{
+    CallNextHookEx, GetAncestor, GetForegroundWindow, GetGUIThreadInfo, GetMessageW, GetWindowRect,
+    GetWindowThreadProcessId, IsIconic, IsWindow, IsWindowVisible, KillTimer, PeekMessageW,
+    PostThreadMessageW, SetForegroundWindow, SetTimer, SetWindowPos, SetWindowsHookExW,
+    UnhookWindowsHookEx, EVENT_OBJECT_CLOAKED, EVENT_OBJECT_DESTROY, EVENT_OBJECT_HIDE,
+    EVENT_OBJECT_LOCATIONCHANGE, EVENT_OBJECT_SHOW, EVENT_OBJECT_UNCLOAKED,
+    EVENT_SYSTEM_FOREGROUND, GA_ROOT, GUITHREADINFO, HC_ACTION, HHOOK, HWND_TOPMOST,
+    KBDLLHOOKSTRUCT, LLKHF_UP, MSG, OBJID_WINDOW, PM_NOREMOVE, SWP_ASYNCWINDOWPOS, SWP_HIDEWINDOW,
+    SWP_NOACTIVATE, SWP_NOMOVE, SWP_NOSIZE, SWP_NOZORDER, SWP_SHOWWINDOW, WH_KEYBOARD_LL,
+    WINEVENT_OUTOFCONTEXT, WM_APP, WM_TIMER,
+};
+
+/// The bar is this tall (logical px); the results list sits on top of it.
+pub const BAR_H: f64 = 48.0;
+
+const WM_REFRESH: u32 = WM_APP + 1;
+const WM_FOCUS_BAR: u32 = WM_APP + 2;
+const WM_RELAYOUT: u32 = WM_APP + 3;
+const WM_RELEASE: u32 = WM_APP + 4;
+const RETRY_TIMER: usize = 1;
+const RETRY_MS: u32 = 150;
+const RETRIES: u32 = 8;
+
+static APP: OnceLock<AppHandle> = OnceLock::new();
+static THREAD: AtomicU32 = AtomicU32::new(0);
+static BAR: AtomicIsize = AtomicIsize::new(0);
+/// The window the bar is docked to, or 0.
+static TARGET: AtomicIsize = AtomicIsize::new(0);
+static KIND: AtomicU8 = AtomicU8::new(0);
+/// Logical height of the whole bar window, list included.
+static TOTAL_H: AtomicI32 = AtomicI32::new(BAR_H as i32);
+static DIALOGS: AtomicBool = AtomicBool::new(true);
+static EXPLORERS: AtomicBool = AtomicBool::new(true);
+/// Virtual key of the activation key, or 0 when it is off; and whether it
+/// needs Shift.
+static ACT_VK: AtomicU32 = AtomicU32::new(0);
+static ACT_SHIFT: AtomicBool = AtomicBool::new(false);
+/// The activation key went down and was eaten: eat its repeats and key-up.
+static ACT_HELD: AtomicBool = AtomicBool::new(false);
+
+#[derive(Default)]
+struct Hooks {
+    foreground: isize,
+    /// Moves, shows, hides and cloaks of the target; and its destruction.
+    watching: [isize; 3],
+    keyboard: isize,
+    retry_for: isize,
+    retries_left: u32,
+    /// Last placement, so an unchanged one is not sent again.
+    placed: Option<(i32, i32, i32, i32)>,
+}
+
+thread_local! {
+    static HOOKS: RefCell<Hooks> = RefCell::new(Hooks::default());
+}
+
+fn bar() -> HWND {
+    HWND(BAR.load(Ordering::Relaxed) as *mut _)
+}
+
+fn target() -> Option<HWND> {
+    let t = TARGET.load(Ordering::Relaxed);
+    (t != 0).then_some(HWND(t as *mut _))
+}
+
+fn kind() -> TargetKind {
+    if KIND.load(Ordering::Relaxed) == 1 {
+        TargetKind::Explorer
+    } else {
+        TargetKind::Dialog
+    }
+}
+
+pub fn current_target() -> Option<(isize, TargetKind)> {
+    target().map(|t| (t.0 as isize, kind()))
+}
+
+fn post(message: u32) {
+    let thread = THREAD.load(Ordering::Relaxed);
+    if thread != 0 {
+        // SAFETY: posts to the dock thread's own queue.
+        unsafe {
+            let _ = PostThreadMessageW(thread, message, WPARAM(0), LPARAM(0));
+        }
+    }
+}
+
+pub fn set_enabled(dialogs: bool, explorers: bool, activation: &str) {
+    DIALOGS.store(dialogs, Ordering::Relaxed);
+    EXPLORERS.store(explorers, Ordering::Relaxed);
+    let (vk, shift) = classify::activation_char(activation)
+        .and_then(|c| {
+            let mut buf = [0u16; 2];
+            let units = c.encode_utf16(&mut buf);
+            // SAFETY: a pure lookup in the current layout's tables.
+            let scan = unsafe { VkKeyScanW(units[0]) };
+            (scan != -1).then_some(((scan & 0xFF) as u32, scan & 0x100 != 0))
+        })
+        .unwrap_or((0, false));
+    ACT_VK.store(vk, Ordering::Relaxed);
+    ACT_SHIFT.store(shift, Ordering::Relaxed);
+    post(WM_REFRESH);
+}
+
+pub fn set_height(logical: f64) {
+    let h = logical.ceil().clamp(BAR_H, 800.0) as i32;
+    if TOTAL_H.swap(h, Ordering::Relaxed) != h {
+        post(WM_RELAYOUT);
+    }
+}
+
+pub fn refresh_layout() {
+    post(WM_RELAYOUT);
+}
+
+pub fn focus_bar() {
+    post(WM_FOCUS_BAR);
+}
+
+pub fn release() {
+    post(WM_RELEASE);
+}
+
+pub fn target_has_focus() -> bool {
+    // SAFETY: a pure query.
+    target().is_some_and(|t| unsafe { GetForegroundWindow() } == t)
+}
+
+/// Starts the thread. `bar` is the bar window's handle.
+pub fn start(app: AppHandle, bar: isize) -> Result<(), String> {
+    let _ = APP.set(app);
+    BAR.store(bar, Ordering::Relaxed);
+    let (ready, started) = mpsc::channel();
+    std::thread::Builder::new()
+        .name("kit-dock".into())
+        .spawn(move || run(ready))
+        .map_err(|e| e.to_string())?;
+    started
+        .recv()
+        .map_err(|_| "the dock thread stopped".to_string())?
+}
+
+fn run(ready: mpsc::Sender<Result<(), String>>) {
+    let mut message = MSG::default();
+    // SAFETY: plain message-loop calls on this thread.
+    unsafe {
+        // Creates the message queue before anyone posts to it.
+        let _ = PeekMessageW(&mut message, None, 0, 0, PM_NOREMOVE);
+        THREAD.store(GetCurrentThreadId(), Ordering::Relaxed);
+        let hook = SetWinEventHook(
+            EVENT_SYSTEM_FOREGROUND,
+            EVENT_SYSTEM_FOREGROUND,
+            None,
+            Some(on_event),
+            0,
+            0,
+            WINEVENT_OUTOFCONTEXT,
+        );
+        if hook.0.is_null() {
+            let _ = ready.send(Err("could not hook window events".into()));
+            return;
+        }
+        HOOKS.with_borrow_mut(|h| h.foreground = hook.0 as isize);
+        let _ = ready.send(Ok(()));
+        evaluate(GetForegroundWindow());
+        while GetMessageW(&mut message, None, 0, 0).0 > 0 {
+            match message.message {
+                WM_REFRESH => {
+                    detach();
+                    evaluate(GetForegroundWindow());
+                }
+                WM_RELAYOUT => relayout(),
+                WM_FOCUS_BAR => take_focus(),
+                WM_RELEASE => give_focus_back(),
+                WM_TIMER if message.wParam.0 == RETRY_TIMER => retry(),
+                _ => {}
+            }
+        }
+    }
+}
+
+unsafe extern "system" fn on_event(
+    _hook: HWINEVENTHOOK,
+    event: u32,
+    hwnd: HWND,
+    object: i32,
+    _child: i32,
+    _thread: u32,
+    _time: u32,
+) {
+    match event {
+        EVENT_SYSTEM_FOREGROUND => evaluate(hwnd),
+        EVENT_OBJECT_DESTROY if object == OBJID_WINDOW.0 && is_target(hwnd) => detach(),
+        // A window can appear, or come back from another desktop, without moving.
+        EVENT_OBJECT_LOCATIONCHANGE
+        | EVENT_OBJECT_SHOW
+        | EVENT_OBJECT_HIDE
+        | EVENT_OBJECT_CLOAKED
+        | EVENT_OBJECT_UNCLOAKED
+            if object == OBJID_WINDOW.0 && is_target(hwnd) =>
+        {
+            relayout()
+        }
+        _ => {}
+    }
+}
+
+fn is_target(hwnd: HWND) -> bool {
+    hwnd.0 as isize == TARGET.load(Ordering::Relaxed)
+}
+
+fn own_process_elevated() -> bool {
+    static ELEVATED: OnceLock<bool> = OnceLock::new();
+    *ELEVATED.get_or_init(|| {
+        // SAFETY: our own process handle.
+        unsafe { process_elevated(GetCurrentProcess()) }.unwrap_or(false)
+    })
+}
+
+/// `None` when the token cannot be read.
+///
+/// # Safety
+/// `process` must be a valid process handle with query rights.
+unsafe fn process_elevated(process: windows::Win32::Foundation::HANDLE) -> Option<bool> {
+    let mut token = windows::Win32::Foundation::HANDLE::default();
+    OpenProcessToken(process, TOKEN_QUERY, &mut token).ok()?;
+    let mut elevation = TOKEN_ELEVATION::default();
+    let mut size = 0u32;
+    let read = GetTokenInformation(
+        token,
+        TokenElevation,
+        Some(&mut elevation as *mut _ as *mut _),
+        size_of::<TOKEN_ELEVATION>() as u32,
+        &mut size,
+    );
+    let _ = CloseHandle(token);
+    read.ok()?;
+    Some(elevation.TokenIsElevated != 0)
+}
+
+/// False for Kit's own windows and for programs Kit may not steer: an elevated
+/// one (when Kit is not elevated too) or one whose token it cannot read.
+fn accessible(hwnd: HWND) -> bool {
+    let mut pid = 0u32;
+    // SAFETY: queries only.
+    unsafe {
+        GetWindowThreadProcessId(hwnd, Some(&mut pid));
+        if pid == 0 || pid == GetCurrentProcessId() {
+            return false;
+        }
+        let Ok(process) = OpenProcess(PROCESS_QUERY_LIMITED_INFORMATION, false, pid) else {
+            return false;
+        };
+        let elevated = process_elevated(process);
+        let _ = CloseHandle(process);
+        match elevated {
+            Some(false) => true,
+            Some(true) => own_process_elevated(),
+            None => false,
+        }
+    }
+}
+
+fn classify_window(top: HWND) -> Option<TargetKind> {
+    let class = nav::class_name(top);
+    let has_view =
+        class == classify::DIALOG_CLASS && nav::has_descendant(top, classify::SHELL_VIEW_CLASS);
+    classify::kind_of(&class, has_view)
+}
+
+fn enabled(kind: TargetKind) -> bool {
+    match kind {
+        TargetKind::Dialog => DIALOGS.load(Ordering::Relaxed),
+        TargetKind::Explorer => EXPLORERS.load(Ordering::Relaxed),
+    }
+}
+
+/// Decides what to do about a window that has just come to the front.
+fn evaluate(foreground: HWND) {
+    if foreground == bar() {
+        return;
+    }
+    // SAFETY: a pure lookup.
+    let top = unsafe { GetAncestor(foreground, GA_ROOT) };
+    let top = if top.0.is_null() { foreground } else { top };
+    if top == bar() {
+        return;
+    }
+    if top.0.is_null() {
+        detach();
+        return;
+    }
+    match classify_window(top) {
+        Some(kind) if enabled(kind) && accessible(top) => attach(top, kind),
+        Some(_) => detach(),
+        None => {
+            detach();
+            // A file dialog builds its list after it appears: look again soon.
+            if DIALOGS.load(Ordering::Relaxed)
+                && classify::may_become_file_dialog(&nav::class_name(top))
+            {
+                schedule_retry(top);
+            }
+        }
+    }
+}
+
+fn schedule_retry(top: HWND) {
+    HOOKS.with_borrow_mut(|h| {
+        h.retry_for = top.0 as isize;
+        h.retries_left = RETRIES;
+    });
+    // SAFETY: a thread timer, delivered to this thread's loop.
+    unsafe {
+        SetTimer(None, RETRY_TIMER, RETRY_MS, None);
+    }
+}
+
+fn stop_retry() {
+    HOOKS.with_borrow_mut(|h| h.retries_left = 0);
+    // SAFETY: matches the timer set above.
+    unsafe {
+        let _ = KillTimer(None, RETRY_TIMER);
+    }
+}
+
+fn retry() {
+    let (window, left) = HOOKS.with_borrow_mut(|h| {
+        h.retries_left = h.retries_left.saturating_sub(1);
+        (h.retry_for, h.retries_left)
+    });
+    let top = HWND(window as *mut _);
+    // SAFETY: pure queries.
+    let current =
+        unsafe { GetForegroundWindow() } == top && unsafe { IsWindow(Some(top)) }.as_bool();
+    if !current {
+        stop_retry();
+        return;
+    }
+    if let Some(kind) = classify_window(top) {
+        stop_retry();
+        if enabled(kind) && accessible(top) {
+            attach(top, kind);
+        }
+    } else if left == 0 {
+        stop_retry();
+    }
+}
+
+fn emit<S: serde::Serialize + Clone>(event: &str, payload: S) {
+    if let Some(app) = APP.get() {
+        let _ = app.emit(event, payload);
+    }
+}
+
+fn attach(top: HWND, kind: TargetKind) {
+    stop_retry();
+    let changed = TARGET.swap(top.0 as isize, Ordering::Relaxed) != top.0 as isize;
+    KIND.store((kind == TargetKind::Explorer) as u8, Ordering::Relaxed);
+    if changed {
+        let mut pid = 0u32;
+        // SAFETY: queries and hook installation for one window's thread.
+        let thread = unsafe { GetWindowThreadProcessId(top, Some(&mut pid)) };
+        HOOKS.with_borrow_mut(|h| {
+            // SAFETY: handles are ones this thread installed.
+            unsafe {
+                h.watching.iter_mut().for_each(|w| unhook(w));
+                let watch = |from, to| {
+                    SetWinEventHook(
+                        from,
+                        to,
+                        None,
+                        Some(on_event),
+                        pid,
+                        thread,
+                        WINEVENT_OUTOFCONTEXT,
+                    )
+                    .0 as isize
+                };
+                h.watching = [
+                    watch(EVENT_OBJECT_LOCATIONCHANGE, EVENT_OBJECT_LOCATIONCHANGE),
+                    watch(EVENT_OBJECT_DESTROY, EVENT_OBJECT_HIDE),
+                    watch(EVENT_OBJECT_CLOAKED, EVENT_OBJECT_UNCLOAKED),
+                ];
+            }
+            h.placed = None;
+        });
+        emit("dock://target", kind);
+    }
+    install_keyboard_hook();
+    relayout();
+}
+
+unsafe fn unhook(handle: &mut isize) {
+    if *handle != 0 {
+        let _ = UnhookWinEvent(HWINEVENTHOOK(*handle as *mut _));
+        *handle = 0;
+    }
+}
+
+fn detach() {
+    stop_retry();
+    if TARGET.swap(0, Ordering::Relaxed) == 0 {
+        return;
+    }
+    HOOKS.with_borrow_mut(|h| {
+        // SAFETY: handles are ones this thread installed.
+        unsafe {
+            h.watching.iter_mut().for_each(|w| unhook(w));
+            if h.keyboard != 0 {
+                let _ = UnhookWindowsHookEx(HHOOK(h.keyboard as *mut _));
+                h.keyboard = 0;
+            }
+        }
+        h.placed = None;
+    });
+    ACT_HELD.store(false, Ordering::Relaxed);
+    // SAFETY: hides our own window, without waiting for its thread.
+    unsafe {
+        let _ = SetWindowPos(
+            bar(),
+            None,
+            0,
+            0,
+            0,
+            0,
+            SWP_HIDEWINDOW
+                | SWP_NOMOVE
+                | SWP_NOSIZE
+                | SWP_NOZORDER
+                | SWP_NOACTIVATE
+                | SWP_ASYNCWINDOWPOS,
+        );
+    }
+    emit("dock://detached", ());
+}
+
+fn install_keyboard_hook() {
+    if ACT_VK.load(Ordering::Relaxed) == 0 {
+        // Turned off since: let go of a hook installed earlier.
+        HOOKS.with_borrow_mut(|h| {
+            if h.keyboard != 0 {
+                // SAFETY: a hook this thread installed.
+                unsafe {
+                    let _ = UnhookWindowsHookEx(HHOOK(h.keyboard as *mut _));
+                }
+                h.keyboard = 0;
+            }
+        });
+        return;
+    }
+    HOOKS.with_borrow_mut(|h| {
+        if h.keyboard != 0 {
+            return;
+        }
+        // SAFETY: `keyboard_hook` matches HOOKPROC and lives for the program.
+        let hook = unsafe {
+            GetModuleHandleW(None).and_then(|module| {
+                SetWindowsHookExW(WH_KEYBOARD_LL, Some(keyboard_hook), Some(module.into()), 0)
+            })
+        };
+        match hook {
+            Ok(hook) => h.keyboard = hook.0 as isize,
+            Err(e) => log::warn!("activation key hook: {e}"),
+        }
+    });
+}
+
+/// On another virtual desktop (or not yet shown by the shell).
+fn is_cloaked(hwnd: HWND) -> bool {
+    let mut cloaked = 0u32;
+    // SAFETY: fills one u32.
+    unsafe {
+        DwmGetWindowAttribute(
+            hwnd,
+            DWMWA_CLOAKED,
+            &mut cloaked as *mut _ as *mut _,
+            size_of::<u32>() as u32,
+        )
+        .is_ok()
+            && cloaked != 0
+    }
+}
+
+fn frame_of(hwnd: HWND) -> Option<Rect> {
+    let mut rect = RECT::default();
+    // SAFETY: fills one RECT.
+    let ok = unsafe {
+        DwmGetWindowAttribute(
+            hwnd,
+            DWMWA_EXTENDED_FRAME_BOUNDS,
+            &mut rect as *mut _ as *mut _,
+            size_of::<RECT>() as u32,
+        )
+        .is_ok()
+            || GetWindowRect(hwnd, &mut rect).is_ok()
+    };
+    ok.then_some(Rect {
+        left: rect.left,
+        top: rect.top,
+        right: rect.right,
+        bottom: rect.bottom,
+    })
+}
+
+fn work_area_of(hwnd: HWND) -> Rect {
+    // SAFETY: fills one MONITORINFO.
+    unsafe {
+        let monitor = MonitorFromWindow(hwnd, MONITOR_DEFAULTTONEAREST);
+        let mut info = MONITORINFO {
+            cbSize: size_of::<MONITORINFO>() as u32,
+            ..Default::default()
+        };
+        if GetMonitorInfoW(monitor, &mut info).as_bool() {
+            let r = info.rcWork;
+            return Rect {
+                left: r.left,
+                top: r.top,
+                right: r.right,
+                bottom: r.bottom,
+            };
+        }
+    }
+    Rect {
+        left: 0,
+        top: 0,
+        right: 1920,
+        bottom: 1080,
+    }
+}
+
+/// Puts the bar next to the target (and shows it).
+fn relayout() {
+    let Some(top) = target() else { return };
+    // SAFETY: queries and a placement of our own window.
+    unsafe {
+        if !IsWindow(Some(top)).as_bool() {
+            detach();
+            return;
+        }
+        if IsIconic(top).as_bool() || !IsWindowVisible(top).as_bool() || is_cloaked(top) {
+            let _ = SetWindowPos(
+                bar(),
+                None,
+                0,
+                0,
+                0,
+                0,
+                SWP_HIDEWINDOW
+                    | SWP_NOMOVE
+                    | SWP_NOSIZE
+                    | SWP_NOZORDER
+                    | SWP_NOACTIVATE
+                    | SWP_ASYNCWINDOWPOS,
+            );
+            HOOKS.with_borrow_mut(|h| h.placed = None);
+            return;
+        }
+        let Some(frame) = frame_of(top) else { return };
+        let scale = GetDpiForWindow(top).max(96) as f64 / 96.0;
+        let px = |v: f64| (v * scale).round() as i32;
+        let (x, y, w, h) = classify::place(
+            kind(),
+            frame,
+            work_area_of(top),
+            scale,
+            px(TOTAL_H.load(Ordering::Relaxed) as f64),
+            px(BAR_H),
+        );
+        let unchanged =
+            HOOKS.with_borrow_mut(|hooks| hooks.placed.replace((x, y, w, h)) == Some((x, y, w, h)));
+        if unchanged {
+            return;
+        }
+        let _ = SetWindowPos(
+            bar(),
+            Some(HWND_TOPMOST),
+            x,
+            y,
+            w,
+            h,
+            SWP_SHOWWINDOW | SWP_NOACTIVATE | SWP_ASYNCWINDOWPOS,
+        );
+    }
+}
+
+fn take_focus() {
+    let Some(_) = target() else { return };
+    // Makes Kit the last to have sent input, so Windows lets it take the
+    // keyboard; it also stops a released Alt opening the target's menu bar.
+    crate::win::keyhook::tap_mask_key();
+    // SAFETY: asks Windows to bring our own window forward.
+    unsafe {
+        let _ = SetForegroundWindow(bar());
+    }
+    if let Some(app) = APP.get() {
+        let handle = app.clone();
+        let _ = app.run_on_main_thread(move || {
+            use tauri::Manager;
+            if let Some(win) = handle.get_webview_window(super::LABEL) {
+                let _ = win.set_focus();
+            }
+        });
+        let _ = app.emit("dock://focus", ());
+    }
+}
+
+fn give_focus_back() {
+    if let Some(top) = target() {
+        // SAFETY: the bar has the keyboard now, so it may hand it back.
+        unsafe {
+            let _ = SetForegroundWindow(top);
+        }
+    }
+}
+
+/// The keyboard focus is in something that does not take text.
+fn focus_is_free(top: HWND) -> bool {
+    // SAFETY: fills one GUITHREADINFO for the target's thread.
+    unsafe {
+        let thread = GetWindowThreadProcessId(top, None);
+        let mut info = GUITHREADINFO {
+            cbSize: size_of::<GUITHREADINFO>() as u32,
+            ..Default::default()
+        };
+        if GetGUIThreadInfo(thread, &mut info).is_err() || info.hwndFocus.0.is_null() {
+            return false;
+        }
+        classify::focus_allows_activation(&nav::class_name(info.hwndFocus))
+    }
+}
+
+fn key_down(vk: u16) -> bool {
+    // SAFETY: reads global key state only.
+    unsafe { GetAsyncKeyState(vk as i32) < 0 }
+}
+
+/// Should the activation key be taken now?
+fn should_activate() -> bool {
+    const SHIFT: u16 = 0x10;
+    const CTRL: u16 = 0x11;
+    const ALT: u16 = 0x12;
+    const LWIN: u16 = 0x5B;
+    const RWIN: u16 = 0x5C;
+    let Some(top) = target() else { return false };
+    if key_down(CTRL) || key_down(ALT) || key_down(LWIN) || key_down(RWIN) {
+        return false;
+    }
+    if key_down(SHIFT) != ACT_SHIFT.load(Ordering::Relaxed) {
+        return false;
+    }
+    // SAFETY: a pure query.
+    unsafe { GetForegroundWindow() == top && focus_is_free(top) }
+}
+
+/// Eats the activation key when it would otherwise land on a list in the
+/// target window. Kept tiny: Windows drops a hook that is slow.
+unsafe extern "system" fn keyboard_hook(code: i32, wparam: WPARAM, lparam: LPARAM) -> LRESULT {
+    if code == HC_ACTION as i32 {
+        // SAFETY: for HC_ACTION, lparam points at a KBDLLHOOKSTRUCT.
+        let key = unsafe { &*(lparam.0 as *const KBDLLHOOKSTRUCT) };
+        let act = ACT_VK.load(Ordering::Relaxed);
+        if act != 0 && key.vkCode == act {
+            if key.flags.contains(LLKHF_UP) {
+                if ACT_HELD.swap(false, Ordering::Relaxed) {
+                    return LRESULT(1);
+                }
+            } else if ACT_HELD.load(Ordering::Relaxed) {
+                return LRESULT(1);
+            } else if should_activate() {
+                ACT_HELD.store(true, Ordering::Relaxed);
+                post(WM_FOCUS_BAR);
+                return LRESULT(1);
+            }
+        }
+    }
+    // SAFETY: passes the event on unchanged.
+    unsafe { CallNextHookEx(None, code, wparam, lparam) }
+}

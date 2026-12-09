@@ -87,6 +87,15 @@ export function SettingsPanel({ onClose }: Props) {
   const setColor = (format: ColorFormat, autoCopy: boolean) =>
     api.setColorOptions(format, autoCopy).then(setSettings, (e) => setStatus({ ok: false, text: String(e) }));
 
+  const setDock = (dialog: boolean, explorer: boolean, key: string) =>
+    api.setDockOptions(dialog, explorer, key).then(
+      (s) => {
+        setSettings(s);
+        setStatus(null);
+      },
+      (e) => setStatus({ ok: false, text: String(e) }),
+    );
+
   const shortcut = (which: "launcher" | "color", keys: string | undefined) => (
     <div className="kit-settings__control">
       {recording === which ? (
@@ -198,6 +207,60 @@ export function SettingsPanel({ onClose }: Props) {
           >
             Copy on pick
           </button>
+        </div>
+      </div>
+
+      <div className="kit-settings__row">
+        <div>
+          <div className="kit-settings__label">Search bar in file dialogs and Explorer</div>
+          <div className="kit-settings__hint">
+            A small bar docked to Open and Save dialogs, and to the corner of Explorer windows.
+            Press the key below to start typing; Esc goes back.
+          </div>
+        </div>
+        <div className="kit-settings__control">
+          <button
+            type="button"
+            role="switch"
+            aria-checked={settings?.dialogBar.enabled ?? false}
+            className={`kit-chip${settings?.dialogBar.enabled ? " is-on" : ""}`}
+            disabled={!settings}
+            onClick={() => settings && setDock(!settings.dialogBar.enabled, settings.explorerBar.enabled, settings.activationKey)}
+          >
+            Dialogs
+          </button>
+          <button
+            type="button"
+            role="switch"
+            aria-checked={settings?.explorerBar.enabled ?? false}
+            className={`kit-chip${settings?.explorerBar.enabled ? " is-on" : ""}`}
+            disabled={!settings}
+            onClick={() => settings && setDock(settings.dialogBar.enabled, !settings.explorerBar.enabled, settings.activationKey)}
+          >
+            Explorer
+          </button>
+        </div>
+      </div>
+
+      <div className="kit-settings__row">
+        <div>
+          <div className="kit-settings__label">Key that opens the bar</div>
+          <div className="kit-settings__hint">
+            One symbol, pressed while a dialog or Explorer window has the keyboard (not in a text box). Empty turns it off.
+          </div>
+        </div>
+        <div className="kit-settings__control">
+          <input
+            className="kit-select"
+            aria-label="Key that opens the bar"
+            maxLength={1}
+            size={2}
+            disabled={!settings}
+            value={settings?.activationKey ?? ""}
+            onChange={(e) =>
+              settings && setDock(settings.dialogBar.enabled, settings.explorerBar.enabled, e.target.value)
+            }
+          />
         </div>
       </div>
 

@@ -29,6 +29,8 @@
 <link rel="stylesheet" href="assets/site.css">
 <script>document.documentElement.classList.add("js")</script>
 <script src="assets/site.js" defer></script>
+<script src="assets/launcher.js" defer></script>
+<script src="assets/toys.js" defer></script>
 </head>
 <body>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false">
@@ -78,11 +80,11 @@
  <nav class="nav" aria-label="Main">
   <a class="brand" href="#top" aria-label="Kit, back to top"><svg viewBox="0 0 72 32" role="img" aria-label="Kit"><use href="#kit-lockup"/></svg></a>
   <div class="nav-links">
-   <a href="#features">Features</a><a href="#shortcuts">Shortcuts</a><a href="#speed">Speed</a><a href="#faq">FAQ</a>
+   <a href="#play">Try it</a><a href="#shortcuts">Keys</a><a href="#speed">Speed</a><a href="#faq">FAQ</a>
   </div>
   <div class="nav-cta">
-   <a class="icon-btn" href="https://github.com/VarunGotmare/kit" aria-label="Kit on GitHub"><svg class="ic " aria-hidden="true"><use href="#i-github-logo"/></svg></a>
-   <a class="btn btn-primary btn-sm" href="https://github.com/VarunGotmare/kit/releases/download/v0.1.0/Kit_0.1.0_x64-setup.exe"><svg class="ic " aria-hidden="true"><use href="#i-download-simple"/></svg><span>Download<span class="long"> for Windows</span></span></a>
+   <a class="icon-btn" href="https://github.com/VarunGotmare/kit" aria-label="Kit on GitHub"><svg class="ic" aria-hidden="true"><use href="#i-github-logo"/></svg></a>
+   <a class="btn btn-primary btn-sm" href="https://github.com/VarunGotmare/kit/releases/download/v0.1.0/Kit_0.1.0_x64-setup.exe"><svg class="ic" aria-hidden="true"><use href="#i-download-simple"/></svg><span>Download</span></a>
   </div>
  </nav>
 </div>
@@ -94,29 +96,45 @@
   <div class="hero-copy">
    <p class="pill" data-reveal><i></i>Free · Open source · Windows 11</p>
    <h1 data-reveal style="--d:.05s">A Swiss knife <span>for Windows.</span></h1>
-   <p class="lede" data-reveal style="--d:.12s">Kit is a free, open-source launcher and toolkit for Windows 11. Apps, files, maths, colours and screen brightness, all one keypress away.</p>
-   <div class="cta-row" data-reveal style="--d:.18s">
-    <a class="btn btn-primary" href="https://github.com/VarunGotmare/kit/releases/download/v0.1.0/Kit_0.1.0_x64-setup.exe"><svg class="ic " aria-hidden="true"><use href="#i-download-simple"/></svg>Download for Windows</a>
-    <a class="btn btn-glass" href="https://github.com/VarunGotmare/kit"><svg class="ic " aria-hidden="true"><use href="#i-github-logo"/></svg>View on GitHub</a>
-   </div>
-   <p class="fineprint" data-reveal style="--d:.22s">v0.1.0 · Windows 11 · x64 · Free, MIT · <a class="link" href="https://github.com/VarunGotmare/kit/releases">All releases</a></p>
+   <p class="lede" data-reveal style="--d:.12s">Press <kbd class="inl">Alt</kbd><kbd class="inl">Space</kbd>. Type. Done.</p>
   </div>
 
   <div class="mock-wrap" data-reveal style="--d:.2s">
-   <p class="sr-only">An animated picture of Kit's launcher: a search bar where someone types a file name and the matching files appear, then a sum with its answer, then a colour with its formats.</p>
-   <div class="launcher glass" id="launcher" aria-hidden="true">
+   <div class="launcher glass" id="launcher" role="search">
     <div class="l-search">
-     <svg class="ic " aria-hidden="true"><use href="#i-magnifying-glass"/></svg>
-     <span class="l-scope on" id="l-scope"><span id="l-scope-ico" style="color:var(--kit-cat-file);display:inline-flex"><svg class="ic " aria-hidden="true"><use href="#i-file"/></svg></span><span id="l-scope-name">Files</span></span>
-     <div class="l-field has-text" id="l-field"><span class="l-ph">Search apps, files and commands</span><span class="l-typed" id="l-typed">report</span></div>
-     <span class="l-badge on" id="l-badge">5</span>
-     <span class="l-hint off" id="l-hint"><span class="l-key">/</span>Scope</span>
+     <svg class="ic" aria-hidden="true"><use href="#i-magnifying-glass"/></svg>
+     <span class="l-scope" id="l-scope" hidden><span id="l-scope-ico" class="l-scope-ico"></span><span id="l-scope-name"></span></span>
+     <div class="l-field"><input id="l-input" type="text" role="combobox" aria-expanded="false" aria-controls="l-list" aria-autocomplete="list" aria-label="Try Kit: search apps, files and commands" placeholder="Search apps, files and commands" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" enterkeyhint="go"></div>
+     <span class="l-badge" id="l-badge" hidden></span>
+     <span class="l-hint" id="l-hint" aria-hidden="true"><span class="l-key">/</span></span>
     </div>
-    <div class="l-tabs" id="l-tabs"><div class="l-tab t-all" data-tab="all"><svg class="ic " aria-hidden="true"><use href="#i-asterisk"/></svg><span>All</span><small>0</small></div><div class="l-tab t-app" data-tab="app"><svg class="ic " aria-hidden="true"><use href="#i-squares-four"/></svg><span>Apps</span><small>A</small></div><div class="l-tab t-file on" data-tab="file"><svg class="ic " aria-hidden="true"><use href="#i-file"/></svg><span>Files</span><small>F</small></div><div class="l-tab t-cmd" data-tab="cmd"><svg class="ic " aria-hidden="true"><use href="#i-power"/></svg><span>Commands</span><small>P</small></div><div class="l-tab t-col" data-tab="col"><svg class="ic " aria-hidden="true"><use href="#i-eyedropper"/></svg><span>Colour</span><small>C</small></div></div>
-    <div class="l-body open" id="l-body"><div><div class="l-pane" id="l-pane"><div class="l-group">Files <b>5</b></div><div class="l-row in sel"><span class="l-ico" style="color:var(--kit-cat-file)"><svg class="ic " aria-hidden="true"><use href="#i-folder"/></svg></span><span class="l-name">Reports</span><span class="l-path">C:\Users\Public\KitDemo\files</span><span class="l-meta"><span class="l-open">Open <span class="l-key"><svg class="ic " aria-hidden="true"><use href="#i-arrow-elbow-down-left"/></svg></span></span><span class="l-alt"></span><em></em></span></div><div class="l-row in"><span class="l-ico" style="color:var(--kit-cat-file)"><svg class="ic " aria-hidden="true"><use href="#i-file"/></svg></span><span class="l-name"><u>report</u>-draft.docx</span><span class="l-path">C:\Users\Public\KitDemo\files</span><span class="l-meta"><span class="l-open">Open <span class="l-key"><svg class="ic " aria-hidden="true"><use href="#i-arrow-elbow-down-left"/></svg></span></span><span class="l-alt">Alt 2</span><em>DOCX</em></span></div><div class="l-row in"><span class="l-ico" style="color:var(--kit-cat-file)"><svg class="ic " aria-hidden="true"><use href="#i-file"/></svg></span><span class="l-name"><u>report</u>-cover.fig</span><span class="l-path">C:\Users\Public\KitDemo\files\Design</span><span class="l-meta"><span class="l-open">Open <span class="l-key"><svg class="ic " aria-hidden="true"><use href="#i-arrow-elbow-down-left"/></svg></span></span><span class="l-alt">Alt 3</span><em>FIG</em></span></div><div class="l-row in"><span class="l-ico" style="color:var(--kit-cat-file)"><svg class="ic " aria-hidden="true"><use href="#i-file"/></svg></span><span class="l-name">quarterly-<u>report</u>.xlsx</span><span class="l-path">C:\Users\Public\KitDemo\files</span><span class="l-meta"><span class="l-open">Open <span class="l-key"><svg class="ic " aria-hidden="true"><use href="#i-arrow-elbow-down-left"/></svg></span></span><span class="l-alt">Alt 4</span><em>XLSX</em></span></div><div class="l-row in"><span class="l-ico" style="color:var(--kit-cat-file)"><svg class="ic " aria-hidden="true"><use href="#i-file-pdf"/></svg></span><span class="l-name">annual-<u>report</u>-2025.pdf</span><span class="l-path">C:\Users\Public\KitDemo\files\Reports</span><span class="l-meta"><span class="l-open">Open <span class="l-key"><svg class="ic " aria-hidden="true"><use href="#i-arrow-elbow-down-left"/></svg></span></span><span class="l-alt">Alt 5</span><em>PDF</em></span></div></div></div></div>
-    <div class="l-foot"><svg class="ic " aria-hidden="true"><use href="#i-tray"/></svg><span class="st" id="l-status">Your folders · 8 files</span><span id="l-hints" style="display:contents"><span class="h"><span class="l-key"><svg class="ic " aria-hidden="true"><use href="#i-arrow-elbow-down-left"/></svg></span>Open</span><span class="h"><span class="l-key"><svg class="ic " aria-hidden="true"><use href="#i-arrow-up"/></svg></span><span class="l-key"><svg class="ic " aria-hidden="true"><use href="#i-arrow-down"/></svg></span>Move</span><span class="h opt"><span class="l-key">Tab</span>Tools</span><span class="h opt"><span class="l-key">Ctrl</span><span class="l-key">K</span>Actions</span><span class="h"><span class="l-key">Esc</span>Clear</span></span></div>
+    <div class="l-drawer"><div>
+     <div class="l-tabs" id="l-tabs" role="group" aria-label="Scope">
+      <button class="l-tab t-all on" type="button" data-tab="all" aria-pressed="true"><svg class="ic" aria-hidden="true"><use href="#i-asterisk"/></svg><span>All</span><small>0</small></button>
+      <button class="l-tab t-app" type="button" data-tab="app" aria-pressed="false"><svg class="ic" aria-hidden="true"><use href="#i-squares-four"/></svg><span>Apps</span><small>A</small></button>
+      <button class="l-tab t-file" type="button" data-tab="file" aria-pressed="false"><svg class="ic" aria-hidden="true"><use href="#i-file"/></svg><span>Files</span><small>F</small></button>
+      <button class="l-tab t-cmd" type="button" data-tab="cmd" aria-pressed="false"><svg class="ic" aria-hidden="true"><use href="#i-power"/></svg><span>Commands</span><small>P</small></button>
+      <button class="l-tab t-col" type="button" data-tab="col" aria-pressed="false"><svg class="ic" aria-hidden="true"><use href="#i-eyedropper"/></svg><span>Colour</span><small>C</small></button>
+     </div>
+     <div class="l-pane" id="l-list" role="listbox" aria-label="Results"></div>
+     <div class="l-foot"><svg class="ic" aria-hidden="true"><use href="#i-tray"/></svg><span class="st" id="l-status" aria-live="polite">Recent</span><span id="l-hints" class="l-hints"></span></div>
+    </div></div>
    </div>
-   <div class="mock-ctl"><button class="ctl" id="mock-toggle" type="button" aria-pressed="false" hidden><svg class="ic " aria-hidden="true"><use href="#i-pause"/></svg><span>Pause animation</span></button></div>
+   <div class="chips" id="chips" role="group" aria-label="Try one">
+    <span class="chips-lab">Try</span>
+    <button class="chip" type="button" data-q="report"><svg class="ic" aria-hidden="true"><use href="#i-file"/></svg>report</button>
+    <button class="chip" type="button" data-q="2^10"><svg class="ic" aria-hidden="true"><use href="#i-calculator"/></svg>2^10</button>
+    <button class="chip" type="button" data-q="#6fd69a"><svg class="ic" aria-hidden="true"><use href="#i-eyedropper"/></svg>#6fd69a</button>
+    <button class="chip" type="button" data-q="note"><svg class="ic" aria-hidden="true"><use href="#i-squares-four"/></svg>note</button>
+    <span class="chips-hint" aria-hidden="true"><span class="l-key">/</span> to focus</span>
+   </div>
+  </div>
+  <div class="hero-cta">
+   <div class="cta-row" data-reveal>
+    <a class="btn btn-primary" href="https://github.com/VarunGotmare/kit/releases/download/v0.1.0/Kit_0.1.0_x64-setup.exe"><svg class="ic" aria-hidden="true"><use href="#i-download-simple"/></svg>Download for Windows</a>
+    <a class="btn btn-glass" href="https://github.com/VarunGotmare/kit"><svg class="ic" aria-hidden="true"><use href="#i-github-logo"/></svg>GitHub</a>
+   </div>
+   <p class="fineprint" data-reveal>v0.1.0 · x64 · MIT</p>
   </div>
  </div>
 </header>
@@ -124,84 +142,76 @@
 <section class="why" aria-label="Why Kit">
  <div class="wrap">
   <ul>
-   <li data-reveal><svg class="ic " aria-hidden="true"><use href="#i-gift"/></svg><h3>Free</h3><p>No price, no account, no catch.</p></li>
-   <li data-reveal style="--d:.06s"><svg class="ic " aria-hidden="true"><use href="#i-code"/></svg><h3>Open source</h3><p>The code is public on GitHub. Read it, build it, fix it.</p></li>
-   <li data-reveal style="--d:.12s"><svg class="ic " aria-hidden="true"><use href="#i-lightning"/></svg><h3>Fast</h3><p>The launcher is on screen about 7 ms after you press the key.</p></li>
-   <li data-reveal style="--d:.18s"><svg class="ic " aria-hidden="true"><use href="#i-lock-simple"/></svg><h3>Yours</h3><p>Kit makes no network connections of its own. Your files, your searches and your settings stay on your PC.</p></li>
+   <li data-reveal><svg class="ic" aria-hidden="true"><use href="#i-gift"/></svg>Free, no account</li>
+   <li data-reveal style="--d:.05s"><svg class="ic" aria-hidden="true"><use href="#i-code"/></svg>Open source</li>
+   <li data-reveal style="--d:.1s"><svg class="ic" aria-hidden="true"><use href="#i-lock-simple"/></svg>Stays on your PC</li>
+   <li data-reveal style="--d:.15s"><svg class="ic" aria-hidden="true"><use href="#i-lightning"/></svg>7.5 ms to appear</li>
   </ul>
  </div>
 </section>
 
-<section class="features" id="features" aria-labelledby="f1">
+<section class="play" id="play" aria-labelledby="play-h">
  <div class="wrap">
-  <article class="feat">
-   <div class="feat-text" data-reveal>
-    <p class="eyebrow"><svg class="ic " aria-hidden="true"><use href="#i-magnifying-glass"/></svg>Search</p>
-    <h3 id="f1">Type. Hit Enter. Done.</h3>
-    <p>Press <code>Alt+Space</code> and start typing. Kit finds your apps, files and commands as you type. It also learns what you open most and puts it first.</p>
-   </div>
-   <figure class="shot" data-reveal style="--d:.08s"><picture><source media="(prefers-color-scheme: light)" srcset="assets/img/files-light-800.webp 800w, assets/img/files-light.webp 1596w" sizes="(min-width: 980px) 700px, 92vw"><img src="assets/img/files-dark.webp" srcset="assets/img/files-dark-800.webp 800w, assets/img/files-dark.webp 1596w" sizes="(min-width: 980px) 700px, 92vw" width="1596" height="936" alt="Kit's launcher showing six file results for the query “report”, with the Files tab selected and a row of key hints along the bottom." loading="lazy" decoding="async" ></picture></figure>
-  </article>
+  <div class="sec-head" data-reveal>
+   <p class="eyebrow"><svg class="ic" aria-hidden="true"><use href="#i-hand-grabbing"/></svg>Try it</p>
+   <h2 id="play-h">Go on, poke it.</h2>
+   <p class="lede">Real little demos, not videos.</p>
+  </div>
 
-  <article class="feat flip">
-   <div class="feat-text" data-reveal>
-    <p class="eyebrow"><svg class="ic " aria-hidden="true"><use href="#i-calculator"/></svg>Maths</p>
-    <h3>A calculator that lives in the search bar</h3>
-    <p>Type <code>2^10</code>, <code>sqrt(2)*10</code> or <code>log(8, 2)</code> and the answer appears right there. Press Enter to copy it.</p>
-   </div>
-   <figure class="shot" data-reveal style="--d:.08s"><picture><img src="assets/img/calculator-dark.webp" srcset="assets/img/calculator-dark-800.webp 800w, assets/img/calculator-dark.webp 1596w" sizes="(min-width: 980px) 700px, 92vw" width="1596" height="712" alt="The launcher with the sum 128*4.5 typed in. A large card shows the expression on the left and the answer, 576, on the right." loading="lazy" decoding="async" ></picture></figure>
-  </article>
+  <div class="toys">
+   <article class="toy" data-reveal>
+    <div class="toy-head">
+     <p class="eyebrow"><svg class="ic" aria-hidden="true"><use href="#i-eyedropper"/></svg>Colour picker</p>
+     <h3>Grab any colour.</h3>
+     <p>Hover, then click to copy the HEX.</p>
+    </div>
+    <div class="stage pick" id="pick">
+     <canvas id="pick-cv" tabindex="0" role="application" aria-label="Colour picker demo. Arrow keys move the pointer, Enter copies the colour."></canvas>
+     <div class="pill-zoom" id="pick-pill" aria-hidden="true"><canvas id="pick-zoom" width="13" height="13"></canvas><span class="pz-hex" id="pick-hex">#6FD69A</span></div>
+    </div>
+    <div class="recent" id="pick-recent" aria-label="Picked colours"><span class="recent-lab">Picked</span><span class="recent-dots"></span></div>
+   </article>
 
-  <article class="feat">
-   <div class="feat-text" data-reveal>
-    <p class="eyebrow"><svg class="ic " aria-hidden="true"><use href="#i-file-magnifying-glass"/></svg>Files</p>
-    <h3>Find any file, fast</h3>
-    <p>Type a few letters from the name or the folder. <code>kit rd</code> finds <code>kit\README.md</code>. Kit uses its own NTFS index, or <a class="link" href="https://www.voidtools.com/" rel="noopener">Everything</a> if you already run it. Files you opened recently and often rank higher.</p>
-   </div>
-   <figure class="shot crop" data-reveal style="--d:.08s"><picture><source media="(prefers-color-scheme: light)" srcset="assets/img/files-light-800.webp 800w, assets/img/files-light.webp 1596w" sizes="(min-width: 980px) 700px, 92vw"><img src="assets/img/files-dark.webp" srcset="assets/img/files-dark-800.webp 800w, assets/img/files-dark.webp 1596w" sizes="(min-width: 980px) 700px, 92vw" width="1596" height="936" alt="The list of matching files in Kit: a folder and four documents, each with its path, an Alt shortcut number and its file type." loading="lazy" decoding="async" ></picture></figure>
-  </article>
+   <article class="toy" data-reveal style="--d:.08s">
+    <div class="toy-head">
+     <p class="eyebrow"><svg class="ic" aria-hidden="true"><use href="#i-sun"/></svg>Brightness</p>
+     <h3>Turn the lights down.</h3>
+     <p>Drag a slider. Link them to move together.</p>
+    </div>
+    <div class="stage bri" id="bri">
+     <div class="screens">
+      <div class="mon" id="mon-0"><div class="scr"><i class="w1"></i><i class="w2"></i><i class="tb"></i></div><b>Laptop</b></div>
+      <div class="mon" id="mon-1"><div class="scr"><i class="w1"></i><i class="w2"></i><i class="tb"></i></div><b>Monitor</b></div>
+     </div>
+     <div class="fly glass">
+      <div class="fly-h"><svg class="ic" aria-hidden="true"><use href="#i-sun"/></svg>Brightness<button class="link-toggle" id="bri-link" type="button" role="switch" aria-checked="false"><span>Link</span><i></i></button></div>
+      <div class="fly-row"><div class="fly-l"><span>Laptop</span><output id="bri-v0">70%</output></div><div class="slider" id="sl-0" role="slider" tabindex="0" aria-label="Laptop brightness" aria-valuemin="0" aria-valuemax="100" aria-valuenow="70"><span class="trk"><span class="fil"></span></span><span class="thumb"><svg class="ic" aria-hidden="true"><use href="#i-sun"/></svg></span></div></div>
+      <div class="fly-row"><div class="fly-l"><span>Monitor</span><output id="bri-v1">45%</output></div><div class="slider" id="sl-1" role="slider" tabindex="0" aria-label="Monitor brightness" aria-valuemin="0" aria-valuemax="100" aria-valuenow="45"><span class="trk"><span class="fil"></span></span><span class="thumb"><svg class="ic" aria-hidden="true"><use href="#i-sun"/></svg></span></div></div>
+     </div>
+    </div>
+   </article>
 
-  <div class="bento">
-   <article class="card" data-reveal>
-    <div class="media stage" style="padding:0"><div class="dnd" aria-hidden="true">
-      <div class="src"><div class="bar"></div><div class="item sel"><svg class="ic " aria-hidden="true"><use href="#i-file"/></svg>budget.xlsx</div><div class="item"><svg class="ic " aria-hidden="true"><use href="#i-folder"/></svg>Reports</div></div>
-      <div class="dst"><div class="bar"></div><div class="drop"><svg class="ic " aria-hidden="true"><use href="#i-folder"/></svg>Explorer, a chat or an editor</div></div>
-      <div class="chip"><svg class="ic " aria-hidden="true"><use href="#i-file"/></svg>budget.xlsx</div>
-    </div></div>
-    <div class="body"><p class="eyebrow"><svg class="ic " aria-hidden="true"><use href="#i-hand-grabbing"/></svg>Drag and drop</p><h3>Drag files out. Drop files in.</h3>
-    <p>Drag a file, folder or app from the results straight into Explorer, a chat or an editor. Drop a file onto Kit to open it, show its folder or copy its path.</p></div>
-   </article>
-   <article class="card" data-reveal style="--d:.08s">
-    <div class="media stage"><img class="land" src="assets/img/settings-explorer-dark.webp" srcset="assets/img/settings-explorer-dark-800.webp 800w, assets/img/settings-explorer-dark.webp 1112w" sizes="(min-width: 720px) 520px, 92vw" width="1112" height="808" alt="Kit Settings window, Explorer and dialogs page, with a preview of the small search bar Kit adds to Open and Save dialogs." loading="lazy" decoding="async"></div>
-    <div class="body"><p class="eyebrow"><svg class="ic " aria-hidden="true"><use href="#i-app-window"/></svg>Dialogs</p><h3>A search bar inside every Open and Save dialog</h3>
-    <p>Kit adds a small search bar to Open, Save and Browse dialogs, and to File Explorer. Press <code>/</code>, type a few letters, and jump to a folder. Folders you already have open in Explorer come first.</p></div>
-   </article>
-   <article class="card" data-reveal>
-    <div class="media"><picture><source media="(prefers-color-scheme: light)" srcset="assets/img/picker-zoom-light-800.webp 800w, assets/img/picker-zoom-light.webp 960w" sizes="(min-width: 720px) 560px, 92vw"><img src="assets/img/picker-zoom-dark.webp" srcset="assets/img/picker-zoom-dark-800.webp 800w, assets/img/picker-zoom-dark.webp 960w" sizes="(min-width: 720px) 560px, 92vw" width="960" height="640" alt="The colour picker zoomed in on a checker pattern, with a pill beside the cursor showing the colour under it, #426EE8." loading="lazy" decoding="async" ></picture></div>
-    <div class="body"><p class="eyebrow"><svg class="ic " aria-hidden="true"><use href="#i-eyedropper"/></svg>Colour picker</p><h3>A colour picker for the whole screen</h3>
-    <p>Press <code>Win+Shift+C</code> and click anywhere. Scroll up to zoom in for a precise pick. Middle click copies the colour as HEX and keeps you where you were.</p></div>
-   </article>
-   <article class="card" data-reveal style="--d:.08s">
-    <div class="media"><picture><source media="(prefers-color-scheme: light)" srcset="assets/img/color-view-light-800.webp 800w, assets/img/color-view-light.webp 1596w" sizes="(min-width: 720px) 560px, 92vw"><img src="assets/img/color-view-dark.webp" srcset="assets/img/color-view-dark-800.webp 800w, assets/img/color-view-dark.webp 1596w" sizes="(min-width: 720px) 560px, 92vw" width="1596" height="1126" alt="Kit's colour view for #6FD69A: a large swatch, hue, saturation and lightness controls, contrast against white and black, and the colour as HEX, RGB, HSL, HSV, OKLCH, CMYK, a CSS variable and XAML." loading="lazy" decoding="async" style="object-position:50% 20%"></picture></div>
-    <div class="body"><p class="eyebrow"><svg class="ic " aria-hidden="true"><use href="#i-palette"/></svg>Colour view</p><h3>Every colour format, one click away</h3>
-    <p>Left click opens the colour view: HEX, RGB, HSL, HSV, OKLCH, CMYK, a CSS variable and XAML. It also shows contrast against white and black, so you know if the text is readable.</p></div>
-   </article>
-   <article class="card" data-reveal>
-    <div class="media stage wide-ar"><picture><source media="(prefers-color-scheme: light)" srcset="assets/img/app-flyout-light.webp 372w" sizes="(min-width: 720px) 260px, 60vw"><img src="assets/img/app-flyout-dark.webp" srcset="assets/img/app-flyout-dark.webp 372w" sizes="(min-width: 720px) 260px, 60vw" width="372" height="543" alt="Kit's quick-tools panel: the colour picker with recent colours, and a Brightness card with one slider for each monitor." loading="lazy" decoding="async" ></picture></div>
-    <div class="body"><p class="eyebrow"><svg class="ic " aria-hidden="true"><use href="#i-sun"/></svg>Brightness</p><h3>Brightness for every monitor</h3>
-    <p>Set the brightness of your laptop screen and your external monitors from one place. Drag a slider, or press <code>Ctrl+Alt+Up</code> and <code>Ctrl+Alt+Down</code>. Link the sliders to move them all together.</p></div>
-   </article>
-   <article class="card" data-reveal style="--d:.08s">
-    <div class="media wide-ar"><picture><source media="(prefers-color-scheme: light)" srcset="assets/img/tray-flyout-light-800.webp 800w, assets/img/tray-flyout-light.webp 1160w" sizes="(min-width: 720px) 560px, 92vw"><img src="assets/img/tray-flyout-dark.webp" srcset="assets/img/tray-flyout-dark-800.webp 800w, assets/img/tray-flyout-dark.webp 1160w" sizes="(min-width: 720px) 560px, 92vw" width="1160" height="704" alt="Kit's quick-tools panel opening next to the Windows taskbar, shown twice: once with cards and once as a compact list." loading="lazy" decoding="async" ></picture></div>
-    <div class="body"><p class="eyebrow"><svg class="ic " aria-hidden="true"><use href="#i-tray"/></svg>Tray</p><h3>Quick tools in the tray</h3>
-    <p>Click the tray icon for a small panel next to the taskbar. Pick a colour, check your recent picks, change the brightness or open the launcher. More tools are on the way.</p></div>
-   </article>
-   <article class="card wide" data-reveal>
-    <div class="body"><p class="eyebrow"><svg class="ic " aria-hidden="true"><use href="#i-circle-half"/></svg>Windows 11</p><h3>Looks like it belongs on Windows 11</h3>
-    <p>Soft glass, rounded corners, and a theme that follows your Windows light or dark setting. The settings are in a real window, and every change applies at once.</p></div>
-    <div class="duo">
-     <div class="half"><img src="assets/img/app-settings-general-dark-800.webp" srcset="assets/img/app-settings-general-dark-800.webp 800w, assets/img/app-settings-general-dark.webp 1000w" sizes="(min-width: 980px) 360px, 92vw" width="1000" height="700" alt="Kit's Settings window in dark mode, on the General page: start-up, theme, accent colour and launcher hotkey." loading="lazy" decoding="async"><span class="tag">Dark</span></div>
-     <div class="half"><img src="assets/img/app-settings-general-light-800.webp" srcset="assets/img/app-settings-general-light-800.webp 800w, assets/img/app-settings-general-light.webp 1000w" sizes="(min-width: 980px) 360px, 92vw" width="1000" height="700" alt="The same Settings window in light mode." loading="lazy" decoding="async"><span class="tag">Light</span></div>
+   <article class="toy wide" data-reveal>
+    <div class="toy-head">
+     <p class="eyebrow"><svg class="ic" aria-hidden="true"><use href="#i-app-window"/></svg>Open and Save dialogs</p>
+     <h3>Skip the folder maze.</h3>
+     <p>Click the dialog, press <kbd class="inl">/</kbd>, pick a folder.</p>
+    </div>
+    <div class="stage dlgstage" id="dlgstage">
+     <div class="dlg" id="dlg" tabindex="0" role="group" aria-label="Pretend Open dialog. Press slash to open the Kit bar.">
+      <div class="dlg-title"><span>Open</span><i class="x" aria-hidden="true"></i></div>
+      <div class="dlg-tool"><span class="nav-btn" aria-hidden="true">‹</span><span class="nav-btn" aria-hidden="true">↑</span><div class="addr" id="dlg-addr"></div><div class="dsearch" aria-hidden="true"><svg class="ic" aria-hidden="true"><use href="#i-magnifying-glass"/></svg><span id="dlg-sh">Search Documents</span></div></div>
+      <div class="dlg-main">
+       <ul class="dlg-nav" aria-hidden="true"><li data-go="Desktop"><svg class="ic" aria-hidden="true"><use href="#i-folder"/></svg>Desktop</li><li data-go="Documents"><svg class="ic" aria-hidden="true"><use href="#i-folder"/></svg>Documents</li><li data-go="Downloads"><svg class="ic" aria-hidden="true"><use href="#i-folder"/></svg>Downloads</li><li data-go="Pictures"><svg class="ic" aria-hidden="true"><use href="#i-folder"/></svg>Pictures</li><li data-go="Projects"><svg class="ic" aria-hidden="true"><use href="#i-folder"/></svg>Projects</li></ul>
+       <div class="dlg-files" id="dlg-files"></div>
+      </div>
+      <div class="dlg-foot"><span>File name:</span><span class="fake-in"></span><span class="fake-btn primary">Open</span><span class="fake-btn">Cancel</span></div>
+      <div class="kitbar glass" id="kitbar" hidden>
+       <div class="kb-in"><svg class="ic" aria-hidden="true"><use href="#i-magnifying-glass"/></svg><input id="kb-input" type="text" role="combobox" aria-expanded="true" aria-controls="kb-list" aria-label="Jump to a folder" placeholder="Jump to a folder" autocomplete="off" autocapitalize="off" spellcheck="false"><span class="l-key">Esc</span></div>
+       <div class="kb-list" id="kb-list" role="listbox" aria-label="Folders"></div>
+      </div>
+     </div>
+     <button class="slash-btn" id="slash-btn" type="button" aria-label="Open the Kit bar"><span class="l-key">/</span><span>Kit bar</span></button>
     </div>
    </article>
   </div>
@@ -211,78 +221,85 @@
 <section class="shortcuts" id="shortcuts" aria-labelledby="sc-h">
  <div class="wrap">
   <div class="sec-head" data-reveal>
-   <p class="eyebrow"><svg class="ic " aria-hidden="true"><use href="#i-keyboard"/></svg>Shortcuts</p>
-   <h2 id="sc-h">Your hands never leave the keyboard.</h2>
+   <p class="eyebrow"><svg class="ic" aria-hidden="true"><use href="#i-keyboard"/></svg>Keys</p>
+   <h2 id="sc-h">Hands stay on the keys.</h2>
+   <p class="lede">Press them. Go on.</p>
   </div>
-  <div class="sc-grid">
-   <div class="sc hero-sc" data-reveal><span class="keys"><kbd>Alt</kbd><span class="plus" aria-hidden="true">+</span><kbd>Space</kbd></span><p>Open or close Kit</p></div>
-   <div class="sc" data-reveal style="--d:.04s"><span class="keys"><kbd>Alt</kbd><span class="plus" aria-hidden="true">+</span><kbd>1</kbd><span class="plus" aria-hidden="true">…</span><kbd>9</kbd></span><p>Run result 1 to 9</p></div>
-   <div class="sc" data-reveal><span class="keys"><kbd>Ctrl</kbd><span class="plus" aria-hidden="true">+</span><kbd>K</kbd></span><p>Actions for the selected file</p></div>
-   <div class="sc" data-reveal style="--d:.04s"><span class="keys"><kbd>Ctrl</kbd><span class="plus" aria-hidden="true">+</span><kbd>Enter</kbd></span><p>Open the containing folder</p></div>
-   <div class="sc" data-reveal style="--d:.08s"><span class="keys"><kbd>Tab</kbd></span><p>Move to the next tool</p></div>
-   <div class="sc hero-sc" data-reveal><span class="keys"><kbd>Alt</kbd><span class="plus" aria-hidden="true">+</span><kbd>A</kbd><span class="plus" aria-hidden="true">/</span><kbd>F</kbd><span class="plus" aria-hidden="true">/</span><kbd>P</kbd><span class="plus" aria-hidden="true">/</span><kbd>C</kbd></span><p>Jump to Apps, Files, Commands or Colour</p></div>
-   <div class="sc" data-reveal style="--d:.04s"><span class="keys"><kbd>/</kbd></span><p>Jump into the search bar in a dialog or Explorer</p></div>
-   <div class="sc" data-reveal><span class="keys"><kbd>Win</kbd><span class="plus" aria-hidden="true">+</span><kbd>Shift</kbd><span class="plus" aria-hidden="true">+</span><kbd>C</kbd></span><p>Pick a colour from the screen</p></div>
-   <div class="sc hero-sc" data-reveal style="--d:.04s"><span class="keys"><kbd>Ctrl</kbd><span class="plus" aria-hidden="true">+</span><kbd>Alt</kbd><span class="plus" aria-hidden="true">+</span><kbd><svg class="ic " aria-hidden="true"><use href="#i-arrow-up"/></svg><span class="sr-only">Up</span></kbd><span class="plus" aria-hidden="true">/</span><kbd><svg class="ic " aria-hidden="true"><use href="#i-arrow-down"/></svg><span class="sr-only">Down</span></kbd></span><p>Raise or lower brightness</p></div>
+  <div class="sc-grid" id="sc-grid">
+   <button class="sc" type="button" data-fn="focus" aria-label="Alt plus Space: Open Kit"><span class="keys"><kbd data-k="alt">Alt</kbd><span class="plus">+</span><kbd data-k="space">Space</kbd></span><span class="lab">Open Kit</span></button>
+   <button class="sc" type="button" aria-label="Alt plus 1 to 9: Run a result"><span class="keys"><kbd data-k="alt">Alt</kbd><span class="plus">+</span><kbd data-k="1|2|3|4|5|6|7|8|9">1–9</kbd></span><span class="lab">Run a result</span></button>
+   <button class="sc" type="button" aria-label="Ctrl plus K: Actions"><span class="keys"><kbd data-k="control">Ctrl</kbd><span class="plus">+</span><kbd data-k="k">K</kbd></span><span class="lab">Actions</span></button>
+   <button class="sc" type="button" aria-label="Tab: Next tool"><span class="keys"><kbd data-k="tab">Tab</kbd></span><span class="lab">Next tool</span></button>
+   <button class="sc" type="button" aria-label="Slash: Search in a dialog"><span class="keys"><kbd data-k="/">/</kbd></span><span class="lab">Search in a dialog</span></button>
+   <button class="sc" type="button" aria-label="Windows plus Shift plus C: Pick a colour"><span class="keys"><kbd data-k="meta">Win</kbd><span class="plus">+</span><kbd data-k="shift">Shift</kbd><span class="plus">+</span><kbd data-k="c">C</kbd></span><span class="lab">Pick a colour</span></button>
+   <button class="sc" type="button" aria-label="Control plus Alt plus Up or Down: Brightness"><span class="keys"><kbd data-k="control">Ctrl</kbd><span class="plus">+</span><kbd data-k="alt">Alt</kbd><span class="plus">+</span><kbd data-k="arrowup"><svg class="ic" aria-hidden="true"><use href="#i-arrow-up"/></svg></kbd><kbd data-k="arrowdown"><svg class="ic" aria-hidden="true"><use href="#i-arrow-down"/></svg></kbd></span><span class="lab">Brightness</span></button>
+   <button class="sc" type="button" aria-label="Escape: Clear"><span class="keys"><kbd data-k="escape">Esc</kbd></span><span class="lab">Clear</span></button>
   </div>
-  <p class="sc-note" data-reveal>Every shortcut can be changed in Settings. If PowerToys Colour Picker is also running, turn one of the two off, because both use Win+Shift+C.</p>
  </div>
 </section>
 
 <section class="speed" id="speed" aria-labelledby="sp-h">
- <div class="wrap speed-grid">
-  <div>
-   <div class="sec-head" data-reveal>
-    <p class="eyebrow"><svg class="ic " aria-hidden="true"><use href="#i-lightning"/></svg>Speed</p>
-    <h2 id="sp-h">On screen before you finish pressing the key.</h2>
-    <p class="lede">Kit keeps its windows ready in the background, so nothing has to load when you ask for it. We measured how long each one takes to appear after the trigger.</p>
+ <div class="wrap">
+  <div class="sec-head" data-reveal>
+   <p class="eyebrow"><svg class="ic" aria-hidden="true"><use href="#i-lightning"/></svg>Speed</p>
+   <h2 id="sp-h">Faster than a blink.</h2>
+   <p class="lede">Kit keeps its windows warm, so nothing has to load.</p>
+  </div>
+  <div class="race glass" id="race" data-reveal>
+   <div class="race-top">
+    <div class="seg" role="radiogroup" aria-label="Window">
+     <button type="button" role="radio" aria-checked="true" data-w="0">Launcher</button>
+     <button type="button" role="radio" aria-checked="false" data-w="1">Tray</button>
+     <button type="button" role="radio" aria-checked="false" data-w="2">Settings</button>
+    </div>
+    <button class="btn btn-primary btn-sm" id="race-go" type="button"><svg class="ic" aria-hidden="true"><use href="#i-play"/></svg>Race</button>
    </div>
-   <div class="speed-big" data-reveal><b data-count="7.5" data-dec="1">7.5</b><span>ms</span></div>
-   <p class="speed-sub" data-reveal>Launcher (hotkey), time to appear</p>
-   <p class="note" data-reveal>Typing straight after the hotkey works too: in our test, 12 of 12 keystrokes arrived. Windows then takes about 20 ms to hand the keyboard over to the window, and that part is out of our hands.</p>
-   <p class="small" data-reveal>Median of 12 runs. Release build, Windows 11, one 60 Hz display. “Time to appear” is when Kit asked Windows to show the window. Windows draws it on the next screen refresh. The full method and results are in <a class="link" href="https://github.com/VarunGotmare/kit/blob/main/docs/perf.md" rel="noopener">docs/perf.md</a>.</p>
+   <div class="lane before"><span class="lbl">Before</span><span class="track"><span class="fill" id="lane-b"></span></span><span class="val" id="val-b">22.6 ms</span></div>
+   <div class="lane after"><span class="lbl">Kit</span><span class="track"><span class="fill" id="lane-a"></span></span><span class="val" id="val-a">7.5 ms</span></div>
+   <p class="race-note" id="race-note" aria-live="polite">3× quicker</p>
   </div>
-  <div class="bars" id="bars" data-reveal style="--d:.1s">
-   <div class="scale" aria-hidden="true"><span>0 ms</span><span>107 ms</span></div>
-   <div class="grp"><h3>Launcher (hotkey)</h3>
-    <div class="bar-row before"><span class="lbl">Before tuning</span><span class="track"><span class="fill" style="--w:21.1%"></span></span><span class="val"><span data-count="22.6" data-dec="1">22.6</span> ms</span></div>
-    <div class="bar-row after"><span class="lbl">Time to appear</span><span class="track"><span class="fill" style="--w:7%"></span></span><span class="val"><span data-count="7.5" data-dec="1">7.5</span> ms</span></div></div>
-   <div class="grp"><h3>Tray panel (tray click)</h3>
-    <div class="bar-row before"><span class="lbl">Before tuning</span><span class="track"><span class="fill" style="--w:18.9%"></span></span><span class="val"><span data-count="20.2" data-dec="1">20.2</span> ms</span></div>
-    <div class="bar-row after"><span class="lbl">Time to appear</span><span class="track"><span class="fill" style="--w:5.9%"></span></span><span class="val"><span data-count="6.3" data-dec="1">6.3</span> ms</span></div></div>
-   <div class="grp"><h3>Settings</h3>
-    <div class="bar-row before"><span class="lbl">Before tuning</span><span class="track"><span class="fill" style="--w:100%"></span></span><span class="val"><span data-count="107" data-dec="0">107</span> ms</span></div>
-    <div class="bar-row after"><span class="lbl">Time to appear</span><span class="track"><span class="fill" style="--w:3.3%"></span></span><span class="val"><span data-count="3.5" data-dec="1">3.5</span> ms</span></div></div>
+  <p class="small" data-reveal>Slowed 30× so you can watch. Median of 12 runs, release build, Windows 11. Ready for your first key: about 21 ms. <a class="link" href="https://github.com/VarunGotmare/kit/blob/main/docs/perf.md" rel="noopener">The numbers</a></p>
+ </div>
+</section>
+
+<section class="real" aria-labelledby="real-h">
+ <div class="wrap">
+  <div class="sec-head" data-reveal>
+   <p class="eyebrow"><svg class="ic" aria-hidden="true"><use href="#i-circle-half"/></svg>The real thing</p>
+   <h2 id="real-h">Looks right at home.</h2>
+   <p class="lede">Soft glass. Follows your light or dark setting.</p>
   </div>
+  <figure class="shot" data-reveal><picture><source media="(prefers-color-scheme: light)" srcset="assets/img/files-light-800.webp 800w, assets/img/files-light.webp 1596w" sizes="(min-width: 1100px) 1100px, 92vw"><img src="assets/img/files-dark.webp" srcset="assets/img/files-dark-800.webp 800w, assets/img/files-dark.webp 1596w" sizes="(min-width: 1100px) 1100px, 92vw" width="1596" height="936" alt="Kit's launcher showing file results for “report”, with the Files tab selected." loading="lazy" decoding="async"></picture></figure>
+  <figure class="shot duo" data-reveal>
+   <div class="half"><img src="assets/img/app-settings-general-dark-800.webp" srcset="assets/img/app-settings-general-dark-800.webp 800w, assets/img/app-settings-general-dark.webp 1000w" sizes="(min-width: 1100px) 550px, 92vw" width="1000" height="700" alt="Kit's Settings window in dark mode." loading="lazy" decoding="async"><span class="tag">Dark</span></div>
+   <div class="half"><img src="assets/img/app-settings-general-light-800.webp" srcset="assets/img/app-settings-general-light-800.webp 800w, assets/img/app-settings-general-light.webp 1000w" sizes="(min-width: 1100px) 550px, 92vw" width="1000" height="700" alt="The same Settings window in light mode." loading="lazy" decoding="async"><span class="tag">Light</span></div>
+  </figure>
  </div>
 </section>
 
 <section class="faq" id="faq" aria-labelledby="faq-h">
  <div class="wrap faq-wrap">
   <div class="sec-head" data-reveal>
-   <p class="eyebrow"><svg class="ic " aria-hidden="true"><use href="#i-book-open"/></svg>FAQ</p>
-   <h2 id="faq-h">Questions, answered.</h2>
+   <p class="eyebrow"><svg class="ic" aria-hidden="true"><use href="#i-book-open"/></svg>FAQ</p>
+   <h2 id="faq-h">Quick questions.</h2>
   </div>
-  <details name="faq" data-reveal open><summary>Is Kit really free?<svg class="ic " aria-hidden="true"><use href="#i-caret-down"/></svg></summary><p class="ans">Yes. Kit is free to download and use, and the source code is public on GitHub under the MIT licence. There is no account and no paid plan.</p></details>
-  <details name="faq" data-reveal><summary>Windows warned me about the installer. Is that normal?<svg class="ic " aria-hidden="true"><use href="#i-caret-down"/></svg></summary><p class="ans">Yes, for now. The installer isn't code-signed yet, so Windows SmartScreen may show a warning the first time you run it. Click More info, then Run anyway. The source code is public, so you can read it or build Kit yourself.</p></details>
-  <details name="faq" data-reveal><summary>Does it work on Windows 10?<svg class="ic " aria-hidden="true"><use href="#i-caret-down"/></svg></summary><p class="ans">Kit is built and tested for Windows 11 only. It may start on Windows 10, but we don't support it and haven't tested it.</p></details>
-  <details name="faq" data-reveal><summary>Why does Kit ask for admin rights?<svg class="ic " aria-hidden="true"><use href="#i-caret-down"/></svg></summary><p class="ans">It doesn't, unless you ask for it. Kit itself never runs as administrator. Installing needs admin, because Kit goes into Program Files. The only other time is the optional “whole drives” file search. If you turn it on, Windows shows one permission (UAC) prompt per session. That lets a small helper read the file list of your NTFS drives, which is what makes drive-wide search instant. The helper is the same program in a second mode. It only reads, it talks to Kit through a private channel that only your account can open, and it quits ten minutes after Kit does. Say no, and Kit keeps searching your main folders. One thing to know: this kind of index lists file names even in folders your account can't open.</p></details>
-  <details name="faq" data-reveal><summary>Do I need Everything?<svg class="ic " aria-hidden="true"><use href="#i-caret-down"/></svg></summary><p class="ans">No. If Everything is installed, Kit will use it for whole-drive search without an admin prompt. If it isn't, Kit uses its own index. Kit never installs Everything for you.</p></details>
-  <details name="faq" data-reveal><summary>What about privacy? Does Kit collect data?<svg class="ic " aria-hidden="true"><use href="#i-caret-down"/></svg></summary><p class="ans">No. Kit has no telemetry, no analytics and no tracking. It doesn't include any code that sends your data anywhere, and it makes no network connections of its own. “Search Google for…” simply opens your browser. Your settings, launch counts and recent colours are saved as files on your PC. The colour picker only reads the pixels it shows you, and saves nothing but the colours you pick.</p></details>
-  <details name="faq" data-reveal><summary>Is there a Mac version?<svg class="ic " aria-hidden="true"><use href="#i-caret-down"/></svg></summary><p class="ans">Not yet. Kit is built for Windows 11 and has only been run on Windows.</p></details>
-  </div>
+  <details name="faq" data-reveal open><summary>Is it really free?<svg class="ic" aria-hidden="true"><use href="#i-caret-down"/></svg></summary><p class="ans">Yes. No account, no catch. MIT licence.</p></details>
+  <details name="faq" data-reveal><summary>Windows warned me about the installer.<svg class="ic" aria-hidden="true"><use href="#i-caret-down"/></svg></summary><p class="ans">Normal for now: it isn't code-signed yet. Click More info, then Run anyway.</p></details>
+  <details name="faq" data-reveal><summary>Windows 10? Mac?<svg class="ic" aria-hidden="true"><use href="#i-caret-down"/></svg></summary><p class="ans">Windows 11 only. Windows 10 isn't tested, and there's no Mac version yet.</p></details>
+  <details name="faq" data-reveal><summary>Does it phone home?<svg class="ic" aria-hidden="true"><use href="#i-caret-down"/></svg></summary><p class="ans">No. No telemetry, and no network connections of its own.</p></details>
+ </div>
 </section>
 
 <section class="closing" aria-labelledby="close-h">
  <div class="hero-bg" aria-hidden="true"></div>
  <div class="wrap">
   <svg class="mark" viewBox="0 0 32 32" role="img" aria-label="Kit"><use href="#kit-mark"/></svg>
-  <h2 id="close-h" data-reveal>Kit. A Swiss knife for Windows.</h2>
+  <h2 id="close-h" data-reveal>Take it for a spin.</h2>
   <div class="cta-row" data-reveal style="--d:.08s">
-   <a class="btn btn-primary" href="https://github.com/VarunGotmare/kit/releases/download/v0.1.0/Kit_0.1.0_x64-setup.exe"><svg class="ic " aria-hidden="true"><use href="#i-download-simple"/></svg>Download for Windows</a>
-   <a class="btn btn-glass" href="https://github.com/VarunGotmare/kit"><svg class="ic " aria-hidden="true"><use href="#i-github-logo"/></svg>View on GitHub</a>
+   <a class="btn btn-primary" href="https://github.com/VarunGotmare/kit/releases/download/v0.1.0/Kit_0.1.0_x64-setup.exe"><svg class="ic" aria-hidden="true"><use href="#i-download-simple"/></svg>Download for Windows</a>
+   <a class="btn btn-glass" href="https://github.com/VarunGotmare/kit"><svg class="ic" aria-hidden="true"><use href="#i-github-logo"/></svg>GitHub</a>
   </div>
-  <p class="fineprint">v0.1.0 · Windows 11 · x64 · Free, MIT · <a class="link" href="https://github.com/VarunGotmare/kit/releases">All releases</a></p>
+  <p class="fineprint">v0.1.0 · Windows 11 · x64 · MIT · <a class="link" href="https://github.com/VarunGotmare/kit/releases">All releases</a></p>
  </div>
 </section>
 </main>
@@ -290,17 +307,16 @@
 <footer>
  <div class="wrap">
   <div class="foot">
-   <div><a class="brand" href="#top" aria-label="Kit, back to top"><svg viewBox="0 0 72 32" role="img" aria-label="Kit"><use href="#kit-lockup"/></svg></a><p>Kit. A Swiss knife for Windows.</p></div>
+   <a class="brand" href="#top" aria-label="Kit, back to top"><svg viewBox="0 0 72 32" role="img" aria-label="Kit"><use href="#kit-lockup"/></svg></a>
    <ul>
-    <li><a href="https://github.com/VarunGotmare/kit/releases/download/v0.1.0/Kit_0.1.0_x64-setup.exe"><svg class="ic " aria-hidden="true"><use href="#i-download-simple"/></svg>Download</a></li>
-    <li><a href="https://github.com/VarunGotmare/kit/releases"><svg class="ic " aria-hidden="true"><use href="#i-arrow-up-right"/></svg>All releases</a></li>
-    <li><a href="https://github.com/VarunGotmare/kit"><svg class="ic " aria-hidden="true"><use href="#i-github-logo"/></svg>Source</a></li>
-    <li><a href="https://github.com/VarunGotmare/kit/issues"><svg class="ic " aria-hidden="true"><use href="#i-bug"/></svg>Report a bug</a></li>
-    <li><a href="https://github.com/VarunGotmare/kit#readme"><svg class="ic " aria-hidden="true"><use href="#i-book-open"/></svg>Docs</a></li>
+    <li><a href="https://github.com/VarunGotmare/kit"><svg class="ic" aria-hidden="true"><use href="#i-github-logo"/></svg>Source</a></li>
+    <li><a href="https://github.com/VarunGotmare/kit/issues"><svg class="ic" aria-hidden="true"><use href="#i-bug"/></svg>Report a bug</a></li>
+    <li><a href="https://github.com/VarunGotmare/kit#readme"><svg class="ic" aria-hidden="true"><use href="#i-book-open"/></svg>Docs</a></li>
    </ul>
   </div>
-  <div class="foot-meta"><span>Made for Windows 11. Free and open source under the MIT licence.</span><span class="mono">Kit 0.1.0</span></div>
  </div>
 </footer>
+
+<div class="toast glass" id="toast" role="status" aria-live="polite"></div>
 </body>
 </html>

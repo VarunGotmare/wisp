@@ -161,17 +161,22 @@ fn percent_decode(text: &str) -> Option<String> {
 }
 
 /// A drive-absolute (`C:\x`) or network (`\\server\share\x`) path and nothing
-/// else: no `shell:` or URL, no `\\?\` or `\\.\` device namespace, no `..`.
+/// else: no `shell:` or URL, no `\\?\` or `\\.\` device namespace, no `..`
+/// segment, and no `:` past the drive letter (alternate data streams). `/`
+/// counts as a separator everywhere.
 pub fn is_plain_path(path: &str) -> bool {
-    let b = path.as_bytes();
+    let norm = path.replace('/', r"\");
+    let b = norm.as_bytes();
     let drive = b.len() >= 3 && b[0].is_ascii_alphabetic() && b[1] == b':' && b[2] == b'\\';
-    let unc = path.len() > 2
-        && path.starts_with(r"\\")
-        && !path.starts_with(r"\\?\")
-        && !path.starts_with(r"\\.\");
+    let unc = norm.len() > 2
+        && norm.starts_with(r"\\")
+        && !norm.starts_with(r"\\?\")
+        && !norm.starts_with(r"\\.\");
+    let after_drive = if drive { &norm[2..] } else { &norm[..] };
     (drive || unc)
-        && !path.contains(['\0', '\n', '\r', '<', '>', '|', '"', '*', '?'])
-        && !path.split('\\').any(|part| part == "..")
+        && !after_drive.contains(':')
+        && !norm.contains(['\0', '\n', '\r', '<', '>', '|', '"', '*', '?'])
+        && !norm.split('\\').any(|part| part == "..")
 }
 
 /// A network path: looking at it (even `is_dir`) can block and sign in to a
@@ -236,6 +241,13 @@ mod tests {
         assert!(!is_plain_path(r"\\.\pipe\x"));
         assert!(!is_plain_path(r"C:\a\..\b"));
         assert!(!is_plain_path("C:rel"));
+        assert!(is_plain_path("C:/Users/a"));
+        assert!(!is_plain_path("C:/a/../b"));
+        assert!(!is_plain_path(r"C:\a/..\b"));
+        assert!(!is_plain_path("//?/C:/x"));
+        assert!(!is_plain_path("//./pipe/x"));
+        assert!(!is_plain_path(r"C:\a\b.txt:stream"));
+        assert!(!is_plain_path(r"\\srv\share\x:s"));
         assert!(!is_plain_path(r"C:\a|b"));
         assert!(is_unc(r"\\srv\share") && !is_unc(r"C:\x"));
     }

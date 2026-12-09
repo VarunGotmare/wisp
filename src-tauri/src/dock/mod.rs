@@ -340,7 +340,7 @@ pub fn dock_open(
         if crate::files::exclude::is_excluded(&excluded_folders(&state), &path) {
             return Err("that folder is excluded in Settings".into());
         }
-        if !classify::is_unc(&path) {
+        if !classify::is_unc(&path) && !nav::is_remote_drive(&path) {
             // Local, so cheap to look at: trust the disk over the list.
             is_dir = std::fs::metadata(&path)
                 .map_err(|_| "that item no longer exists".to_string())?

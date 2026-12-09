@@ -69,11 +69,20 @@ fn search(query: String, scope: Scope, state: State<'_, AppState>) -> Vec<Result
         .unwrap_or(8)
         .clamp(1, 20);
     let ticket = state.search_ticket.fetch_add(1, Ordering::SeqCst) + 1;
-    state.engine.search_unless(&query, scope, limit, usage::now(), &|| {
-        state.search_ticket.load(Ordering::SeqCst) != ticket
-    })
+    let stale = || state.search_ticket.load(Ordering::SeqCst) != ticket;
+    let items = state
+        .engine
+        .search_unless(&query, scope, limit, usage::now(), &stale);
+    // Only the latest search says what can be run.
+    if !stale() {
+        state.engine.offer(&items);
+    }
+    items
 }
 
+/// Runs an action of a result the latest search returned. The webview names
+/// the result and the action; anything else is refused, so a compromised page
+/// cannot launch arbitrary targets.
 #[tauri::command]
 fn run_action(
     id: String,
@@ -81,6 +90,10 @@ fn run_action(
     app: AppHandle,
     state: State<'_, AppState>,
 ) -> Result<(), String> {
+    if !state.engine.is_offered(&id, &action) {
+        log::warn!("refused an action that was not offered ({id})");
+        return Err("That action is no longer available".into());
+    }
     // Hide first so focus returns to the previous window before the target
     // opens (otherwise the launched app can open behind it).
     launcher::hide(&app);

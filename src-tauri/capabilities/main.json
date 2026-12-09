@@ -6,7 +6,8 @@
     "main"
   ],
   "permissions": [
-    "core:default",
+    "core:event:allow-listen",
+    "core:event:allow-unlisten",
     "allow-appearance",
     "allow-get-settings",
     "allow-trace-enabled",

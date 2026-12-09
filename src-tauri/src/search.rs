@@ -35,6 +35,10 @@ pub struct Engine {
     providers: Vec<Box<dyn Provider>>,
     fuzzy: Fuzzy,
     pub usage: UsageStore,
+    /// The actions of the rows the latest search returned, by result id.
+    /// `run_action` only runs what is in here; it is replaced on every search,
+    /// so it never holds more than one result list.
+    offered: Mutex<HashMap<String, Vec<Action>>>,
 }
 
 impl Engine {
@@ -45,7 +49,32 @@ impl Engine {
             providers,
             fuzzy: Fuzzy::new(),
             usage,
+            offered: Mutex::default(),
         }
+    }
+
+    /// Remembers what `items` allow, replacing the previous list.
+    pub fn offer(&self, items: &[ResultItem]) {
+        let offered = items
+            .iter()
+            .map(|i| {
+                let actions = std::iter::once(&i.action)
+                    .chain(i.actions.iter().map(|a| &a.action))
+                    .cloned()
+                    .collect();
+                (i.id.clone(), actions)
+            })
+            .collect();
+        *self.offered.lock().unwrap_or_else(|e| e.into_inner()) = offered;
+    }
+
+    /// Whether a result with this id was offered with exactly this action.
+    pub fn is_offered(&self, id: &str, action: &Action) -> bool {
+        self.offered
+            .lock()
+            .unwrap_or_else(|e| e.into_inner())
+            .get(id)
+            .is_some_and(|actions| actions.contains(action))
     }
 
     pub fn search(&self, query: &str, scope: Scope, limit: usize, now: u64) -> Vec<ResultItem> {
@@ -237,6 +266,25 @@ mod tests {
 
     fn titles(c: &[Candidate]) -> Vec<&str> {
         c.iter().map(|c| c.title.as_str()).collect()
+    }
+
+    #[test]
+    fn only_offered_actions_are_accepted() {
+        let e = engine();
+        let items = e.search("lock", Scope::Commands, 8, 0);
+        let item = &items[0];
+        assert!(!e.is_offered(&item.id, &item.action));
+        e.offer(&items);
+        assert!(e.is_offered(&item.id, &item.action));
+        // Same id with a different action, or an unknown id, is refused.
+        let other = Action::Launch {
+            target: "C:\\evil.exe".into(),
+        };
+        assert!(!e.is_offered(&item.id, &other));
+        assert!(!e.is_offered("app:evil", &other));
+        // The next search replaces the list.
+        e.offer(&[]);
+        assert!(!e.is_offered(&item.id, &item.action));
     }
 
     #[test]

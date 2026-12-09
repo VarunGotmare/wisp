@@ -635,6 +635,13 @@ fn open_repository() -> Result<(), String> {
     win::shell::shell_open(REPOSITORY)
 }
 
+/// Settings' "Get Everything" link. Its own command so that window never needs
+/// the general-purpose `run_action`.
+#[tauri::command]
+fn open_everything_site() -> Result<(), String> {
+    win::shell::shell_open("https://www.voidtools.com/")
+}
+
 #[derive(serde::Serialize)]
 #[serde(rename_all = "camelCase")]
 struct AppInfo {
@@ -821,6 +828,7 @@ pub fn run() {
             copy_color_text,
             copy_text,
             open_repository,
+            open_everything_site,
             app_info,
             flyout::flyout_fit,
             flyout::flyout_hide,

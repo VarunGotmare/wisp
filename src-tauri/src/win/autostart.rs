@@ -9,7 +9,7 @@ mod imp {
     use windows::Win32::Foundation::ERROR_FILE_NOT_FOUND;
     use windows::Win32::System::Registry::{
         RegCloseKey, RegDeleteValueW, RegOpenKeyExW, RegQueryValueExW, RegSetValueExW, HKEY,
-        HKEY_CURRENT_USER, KEY_QUERY_VALUE, KEY_SET_VALUE, REG_SZ,
+        HKEY_CURRENT_USER, KEY_QUERY_VALUE, KEY_SET_VALUE, REG_SZ, REG_VALUE_TYPE,
     };
 
     const RUN: windows::core::PCWSTR = w!(r"Software\Microsoft\Windows\CurrentVersion\Run");
@@ -24,22 +24,45 @@ mod imp {
         Ok(key)
     }
 
+    /// The Run value Kit writes for this exe (quoted, because Program Files has
+    /// a space).
+    fn command() -> Result<String, String> {
+        let exe = std::env::current_exe().map_err(|e| e.to_string())?;
+        Ok(format!("\"{}\"", exe.display()))
+    }
+
+    /// On only if the value runs *this* exe: a leftover entry from another
+    /// install (or someone else's value under the name) is not "enabled".
     pub fn is_enabled() -> bool {
         let Ok(key) = open(KEY_QUERY_VALUE) else {
             return false;
         };
-        // SAFETY: a size-only query; no buffer is written.
-        let found = unsafe { RegQueryValueExW(key, NAME, None, None, None, None) }.is_ok();
+        let mut buf = [0u8; 2 * 1024];
+        let mut len = buf.len() as u32;
+        let mut kind = REG_VALUE_TYPE::default();
+        // SAFETY: `buf` and `len` describe the same writable buffer.
+        let read = unsafe {
+            RegQueryValueExW(key, NAME, None, Some(&mut kind), Some(buf.as_mut_ptr()), Some(&mut len))
+        };
         let _ = unsafe { RegCloseKey(key) };
-        found
+        if read.is_err() || kind != REG_SZ {
+            return false;
+        }
+        let units: Vec<u16> = buf[..len as usize]
+            .chunks_exact(2)
+            .map(|c| u16::from_le_bytes([c[0], c[1]]))
+            .take_while(|&c| c != 0)
+            .collect();
+        match command() {
+            Ok(want) => String::from_utf16_lossy(&units).eq_ignore_ascii_case(&want),
+            Err(_) => false,
+        }
     }
 
     pub fn set(enabled: bool) -> Result<(), String> {
         let key = open(KEY_SET_VALUE)?;
         let result = if enabled {
-            let exe = std::env::current_exe().map_err(|e| e.to_string())?;
-            // Quoted, because Program Files has a space.
-            let command = format!("\"{}\"", exe.display());
+            let command = command()?;
             let bytes: Vec<u8> = command
                 .encode_utf16()
                 .chain([0u16])

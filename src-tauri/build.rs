@@ -1,3 +1,66 @@
+/// Every command the webviews may call. Declaring them as an app manifest makes
+/// each one a permission (`allow-<name>`), so a window can only call what its
+/// capability file (`capabilities/*.json`) grants instead of everything.
+const COMMANDS: &[&str] = &[
+    "search",
+    "appearance",
+    "fit_window",
+    "run_action",
+    "hide_launcher",
+    "focus_launcher",
+    "get_settings",
+    "set_hotkey",
+    "set_drive_index",
+    "set_files_backend",
+    "index_status",
+    "start_drag",
+    "start_color_pick",
+    "brightness_list",
+    "brightness_set",
+    "brightness_set_all",
+    "color_info",
+    "color_from_hsl",
+    "color_history",
+    "clear_color_history",
+    "copy_color",
+    "set_color_options",
+    "set_color_hotkey",
+    "set_brightness_hotkey",
+    "set_brightness_options",
+    "set_appearance",
+    "set_excluded_folders",
+    "autostart_enabled",
+    "set_autostart",
+    "reset_settings",
+    "open_launcher",
+    "quit_app",
+    "copy_color_text",
+    "copy_text",
+    "open_repository",
+    "open_everything_site",
+    "app_info",
+    "flyout_fit",
+    "flyout_hide",
+    "open_settings",
+    "trace_enabled",
+    "trace_mark",
+    "shortcut_status",
+    "dock_search",
+    "dock_list",
+    "dock_toggle_favourite",
+    "dock_is_favourite",
+    "dock_open",
+    "dock_release",
+    "dock_fit",
+    "dock_target",
+    "dock_open_kit",
+    "set_dock_options",
+];
+
 fn main() {
-    tauri_build::build()
+    tauri_build::try_build(
+        tauri_build::Attributes::new()
+            .app_manifest(tauri_build::AppManifest::new().commands(COMMANDS)),
+    )
+    .expect("failed to run tauri-build");
 }

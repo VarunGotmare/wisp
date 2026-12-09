@@ -3,7 +3,7 @@
 
     pwsh scripts/measure-open.ps1 -Exe src-tauri\target\release\kit.exe -Runs 12
 
-  Starts Kit with KIT_TRACE=1, drives the launcher (Alt+Space), the tray
+  Starts Kit with KIT_TRACE=1 and --trace, drives the launcher (Alt+Space), the tray
   flyout (`kit.exe --flyout`), Settings (`kit.exe --settings`), an Explorer
   window and a file dialog (the docked bar), and prints the median / worst
   time of every step after its trigger. Run it on an idle desktop: it sends real
@@ -36,7 +36,7 @@ function Wait-Ms($ms) { Start-Sleep -Milliseconds $ms }
 
 $env:KIT_TRACE = "1"
 $env:KIT_TRACE_FILE = $log
-$kit = Start-Process $Exe -PassThru
+$kit = Start-Process $Exe -ArgumentList "--trace" -PassThru
 Wait-Ms 7000
 
 function Kit-Memory {

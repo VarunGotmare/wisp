@@ -1,7 +1,7 @@
 {
   "$schema": "../gen/schemas/desktop-schema.json",
   "identifier": "settings",
-  "description": "Capabilities for the Settings window",
+  "description": "The Settings window",
   "windows": [
     "settings"
   ],
@@ -12,6 +12,35 @@
     "core:window:allow-close",
     "core:window:allow-start-dragging",
     "core:window:allow-is-maximized",
-    "dialog:allow-open"
+    "dialog:allow-open",
+    "allow-appearance",
+    "allow-get-settings",
+    "allow-trace-enabled",
+    "allow-trace-mark",
+    "allow-app-info",
+    "allow-shortcut-status",
+    "allow-autostart-enabled",
+    "allow-set-autostart",
+    "allow-clear-color-history",
+    "allow-color-history",
+    "allow-color-info",
+    "allow-copy-text",
+    "allow-open-repository",
+    "allow-open-everything-site",
+    "allow-reset-settings",
+    "allow-set-appearance",
+    "allow-set-brightness-hotkey",
+    "allow-set-brightness-options",
+    "allow-set-color-hotkey",
+    "allow-set-color-options",
+    "allow-set-dock-options",
+    "allow-set-drive-index",
+    "allow-set-excluded-folders",
+    "allow-set-files-backend",
+    "allow-set-hotkey",
+    "allow-index-status",
+    "allow-brightness-list",
+    "allow-brightness-set",
+    "allow-brightness-set-all"
   ]
 }

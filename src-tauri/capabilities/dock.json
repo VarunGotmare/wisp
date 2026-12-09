@@ -1,0 +1,25 @@
+{
+  "$schema": "../gen/schemas/desktop-schema.json",
+  "identifier": "dock",
+  "description": "The bar docked to file dialogs and Explorer",
+  "windows": [
+    "dock"
+  ],
+  "permissions": [
+    "core:default",
+    "allow-appearance",
+    "allow-get-settings",
+    "allow-trace-enabled",
+    "allow-trace-mark",
+    "allow-dock-search",
+    "allow-dock-list",
+    "allow-dock-toggle-favourite",
+    "allow-dock-is-favourite",
+    "allow-dock-open",
+    "allow-dock-release",
+    "allow-dock-fit",
+    "allow-dock-target",
+    "allow-dock-open-kit",
+    "allow-set-dock-options"
+  ]
+}

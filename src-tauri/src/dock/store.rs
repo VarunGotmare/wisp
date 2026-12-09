@@ -66,7 +66,7 @@ impl Store {
             if let Some(dir) = self.path.parent() {
                 std::fs::create_dir_all(dir)?;
             }
-            std::fs::write(&self.path, serde_json::to_vec_pretty(data)?)
+            crate::settings::write_atomic(&self.path, &serde_json::to_vec_pretty(data)?)
         };
         if let Err(e) = write() {
             log::warn!("dock.json: {e}");

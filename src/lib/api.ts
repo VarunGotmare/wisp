@@ -68,6 +68,7 @@ export const api = {
   copyColorText: (hex: string) => invoke<string>("copy_color_text", { hex }),
   copyText: (text: string) => invoke<void>("copy_text", { text }),
   openRepository: () => invoke<void>("open_repository"),
+  openEverythingSite: () => invoke<void>("open_everything_site"),
   appInfo: () => invoke<AppInfo>("app_info"),
   flyoutFit: (height: number) => invoke<void>("flyout_fit", { height }),
   flyoutHide: () => invoke<void>("flyout_hide"),

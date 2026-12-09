@@ -160,6 +160,26 @@ fn percent_decode(text: &str) -> Option<String> {
     String::from_utf8(out).ok()
 }
 
+/// A drive-absolute (`C:\x`) or network (`\\server\share\x`) path and nothing
+/// else: no `shell:` or URL, no `\\?\` or `\\.\` device namespace, no `..`.
+pub fn is_plain_path(path: &str) -> bool {
+    let b = path.as_bytes();
+    let drive = b.len() >= 3 && b[0].is_ascii_alphabetic() && b[1] == b':' && b[2] == b'\\';
+    let unc = path.len() > 2
+        && path.starts_with(r"\\")
+        && !path.starts_with(r"\\?\")
+        && !path.starts_with(r"\\.\");
+    (drive || unc)
+        && !path.contains(['\0', '\n', '\r', '<', '>', '|', '"', '*', '?'])
+        && !path.split('\\').any(|part| part == "..")
+}
+
+/// A network path: looking at it (even `is_dir`) can block and sign in to a
+/// server.
+pub fn is_unc(path: &str) -> bool {
+    path.starts_with(r"\\")
+}
+
 /// The folder a path lives in; a drive root for `C:\x.txt`.
 pub fn parent_folder(path: &str) -> Option<String> {
     let trimmed = path.trim_end_matches('\\');
@@ -204,6 +224,21 @@ pub fn activation_char(setting: &str) -> Option<char> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn only_plain_local_or_network_paths_pass() {
+        assert!(is_plain_path(r"C:\Users\a"));
+        assert!(is_plain_path(r"d:\"));
+        assert!(is_plain_path(r"\\srv\share\x"));
+        assert!(!is_plain_path("shell:Downloads"));
+        assert!(!is_plain_path("https://example.com"));
+        assert!(!is_plain_path(r"\\?\C:\x"));
+        assert!(!is_plain_path(r"\\.\pipe\x"));
+        assert!(!is_plain_path(r"C:\a\..\b"));
+        assert!(!is_plain_path("C:rel"));
+        assert!(!is_plain_path(r"C:\a|b"));
+        assert!(is_unc(r"\\srv\share") && !is_unc(r"C:\x"));
+    }
 
     #[test]
     fn recognises_file_dialogs_and_explorer() {

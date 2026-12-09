@@ -12,6 +12,23 @@ use tauri::{AppHandle, Emitter, Manager, WebviewUrl, WebviewWindow, WebviewWindo
 
 pub const LABEL: &str = "settings";
 
+/// The sidebar ids the page knows. Anything else (from a second `kit.exe
+/// --settings=...` launch or the webview) is ignored, so it never reaches the
+/// page's URL.
+const SECTIONS: [&str; 7] = [
+    "general",
+    "search",
+    "explorer",
+    "color",
+    "brightness",
+    "shortcuts",
+    "about",
+];
+
+fn known_section(section: Option<&str>) -> Option<&str> {
+    section.filter(|s| SECTIONS.contains(s))
+}
+
 /// One build at a time: a click that comes while the start-up build is still
 /// running waits for it instead of making a second window.
 static BUILDING: Mutex<()> = Mutex::new(());
@@ -38,6 +55,7 @@ pub fn prepare(app: &AppHandle) {
 /// the sidebar ids (`general`, `search`, …).
 pub fn open(app: &AppHandle, section: Option<&str>) {
     crate::trace::begin("settings", "open");
+    let section = known_section(section);
     // The launcher and the flyout step aside.
     crate::launcher::hide(app);
     crate::flyout::hide(app);
@@ -122,6 +140,19 @@ fn build(app: &AppHandle, section: Option<&str>) -> tauri::Result<()> {
     // Styled before anyone shows it.
     let _ = finished.recv();
     Ok(())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn only_known_sections_pass() {
+        assert_eq!(known_section(Some("color")), Some("color"));
+        assert_eq!(known_section(Some("general&x=1")), None);
+        assert_eq!(known_section(Some("")), None);
+        assert_eq!(known_section(None), None);
+    }
 }
 
 #[tauri::command]

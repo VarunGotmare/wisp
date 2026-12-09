@@ -9,7 +9,7 @@ use windows::Win32::System::Variant::VARIANT;
 use windows::Win32::UI::Shell::{IShellWindows, IWebBrowser2, ShellWindows};
 use windows::Win32::UI::WindowsAndMessaging::{
     EnumChildWindows, EnumWindows, FindWindowExW, GetAncestor, GetClassNameW, GetDlgItem,
-    IsWindowVisible, PostMessageW, SendMessageTimeoutW, BM_CLICK, GA_ROOT, SMTO_ABORTIFHUNG,
+    IsWindowVisible, PostMessageW, SendMessageTimeoutW, WM_GETTEXT, BM_CLICK, GA_ROOT, SMTO_ABORTIFHUNG,
     WM_KEYDOWN, WM_KEYUP, WM_SETTEXT,
 };
 
@@ -101,6 +101,12 @@ fn filename_edit(dialog: HWND) -> Option<HWND> {
             return Some(edit);
         }
     }
+    // Newer Windows 11 builds host the whole dialog body in a DirectUI view:
+    // the filename box is the one Edit inside it (the address bar and search
+    // box sit outside).
+    if let Some(edit) = dui_view(dialog).and_then(|v| find_descendant(v, "Edit")) {
+        return Some(edit);
+    }
     // Last resort: the first Edit that is not the search box of a view.
     let combo = unsafe {
         FindWindowExW(
@@ -136,14 +142,102 @@ fn send_text(edit: HWND, text: &str) -> Result<(), String> {
     Ok(())
 }
 
-/// Puts `text` in the dialog's filename box, and with `accept` presses its
-/// default button. A folder path navigates there; a file path chooses the file.
-pub fn dialog_enter(dialog: HWND, text: &str, accept: bool) -> Result<(), String> {
-    let edit = filename_edit(dialog).ok_or("could not find the dialog's filename box")?;
-    send_text(edit, text)?;
-    if !accept {
-        return Ok(());
+/// The "Files of type" box. Open and Save dialogs have it; a folder picker
+/// ("Select Folder") does not, and there the default button *accepts* whatever
+/// is in the box instead of navigating.
+const FILE_TYPE_COMBO: i32 = 0x470;
+
+fn has_file_type_combo(dialog: HWND) -> bool {
+    // SAFETY: a plain lookup by control id.
+    if unsafe { GetDlgItem(Some(dialog), FILE_TYPE_COMBO) }.is_ok() {
+        return true;
     }
+    // In the DirectUI layout there are no control ids: the filename box is a
+    // combo box and the file types are a second one.
+    dui_view(dialog).is_some_and(|v| count_descendants(v, "ComboBox") >= 2)
+}
+
+/// The DirectUI view that holds the body of a Windows 11 file dialog.
+fn dui_view(dialog: HWND) -> Option<HWND> {
+    // SAFETY: a plain lookup.
+    unsafe { FindWindowExW(Some(dialog), None, windows::core::w!("DUIViewWndClassName"), PCWSTR::null()) }.ok()
+}
+
+fn count_descendants(parent: HWND, class: &str) -> usize {
+    struct Count<'a> {
+        class: &'a str,
+        n: usize,
+    }
+    unsafe extern "system" fn visit(hwnd: HWND, lparam: LPARAM) -> BOOL {
+        // SAFETY: see `has_descendant`.
+        let count = unsafe { &mut *(lparam.0 as *mut Count) };
+        if class_name(hwnd) == count.class {
+            count.n += 1;
+        }
+        BOOL(1)
+    }
+    let mut count = Count { class, n: 0 };
+    // SAFETY: the callback only touches `count`, which outlives the call.
+    unsafe {
+        let _ = EnumChildWindows(Some(parent), Some(visit), LPARAM(&mut count as *mut Count as isize));
+    }
+    count.n
+}
+
+/// The default button's caption without accelerator or ellipsis, lowercase
+/// (`open`, `save`, `select folder`).
+fn default_button_label(dialog: HWND) -> Option<String> {
+    // SAFETY: fills at most the buffer.
+    let button = unsafe { GetDlgItem(Some(dialog), IDOK) }.ok()?;
+    let mut buf = [0u16; 64];
+    let mut n = 0usize;
+    // SAFETY: WM_GETTEXT writes at most `buf.len()` units into our buffer;
+    // Windows marshals it across processes. A hung dialog times out.
+    let sent = unsafe {
+        SendMessageTimeoutW(
+            button,
+            WM_GETTEXT,
+            WPARAM(buf.len()),
+            LPARAM(buf.as_mut_ptr() as isize),
+            SMTO_ABORTIFHUNG,
+            1000,
+            Some(&mut n),
+        )
+    };
+    if sent.0 == 0 {
+        return None;
+    }
+    let n = n.min(buf.len());
+    let label = String::from_utf16_lossy(&buf[..n]);
+    Some(label.replace('&', "").trim_end_matches(['…', '.']).trim().to_lowercase())
+}
+
+/// What pressing the default button would do in this dialog.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum DialogKind {
+    /// An Open dialog: Enter on a file chooses it.
+    Open,
+    /// A Save dialog or one we cannot tell (other languages): Enter on a file
+    /// would pick it as the name to overwrite.
+    Save,
+    /// A folder picker: Enter accepts the folder in the box.
+    FolderPicker,
+}
+
+pub fn dialog_kind(dialog: HWND) -> DialogKind {
+    // The caption settles it where it is English; the "Files of type" box
+    // tells a file dialog from a folder picker (whose button is "Select
+    // Folder") in other languages. Open dialogs without a file filter have no
+    // such box, hence the caption comes first.
+    match default_button_label(dialog).as_deref() {
+        Some("open") => DialogKind::Open,
+        Some("save") => DialogKind::Save,
+        _ if has_file_type_combo(dialog) => DialogKind::Save,
+        _ => DialogKind::FolderPicker,
+    }
+}
+
+fn press_default(dialog: HWND, edit: HWND) {
     // SAFETY: posting input to a window of another process.
     unsafe {
         match GetDlgItem(Some(dialog), IDOK) {
@@ -165,7 +259,40 @@ pub fn dialog_enter(dialog: HWND, text: &str, accept: bool) -> Result<(), String
             }
         }
     }
-    Ok(())
+}
+
+/// Puts `text` in the dialog's filename box and leaves it there for the user.
+pub fn dialog_fill(dialog: HWND, text: &str) -> Result<(), String> {
+    let edit = filename_edit(dialog).ok_or("could not find the dialog's filename box")?;
+    send_text(edit, text)
+}
+
+/// Takes the dialog to an existing folder. In an Open or Save dialog a folder
+/// path plus Enter navigates there; in a folder picker it would choose the
+/// folder, so there the path is only typed in and the user confirms. Returns
+/// whether the dialog moved on its own.
+pub fn dialog_navigate(dialog: HWND, folder: &str) -> Result<bool, String> {
+    let edit = filename_edit(dialog).ok_or("could not find the dialog's filename box")?;
+    send_text(edit, folder)?;
+    if dialog_kind(dialog) == DialogKind::FolderPicker {
+        return Ok(false);
+    }
+    press_default(dialog, edit);
+    Ok(true)
+}
+
+/// Chooses `path`, a file the user picked on purpose (Shift+Enter): only in an
+/// Open dialog. A Save dialog would take it as the name to overwrite and a
+/// folder picker has no use for a file, so there the path is only typed in.
+/// Returns whether the file was chosen.
+pub fn dialog_choose_file(dialog: HWND, path: &str) -> Result<bool, String> {
+    let edit = filename_edit(dialog).ok_or("could not find the dialog's filename box")?;
+    send_text(edit, path)?;
+    if dialog_kind(dialog) != DialogKind::Open {
+        return Ok(false);
+    }
+    press_default(dialog, edit);
+    Ok(true)
 }
 
 /// An open Explorer folder.

@@ -1,0 +1,28 @@
+{
+  "$schema": "../gen/schemas/desktop-schema.json",
+  "identifier": "main",
+  "description": "The launcher window: search, run, colour picker, file drag",
+  "windows": [
+    "main"
+  ],
+  "permissions": [
+    "core:default",
+    "allow-appearance",
+    "allow-get-settings",
+    "allow-trace-enabled",
+    "allow-trace-mark",
+    "allow-search",
+    "allow-run-action",
+    "allow-hide-launcher",
+    "allow-focus-launcher",
+    "allow-fit-window",
+    "allow-start-drag",
+    "allow-start-color-pick",
+    "allow-color-info",
+    "allow-color-from-hsl",
+    "allow-color-history",
+    "allow-clear-color-history",
+    "allow-copy-color",
+    "allow-index-status"
+  ]
+}

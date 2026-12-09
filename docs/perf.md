@@ -5,7 +5,7 @@ no blank window, no fade from empty, no waiting for a page to load.
 
 ## How it is measured
 
-`KIT_TRACE=1` (off by default; off, every trace call is one atomic load) makes
+`KIT_TRACE=1` (release builds also need `--trace` on the first instance; off by default; off, every trace call is one atomic load) makes
 Kit log the time from each surface's trigger to each later step, to
 `%TEMP%\kit-trace.log` (or `KIT_TRACE_FILE`) and stderr. The page reports its own
 steps back (event received, painted, input focused, a key reaching it).

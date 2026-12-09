@@ -1,5 +1,7 @@
 //! A lightweight timing trace for how fast each surface opens. Off unless the
-//! environment variable `KIT_TRACE=1` is set; then every surface logs the time
+//! environment variable `KIT_TRACE=1` is set (in a release build the first
+//! instance must also be started with `--trace`, so a stray variable in someone's
+//! environment cannot make an installed Kit write logs); then every surface logs the time
 //! from its trigger (hotkey, window event, tray click) to each later step
 //! (window shown, page got the event, first frame painted, input focused) to
 //! `%TEMP%\kit-trace.log` (or `KIT_TRACE_FILE`) and to stderr.
@@ -20,7 +22,8 @@ static ORIGINS: OnceLock<Mutex<Origins>> = OnceLock::new();
 pub fn enabled() -> bool {
     match STATE.load(Ordering::Relaxed) {
         0 => {
-            let on = std::env::var_os("KIT_TRACE").is_some_and(|v| v != "0" && !v.is_empty());
+            let var = std::env::var_os("KIT_TRACE").is_some_and(|v| v != "0" && !v.is_empty());
+            let on = var && (cfg!(debug_assertions) || std::env::args().any(|a| a == "--trace"));
             STATE.store(if on { 2 } else { 1 }, Ordering::Relaxed);
             on
         }
@@ -100,9 +103,21 @@ pub fn trace_enabled() -> bool {
     enabled()
 }
 
+/// Longest label a page may log (a webview is not trusted with the log's size).
+const MAX_LABEL: usize = 120;
+
 /// A step the page saw (event received, painted, focused).
 #[tauri::command]
 pub fn trace_mark(surface: String, label: String) {
+    if !enabled() {
+        return;
+    }
+    // Printable ASCII only, so a label cannot forge extra log lines.
+    let label: String = label
+        .chars()
+        .take(MAX_LABEL)
+        .map(|c| if c.is_ascii_graphic() || c == ' ' { c } else { '?' })
+        .collect();
     let surface = match surface.as_str() {
         "startup" => "startup",
         "launcher" => "launcher",

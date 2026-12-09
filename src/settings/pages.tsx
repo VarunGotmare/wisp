@@ -213,7 +213,7 @@ export function Search({ ctx }: { ctx: Ctx }) {
             help={everythingNote}
           >
             {index?.missing === "notInstalled" ? (
-              <button className="btn sm" onClick={() => void api.runAction("files:everything", { type: "openUrl", url: "https://www.voidtools.com/" })}>
+              <button className="btn sm" onClick={() => void api.openEverythingSite()}>
                 Get Everything
               </button>
             ) : (

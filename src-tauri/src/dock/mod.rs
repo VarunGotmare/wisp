@@ -22,6 +22,7 @@ use crate::search::ResultItem;
 use crate::settings::Settings;
 use crate::AppState;
 use std::path::Path;
+use std::sync::Mutex;
 use tauri::{AppHandle, Manager, State};
 
 pub const LABEL: &str = "dock";
@@ -30,6 +31,44 @@ const ROWS: usize = 9;
 
 pub struct Dock {
     store: store::Store,
+    /// The paths of the rows the bar last showed, and whether each is a folder.
+    /// The page may only act on these: what it sends back is looked up here
+    /// instead of being trusted as a path, and a folder never gets `stat`ed
+    /// (on a network share that blocks and signs in to the server).
+    offered: Mutex<Vec<(String, bool)>>,
+}
+
+impl Dock {
+    /// Remembers the rows just sent to the page, replacing the earlier ones.
+    fn offer(&self, rows: &[ResultItem]) {
+        let paths = rows
+            .iter()
+            .filter_map(|r| match &r.action {
+                Action::Launch { target } => Some((target.clone(), r.kind == Kind::Folder)),
+                _ => None,
+            })
+            .collect();
+        *self.offered.lock().unwrap_or_else(|e| e.into_inner()) = paths;
+    }
+
+    /// Whether `path` is a folder, if it is one of the rows on offer.
+    fn resolve(&self, path: &str) -> Option<bool> {
+        self.offered
+            .lock()
+            .unwrap_or_else(|e| e.into_inner())
+            .iter()
+            .find(|(p, _)| same_path(p, path))
+            .map(|(_, is_dir)| *is_dir)
+    }
+}
+
+/// The folders the user keeps out of file results (Settings > Search).
+fn excluded_folders(state: &AppState) -> Vec<String> {
+    state
+        .settings
+        .lock()
+        .map(|s| s.excluded_folders.clone())
+        .unwrap_or_default()
 }
 
 /// Starts the bar: its window is built in the background (so start-up does not
@@ -38,6 +77,7 @@ pub struct Dock {
 pub fn setup(app: &AppHandle, settings: &Settings, data_dir: &Path) -> tauri::Result<()> {
     app.manage(Dock {
         store: store::Store::load(data_dir.join("dock.json")),
+        offered: Mutex::default(),
     });
     #[cfg(windows)]
     {
@@ -184,12 +224,18 @@ fn explorer_paths() -> Vec<String> {
 /// Rows for the bar: Explorer's open folders (Quick Switch) on top, then files
 /// and folders from Kit's file search.
 #[tauri::command(async)]
-pub fn dock_search(query: String, state: State<'_, AppState>) -> Vec<ResultItem> {
+pub fn dock_search(
+    query: String,
+    state: State<'_, AppState>,
+    dock: State<'_, Dock>,
+) -> Vec<ResultItem> {
     let query = query.trim();
     let needle = query.to_lowercase();
+    let excluded = excluded_folders(&state);
     let mut rows: Vec<ResultItem> = Vec::new();
     for path in explorer_paths() {
-        if (needle.is_empty() || path.to_lowercase().contains(&needle))
+        if !crate::files::exclude::is_excluded(&excluded, &path)
+            && (needle.is_empty() || path.to_lowercase().contains(&needle))
             && !rows
                 .iter()
                 .any(|r| matches!(&r.action, Action::Launch { target } if same_path(target, &path)))
@@ -218,34 +264,50 @@ pub fn dock_search(query: String, state: State<'_, AppState>) -> Vec<ResultItem>
         }
     }
     rows.truncate(ROWS);
+    dock.offer(&rows);
     crate::trace::mark("dock-focus", "rows ready (dock_search)");
     rows
 }
 
 /// `favourites` or `recent`.
 #[tauri::command]
-pub fn dock_list(which: String, dock: State<'_, Dock>) -> Vec<ResultItem> {
+pub fn dock_list(which: String, dock: State<'_, Dock>, state: State<'_, AppState>) -> Vec<ResultItem> {
     let (paths, label) = match which.as_str() {
         "favourites" => (dock.store.favourites(), "Favourite"),
         _ => (dock.store.recent(), "Recent"),
     };
-    paths
+    let excluded = excluded_folders(&state);
+    let rows: Vec<ResultItem> = paths
         .iter()
+        .filter(|p| !crate::files::exclude::is_excluded(&excluded, p))
         .take(ROWS)
         .map(|p| folder_item(p, label))
-        .collect()
+        .collect();
+    dock.offer(&rows);
+    rows
 }
 
 /// Stars or unstars a folder (a file counts as its folder). Returns whether it
-/// is a favourite now.
-#[tauri::command]
-pub fn dock_toggle_favourite(path: String, dock: State<'_, Dock>) -> bool {
-    let folder = if Path::new(&path).is_dir() {
-        path
-    } else {
-        classify::parent_folder(&path).unwrap_or(path)
+/// is a favourite now. Only a row the bar showed can be starred.
+#[tauri::command(async)]
+pub fn dock_toggle_favourite(path: String, dock: State<'_, Dock>, state: State<'_, AppState>) -> bool {
+    let Some(is_dir) = dock.resolve(&path) else {
+        return dock.store.is_favourite(&path);
     };
-    dock.store.toggle_favourite(&folder)
+    let folder = if is_dir {
+        Some(path.clone())
+    } else {
+        classify::parent_folder(&path)
+    };
+    match folder {
+        Some(f)
+            if classify::is_plain_path(&f)
+                && !crate::files::exclude::is_excluded(&excluded_folders(&state), &f) =>
+        {
+            dock.store.toggle_favourite(&f)
+        }
+        _ => dock.store.is_favourite(&path),
+    }
 }
 
 #[tauri::command]
@@ -253,30 +315,58 @@ pub fn dock_is_favourite(path: String, dock: State<'_, Dock>) -> bool {
     dock.store.is_favourite(&path)
 }
 
-/// Sends the window the bar is docked to to `path`. `direct` (Shift+Enter)
-/// opens a file at once instead of only putting its name in the dialog.
+/// Sends the window the bar is docked to to `path`, which must be one of the
+/// rows the bar showed (the page does not get to name arbitrary paths, `shell:`
+/// locations or URLs). Folders are only ever navigated to. `direct`
+/// (Shift+Enter) chooses a file at once in an Open dialog; in a Save dialog or
+/// folder picker nothing is ever accepted on the user's behalf: the name is
+/// typed in and the user presses Enter.
 #[tauri::command(async)]
-pub fn dock_open(path: String, direct: bool, dock: State<'_, Dock>) -> Result<(), String> {
+pub fn dock_open(
+    path: String,
+    direct: bool,
+    dock: State<'_, Dock>,
+    state: State<'_, AppState>,
+) -> Result<(), String> {
     #[cfg(windows)]
     {
         use windows::Win32::Foundation::HWND;
+        let mut is_dir = dock
+            .resolve(&path)
+            .ok_or("that row is no longer in the list")?;
+        if !classify::is_plain_path(&path) {
+            return Err("not a file or folder path".into());
+        }
+        if crate::files::exclude::is_excluded(&excluded_folders(&state), &path) {
+            return Err("that folder is excluded in Settings".into());
+        }
+        if !classify::is_unc(&path) {
+            // Local, so cheap to look at: trust the disk over the list.
+            is_dir = std::fs::metadata(&path)
+                .map_err(|_| "that item no longer exists".to_string())?
+                .is_dir();
+        }
         let (hwnd, kind) = win::current_target().ok_or("there is no window to send this to")?;
         let top = HWND(hwnd as *mut _);
-        let is_dir = Path::new(&path).is_dir();
         let folder = if is_dir {
             Some(path.clone())
         } else {
             classify::parent_folder(&path)
         };
         match kind {
-            classify::TargetKind::Dialog if is_dir => nav::dialog_enter(top, &path, true)?,
-            classify::TargetKind::Dialog if direct => nav::dialog_enter(top, &path, true)?,
+            classify::TargetKind::Dialog if is_dir => {
+                nav::dialog_navigate(top, &path)?;
+            }
+            classify::TargetKind::Dialog if direct => {
+                nav::dialog_choose_file(top, &path)?;
+            }
             classify::TargetKind::Dialog => {
                 let folder = folder.clone().ok_or("not a path")?;
-                nav::dialog_enter(top, &folder, true)?;
-                // Let the dialog arrive before naming the file.
-                std::thread::sleep(std::time::Duration::from_millis(350));
-                nav::dialog_enter(top, classify::file_name(&path), false)?;
+                if nav::dialog_navigate(top, &folder)? {
+                    // Let the dialog arrive before naming the file.
+                    std::thread::sleep(std::time::Duration::from_millis(350));
+                    nav::dialog_fill(top, classify::file_name(&path))?;
+                }
             }
             classify::TargetKind::Explorer if is_dir => {
                 let _com = crate::win::ComGuard::new();
@@ -286,12 +376,14 @@ pub fn dock_open(path: String, direct: bool, dock: State<'_, Dock>) -> Result<()
             classify::TargetKind::Explorer => crate::win::shell::shell_open(&path)?,
         }
         if let Some(folder) = folder {
-            dock.store.touch(&folder);
+            if !crate::files::exclude::is_excluded(&excluded_folders(&state), &folder) {
+                dock.store.touch(&folder);
+            }
         }
         win::release();
     }
     #[cfg(not(windows))]
-    let _ = (path, direct, dock);
+    let _ = (path, direct, dock, state);
     Ok(())
 }
 

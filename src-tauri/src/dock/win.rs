@@ -29,7 +29,7 @@ use windows::Win32::System::Threading::{
 };
 use windows::Win32::UI::Accessibility::{SetWinEventHook, UnhookWinEvent, HWINEVENTHOOK};
 use windows::Win32::UI::HiDpi::GetDpiForWindow;
-use windows::Win32::UI::Input::KeyboardAndMouse::{GetAsyncKeyState, VkKeyScanW};
+use windows::Win32::UI::Input::KeyboardAndMouse::{GetAsyncKeyState, GetKeyboardLayout, VkKeyScanExW, HKL};
 use windows::Win32::UI::WindowsAndMessaging::{
     CallNextHookEx, GetAncestor, GetForegroundWindow, GetGUIThreadInfo, GetMessageW, GetWindowRect,
     GetWindowThreadProcessId, IsIconic, IsWindow, IsWindowVisible, KillTimer, PeekMessageW,
@@ -37,7 +37,7 @@ use windows::Win32::UI::WindowsAndMessaging::{
     UnhookWindowsHookEx, EVENT_OBJECT_CLOAKED, EVENT_OBJECT_CREATE, EVENT_OBJECT_DESTROY, EVENT_OBJECT_HIDE,
     EVENT_OBJECT_LOCATIONCHANGE, EVENT_OBJECT_SHOW, EVENT_OBJECT_UNCLOAKED,
     EVENT_SYSTEM_FOREGROUND, GA_ROOT, GUITHREADINFO, HC_ACTION, HHOOK, HWND_TOPMOST,
-    KBDLLHOOKSTRUCT, LLKHF_UP, MSG, OBJID_WINDOW, PM_NOREMOVE, SWP_ASYNCWINDOWPOS, SWP_HIDEWINDOW,
+    KBDLLHOOKSTRUCT, LLKHF_INJECTED, LLKHF_UP, MSG, OBJID_WINDOW, PM_NOREMOVE, SWP_ASYNCWINDOWPOS, SWP_HIDEWINDOW,
     SWP_NOACTIVATE, SWP_NOMOVE, SWP_NOSIZE, SWP_NOZORDER, SWP_SHOWWINDOW, WH_KEYBOARD_LL,
     WINEVENT_OUTOFCONTEXT, WM_APP, WM_TIMER,
 };
@@ -69,8 +69,19 @@ static EXPLORERS: AtomicBool = AtomicBool::new(true);
 /// needs Shift.
 static ACT_VK: AtomicU32 = AtomicU32::new(0);
 static ACT_SHIFT: AtomicBool = AtomicBool::new(false);
+/// The activation key as set (a character, 0 when off): its virtual key
+/// depends on the keyboard layout, so it is looked up again when that changes.
+static ACT_CHAR: AtomicU32 = AtomicU32::new(0);
+/// The layout `ACT_VK` was looked up in.
+static ACT_HKL: AtomicIsize = AtomicIsize::new(0);
 /// The activation key went down and was eaten: eat its repeats and key-up.
 static ACT_HELD: AtomicBool = AtomicBool::new(false);
+/// When (the hook event's `time`, ms) the held key was last seen. A key-up that
+/// never arrives (the target closed, a hook dropped) must not eat the key for
+/// good: a press far later than the last repeat is a new press.
+static ACT_SEEN: AtomicU32 = AtomicU32::new(0);
+/// Longer than a key's repeat delay and the gap between repeats.
+const ACT_STALE_MS: u32 = 1500;
 
 #[derive(Default)]
 struct Hooks {
@@ -124,18 +135,37 @@ fn post(message: u32) {
 pub fn set_enabled(dialogs: bool, explorers: bool, activation: &str) {
     DIALOGS.store(dialogs, Ordering::Relaxed);
     EXPLORERS.store(explorers, Ordering::Relaxed);
-    let (vk, shift) = classify::activation_char(activation)
+    ACT_CHAR.store(classify::activation_char(activation).map_or(0, u32::from), Ordering::Relaxed);
+    ACT_HKL.store(0, Ordering::Relaxed);
+    ACT_HELD.store(false, Ordering::Relaxed);
+    resolve_activation_key(foreground_layout());
+    post(WM_REFRESH);
+}
+
+/// The keyboard layout the foreground window's thread types with.
+fn foreground_layout() -> HKL {
+    // SAFETY: pure lookups.
+    unsafe {
+        let thread = GetWindowThreadProcessId(GetForegroundWindow(), None);
+        GetKeyboardLayout(thread)
+    }
+}
+
+/// Looks the activation character up in `layout`: its virtual key and whether
+/// it needs Shift (0 when the layout has no such key).
+fn resolve_activation_key(layout: HKL) {
+    let (vk, shift) = char::from_u32(ACT_CHAR.load(Ordering::Relaxed))
         .and_then(|c| {
             let mut buf = [0u16; 2];
             let units = c.encode_utf16(&mut buf);
-            // SAFETY: a pure lookup in the current layout's tables.
-            let scan = unsafe { VkKeyScanW(units[0]) };
-            (scan != -1).then_some(((scan & 0xFF) as u32, scan & 0x100 != 0))
+            // SAFETY: a pure lookup in the layout's tables.
+            let scan = unsafe { VkKeyScanExW(units[0], layout) };
+            (units.len() == 1 && scan != -1).then_some(((scan & 0xFF) as u32, scan & 0x100 != 0))
         })
         .unwrap_or((0, false));
     ACT_VK.store(vk, Ordering::Relaxed);
     ACT_SHIFT.store(shift, Ordering::Relaxed);
-    post(WM_REFRESH);
+    ACT_HKL.store(layout.0 as isize, Ordering::Relaxed);
 }
 
 pub fn set_height(logical: f64) {
@@ -454,6 +484,8 @@ fn attach(top: HWND, kind: TargetKind) {
     let changed = TARGET.swap(top.0 as isize, Ordering::Relaxed) != top.0 as isize;
     KIND.store((kind == TargetKind::Explorer) as u8, Ordering::Relaxed);
     if changed {
+        // A key-up that was meant for the old target is not coming.
+        ACT_HELD.store(false, Ordering::Relaxed);
         let mut pid = 0u32;
         // SAFETY: queries and hook installation for one window's thread.
         let thread = unsafe { GetWindowThreadProcessId(top, Some(&mut pid)) };
@@ -532,7 +564,7 @@ fn detach() {
 }
 
 fn install_keyboard_hook() {
-    if ACT_VK.load(Ordering::Relaxed) == 0 {
+    if ACT_CHAR.load(Ordering::Relaxed) == 0 {
         // Turned off since: let go of a hook installed earlier.
         HOOKS.with_borrow_mut(|h| {
             if h.keyboard != 0 {
@@ -763,18 +795,38 @@ unsafe extern "system" fn keyboard_hook(code: i32, wparam: WPARAM, lparam: LPARA
     if code == HC_ACTION as i32 {
         // SAFETY: for HC_ACTION, lparam points at a KBDLLHOOKSTRUCT.
         let key = unsafe { &*(lparam.0 as *const KBDLLHOOKSTRUCT) };
-        let act = ACT_VK.load(Ordering::Relaxed);
-        if act != 0 && key.vkCode == act {
-            if key.flags.contains(LLKHF_UP) {
-                if ACT_HELD.swap(false, Ordering::Relaxed) {
-                    return LRESULT(1);
+        // Keys sent by other programs (remote tools, macros) are never ours to
+        // take, down or up: only a real key press opens the bar.
+        if !key.flags.contains(LLKHF_INJECTED) {
+            let up = key.flags.contains(LLKHF_UP);
+            if !up {
+                // The layout can change while the target has the focus.
+                let layout = foreground_layout();
+                if layout.0 as isize != ACT_HKL.load(Ordering::Relaxed) {
+                    resolve_activation_key(layout);
                 }
-            } else if ACT_HELD.load(Ordering::Relaxed) {
-                return LRESULT(1);
-            } else if should_activate() {
-                ACT_HELD.store(true, Ordering::Relaxed);
-                post(WM_FOCUS_BAR);
-                return LRESULT(1);
+            }
+            let act = ACT_VK.load(Ordering::Relaxed);
+            if act != 0 && key.vkCode == act {
+                if up {
+                    if ACT_HELD.swap(false, Ordering::Relaxed) {
+                        return LRESULT(1);
+                    }
+                } else {
+                    let stale = key.time.wrapping_sub(ACT_SEEN.load(Ordering::Relaxed)) > ACT_STALE_MS;
+                    if ACT_HELD.load(Ordering::Relaxed) && stale {
+                        ACT_HELD.store(false, Ordering::Relaxed);
+                    }
+                    if ACT_HELD.load(Ordering::Relaxed) {
+                        ACT_SEEN.store(key.time, Ordering::Relaxed);
+                        return LRESULT(1);
+                    } else if should_activate() {
+                        ACT_HELD.store(true, Ordering::Relaxed);
+                        ACT_SEEN.store(key.time, Ordering::Relaxed);
+                        post(WM_FOCUS_BAR);
+                        return LRESULT(1);
+                    }
+                }
             }
         }
     }

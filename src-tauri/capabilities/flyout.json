@@ -1,0 +1,30 @@
+{
+  "$schema": "../gen/schemas/desktop-schema.json",
+  "identifier": "flyout",
+  "description": "The tray quick-tools flyout",
+  "windows": [
+    "flyout"
+  ],
+  "permissions": [
+    "core:default",
+    "allow-appearance",
+    "allow-get-settings",
+    "allow-trace-enabled",
+    "allow-trace-mark",
+    "allow-app-info",
+    "allow-color-history",
+    "allow-color-info",
+    "allow-copy-color-text",
+    "allow-flyout-fit",
+    "allow-flyout-hide",
+    "allow-index-status",
+    "allow-open-launcher",
+    "allow-open-settings",
+    "allow-start-color-pick",
+    "allow-quit-app",
+    "allow-brightness-list",
+    "allow-brightness-set",
+    "allow-brightness-set-all",
+    "allow-set-brightness-options"
+  ]
+}

@@ -1,0 +1,413 @@
+<!doctype html>
+<html lang="en" data-theme="dark" data-glass="on" data-corners="liquid" data-accent="mint">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Kit tray flyout · liquid glass</title>
+<!-- Fonts and icons as in the app: Inter + JetBrains Mono (OFL), Phosphor regular/fill (MIT). -->
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/inter@5/400.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/inter@5/500.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/inter@5/600.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/jetbrains-mono@5/400.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/jetbrains-mono@5/500.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@phosphor-icons/web@2.1.1/src/regular/style.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@phosphor-icons/web@2.1.1/src/fill/style.css">
+<link rel="stylesheet" href="tokens.css">
+<link rel="stylesheet" href="kit-surfaces.css">
+<style>
+/* ==========================================================================
+   Tray flyout: what a left click on Kit's tray icon opens.
+   One glass card (radius 22), fills inside it (radius 14), capsules for controls.
+   ========================================================================== */
+.pair { display: grid; grid-template-columns: repeat(2, 568px); gap: 24px; justify-content: center; }
+.desk.tray { height: 704px; border-radius: 28px; }
+
+/* --- Windows 11 taskbar (mockup only) --- */
+.taskbar { position: absolute; left: 0; right: 0; bottom: 0; height: 48px; display: flex; align-items: center; justify-content: space-between; padding: 0 8px 0 12px; z-index: 3;
+  background: rgba(24, 24, 30, .74); box-shadow: inset 0 1px 0 rgba(255,255,255,.08);
+  backdrop-filter: blur(30px) saturate(1.6); -webkit-backdrop-filter: blur(30px) saturate(1.6); }
+:root[data-theme="light"] .taskbar { background: rgba(243, 243, 249, .78); box-shadow: inset 0 1px 0 rgba(255,255,255,.7), inset 0 0 0 .5px rgba(0,0,0,.06); }
+.tb-apps { display: flex; gap: 4px; align-items: center; }
+.tb-app { width: 36px; height: 36px; display: grid; place-items: center; border-radius: 8px; font-size: 20px; color: var(--kit-fg); }
+.tb-app i { opacity: .92; }
+.tb-app .sqr { width: 20px; height: 20px; border-radius: 6px; background: var(--c); }
+.tb-tray { display: flex; align-items: center; gap: 2px; }
+.tb-btn { height: 34px; min-width: 30px; padding: 0 8px; display: flex; align-items: center; justify-content: center; gap: 10px; border-radius: 6px; color: var(--kit-fg); font-size: 16px; }
+.tb-btn.pressed { background: var(--kit-glass-selected); box-shadow: var(--kit-glass-selected-rim); }
+.tb-btn img { width: 20px; height: 20px; image-rendering: pixelated; display: block; }
+.tb-btn .tray-l { display: none; }
+:root[data-theme="light"] .tb-btn .tray-d { display: none; }
+:root[data-theme="light"] .tb-btn .tray-l { display: block; }
+.tb-clock { padding: 0 8px; text-align: right; font: 400 11.5px/14px var(--kit-font-sans); color: var(--kit-fg); font-variant-numeric: tabular-nums; }
+
+/* --- The flyout card --- */
+.flyout { position: absolute; right: 12px; bottom: 60px; z-index: 2; border-radius: var(--kit-radius-card); padding: var(--kit-inset);
+  display: flex; flex-direction: column; gap: 8px; animation: materialise var(--kit-dur-slow) var(--kit-ease-spring) both; transform-origin: bottom right; }
+@keyframes materialise { from { opacity: 0; transform: translateY(10px) scale(.97); } }
+.flyout.a { width: 372px; }
+.flyout.b { width: 344px; }
+
+.fo-head { display: flex; align-items: center; gap: 10px; height: 36px; padding: 0 2px 0 8px; }
+.mark { width: 22px; height: 22px; color: var(--kit-fg); display: grid; place-items: center; }
+.mark svg { width: 20px; height: 20px; display: block; shape-rendering: crispEdges; }
+.fo-head .name { font: 600 14px/20px var(--kit-font-sans); letter-spacing: var(--kit-track-title); }
+.fo-head .meta { margin-left: 2px; display: inline-flex; align-items: center; gap: 7px; font: var(--kit-text-meta); color: var(--kit-fg-subtle); }
+.fo-head .sp { flex: 1; }
+
+/* Open launcher: a capsule that looks like the search bar it opens */
+.open-pill { display: flex; align-items: center; gap: 10px; height: 40px; padding: 0 12px 0 14px; border-radius: 999px; width: 100%;
+  background: var(--kit-glass-field); box-shadow: inset 0 0 0 1px var(--kit-line); color: var(--kit-fg-subtle); font: var(--kit-text-body);
+  transition: background var(--kit-dur-base); }
+.open-pill:hover { background: var(--kit-glass-selected); color: var(--kit-fg-muted); }
+.open-pill i { font-size: 17px; color: var(--kit-fg-muted); }
+.open-pill span { flex: 1; }
+
+/* Cards on the glass: fills only */
+.card { border-radius: var(--kit-radius-row); background: var(--kit-glass-field); padding: 12px; display: flex; flex-direction: column; gap: 10px;
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.05); }
+:root[data-theme="light"] .card { box-shadow: inset 0 0 0 .5px rgba(0,0,0,.05), 0 1px 2px rgba(0,0,0,.04); }
+.card-h { display: flex; align-items: center; gap: 10px; min-height: 28px; }
+.card-h .t { font: var(--kit-text-title); letter-spacing: var(--kit-track-title); }
+.card-h .s { font: var(--kit-text-small); color: var(--kit-fg-subtle); }
+.card-h .sp { flex: 1; }
+.card-h .link { display: inline-flex; align-items: center; gap: 8px; font: var(--kit-text-meta); color: var(--kit-fg-muted); }
+.card-h .link.on { color: var(--kit-fg); }
+.card-h .link i { font-size: 14px; }
+
+/* Colour picker card */
+.swatches { display: flex; gap: 8px; }
+.sw { position: relative; flex: 1; aspect-ratio: 1; max-height: 38px; border-radius: 11px; background: var(--s);
+  box-shadow: inset 0 0 0 1px rgba(0,0,0,.14), inset 0 1px 0 rgba(255,255,255,.28); transition: transform var(--kit-dur-base) var(--kit-ease-spring); }
+:root[data-theme="light"] .sw { box-shadow: inset 0 0 0 1px rgba(0,0,0,.12), inset 0 1px 0 rgba(255,255,255,.4); }
+.sw:hover { transform: translateY(-2px); }
+.sw[aria-pressed="true"]::after { content: ""; position: absolute; inset: -4px; border-radius: 15px; border: 2px solid var(--kit-accent); }
+.sw.empty { background: none; box-shadow: inset 0 0 0 1px var(--kit-line-hover); border: 0; background-image: none; opacity: .55; }
+.pick-line { display: flex; align-items: center; gap: 10px; }
+.pick-line .hex { font: 500 12.5px/1 var(--kit-font-mono); letter-spacing: var(--kit-track-code); color: var(--kit-fg); }
+.pick-line .alt { font: 400 11.5px/1 var(--kit-font-mono); color: var(--kit-fg-subtle); flex: 1; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.pick-line .copied { display: inline-flex; align-items: center; gap: 6px; font: var(--kit-text-meta); color: var(--kit-fg); }
+.pick-line .copied i { color: var(--kit-accent); font-size: 13px; }
+:root[data-theme="light"] .pick-line .copied i { color: var(--kit-accent); }
+
+/* Future tools: three quiet tiles */
+.tiles3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+.tile { position: relative; height: 70px; border-radius: var(--kit-radius-row); background: var(--kit-glass-field); padding: 10px 12px; display: flex; flex-direction: column; justify-content: space-between;
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.05); transition: background var(--kit-dur-base); }
+:root[data-theme="light"] .tile { box-shadow: inset 0 0 0 .5px rgba(0,0,0,.05); }
+.tile:hover { background: var(--kit-glass-selected); }
+.tile i { font-size: 18px; color: var(--c, var(--kit-fg-muted)); }
+.tile b { font: var(--kit-text-meta); color: var(--kit-fg); letter-spacing: 0; }
+.tile .badge { position: absolute; top: 9px; right: 9px; }
+.tile.soon i, .tile.soon b { opacity: .72; }
+.tile.add { background: none; box-shadow: none; border: 1px dashed var(--kit-line-hover); }
+.tile.add i, .tile.add b { color: var(--kit-fg-subtle); opacity: 1; }
+.tile.add:hover { background: var(--kit-glass-hover); }
+
+/* Brightness (A): one fat slider per monitor */
+.mon { display: flex; flex-direction: column; gap: 6px; }
+.mon-h { display: flex; align-items: center; gap: 8px; padding: 0 2px; min-height: 16px; }
+.mon-h i { font-size: 14px; color: var(--kit-fg-subtle); }
+.mon-h b { font: 500 12.5px/16px var(--kit-font-sans); letter-spacing: -.005em; }
+.mon-h em { font: var(--kit-text-small); color: var(--kit-fg-subtle); font-style: normal; flex: 1; }
+.mon-h .pct { font: 500 12px/16px var(--kit-font-sans); font-variant-numeric: tabular-nums; color: var(--kit-fg-muted); min-width: 34px; text-align: right; }
+.flyout[data-linked="true"] .per { display: none; }
+.flyout[data-linked="false"] .master { display: none; }
+.mons { display: flex; flex-direction: column; gap: 12px; }
+.linked-note { font: var(--kit-text-small); color: var(--kit-fg-subtle); padding: 0 2px; margin-top: -2px; }
+.flyout[data-linked="false"] .linked-note { display: none; }
+
+/* Footer */
+.fo-foot { display: flex; align-items: center; gap: 6px; padding: 0 2px; height: 36px; }
+.fo-foot .sp { flex: 1; }
+.fo-foot .ver { font: var(--kit-text-meta); color: var(--kit-fg-subtle); margin-right: 4px; }
+
+/* ---- Variant B: list rows ---- */
+.group-label { height: 26px; display: flex; align-items: center; padding: 0 12px; font: var(--kit-text-label); color: var(--kit-fg-muted); margin-top: 2px; }
+.rows { display: flex; flex-direction: column; gap: 2px; }
+.rowx { position: relative; border-radius: var(--kit-radius-row); padding: 0; transition: background var(--kit-dur-base); }
+.rowx:hover { background: var(--kit-glass-hover); }
+.rowx.selected { background: var(--kit-glass-selected); box-shadow: var(--kit-glass-selected-rim); }
+.row-main { display: flex; align-items: center; gap: 12px; min-height: 44px; padding: 0 10px 0 12px; width: 100%; }
+.row-main .tx { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+.row-main .ti { font: var(--kit-text-title); letter-spacing: var(--kit-track-title); color: var(--kit-fg); white-space: nowrap; }
+.row-main .su { font: var(--kit-text-small); color: var(--kit-fg-muted); white-space: nowrap; }
+.row-main .tr { display: flex; align-items: center; gap: 8px; flex: none; }
+.rowx.soon .well, .rowx.soon .tx { opacity: .62; }
+.row-extra { padding: 0 12px 12px 50px; display: flex; flex-direction: column; gap: 10px; }
+.mini-sw { display: flex; align-items: center; gap: 6px; }
+.mini-sw .sw { flex: none; width: 24px; height: 24px; border-radius: 8px; max-height: none; }
+.mini-sw .sw[aria-pressed="true"]::after { inset: -3px; border-radius: 11px; }
+.mini-sw .hex { margin-left: auto; font: 500 11.5px/1 var(--kit-font-mono); color: var(--kit-fg-muted); letter-spacing: var(--kit-track-code); }
+.bar { display: flex; align-items: center; gap: 10px; }
+.bar .slider { flex: 1; }
+.bar .pct { font: 500 12px/16px var(--kit-font-sans); font-variant-numeric: tabular-nums; color: var(--kit-fg-muted); min-width: 34px; text-align: right; }
+.bar .nm { font: var(--kit-text-small); color: var(--kit-fg-muted); width: 112px; flex: none; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.link-btn { display: inline-flex; align-items: center; gap: 6px; height: 24px; padding: 0 10px 0 8px; border-radius: 999px; font: var(--kit-text-meta); color: var(--kit-fg-muted);
+  background: var(--kit-glass-field); box-shadow: inset 0 0 0 1px var(--kit-line); }
+.link-btn i { font-size: 14px; }
+.link-btn[aria-pressed="true"] { color: var(--kit-fg); background: var(--kit-accent-soft); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--kit-accent) 38%, transparent); }
+.link-btn[aria-pressed="true"] i { color: var(--kit-accent); }
+.rowx.compact .row-main { min-height: 40px; }
+.divider { height: 1px; background: var(--kit-glass-divider); margin: 4px 12px; }
+
+/* --- Notes under the mockups --- */
+.notes { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; margin-top: 28px; }
+.notes > div { background: var(--kit-glass-field); border-radius: 16px; padding: 14px 16px; box-shadow: inset 0 0 0 1px var(--kit-line); }
+.notes h3 { font: var(--kit-text-label); color: var(--kit-fg-muted); margin-bottom: 6px; }
+.notes p { font: var(--kit-text-small); color: var(--kit-fg-muted); line-height: 1.6; }
+.notes kbd { vertical-align: 1px; }
+
+@media (prefers-reduced-motion: reduce) { .flyout { animation: none; } .sw { transition: none; } }
+</style>
+</head>
+<body>
+<main class="page">
+  <header class="page-head">
+    <div>
+      <div class="brand">Kit · tray flyout · liquid glass</div>
+      <h1>Tray flyout</h1>
+      <p>What a left click on Kit's tray icon opens: quick tools above the taskbar, like Windows 11's quick settings. A glass card with fills inside, one mint accent, Phosphor icons. Two layouts to pick from.</p>
+    </div>
+    <div class="controls">
+      <div class="ctl"><span class="label">Theme</span>
+        <nav class="vnav" role="group" aria-label="Theme" id="theme-nav"><button aria-pressed="true" data-v="auto">Auto</button><button aria-pressed="false" data-v="dark">Dark</button><button aria-pressed="false" data-v="light">Light</button></nav></div>
+      <div class="vnav-note">Auto follows the Windows app theme, as the app does</div>
+    </div>
+  </header>
+
+  <div class="pair">
+    <!-- ============================ VARIANT A ============================ -->
+    <section>
+      <div class="state-head"><h2>A · Tiles and sliders</h2><span class="spec">372 px wide · brightness sliders unlinked</span></div>
+      <div class="desk tray">
+        <div class="flyout a glass" data-linked="false" id="fa">
+          <div class="fo-head">
+            <span class="mark"><svg viewBox="0 0 16 16" fill="currentColor"><path d="M2 1h1v1h-1zM2 2h2v1h-2zM10 2h4v1h-4zM2 3h3v1h-3zM10 3h4v1h-4zM2 4h4v1h-4zM11 4h2v1h-2zM2 5h4v1h-4zM11 5h2v1h-2zM3 6h3v1h-3zM11 6h2v1h-2zM3 7h4v1h-4zM10 7h2v1h-2zM4 8h3v1h-3zM10 8h2v1h-2zM4 9h3v1h-3zM10 9h2v1h-2zM2 10h12v1h-12zM1 11h14v1h-14zM1 12h2v1h-2zM4 12h2v1h-2zM12 12h3v1h-3zM1 13h14v1h-14zM2 14h12v1h-12z"/></svg></span>
+            <span class="name">Kit</span>
+            <span class="meta"><span class="dot"></span>Index ready</span>
+            <span class="sp"></span>
+            <button class="icon-btn" title="Settings" aria-label="Settings"><i class="ph ph-gear-six"></i></button>
+          </div>
+
+          <button class="open-pill"><i class="ph ph-magnifying-glass"></i><span>Open launcher</span><span class="keys" style="flex:none"><kbd>Alt</kbd><kbd>Space</kbd></span></button>
+
+          <div class="card" aria-label="Colour picker">
+            <div class="card-h">
+              <span class="well c-color"><i class="ph ph-eyedropper"></i></span>
+              <span class="t">Colour picker</span>
+              <span class="sp"></span>
+              <span class="keys"><kbd>Win</kbd><kbd>⇧</kbd><kbd>C</kbd></span>
+              <button class="btn primary sm"><i class="ph ph-eyedropper"></i>Pick</button>
+            </div>
+            <div class="swatches" role="group" aria-label="Recent picks">
+              <button class="sw" style="--s:#6FD69A" aria-pressed="true" aria-label="#6FD69A"></button>
+              <button class="sw" style="--s:#FF7A9C" aria-pressed="false" aria-label="#FF7A9C"></button>
+              <button class="sw" style="--s:#4D6BFF" aria-pressed="false" aria-label="#4D6BFF"></button>
+              <button class="sw" style="--s:#FFE14D" aria-pressed="false" aria-label="#FFE14D"></button>
+              <button class="sw" style="--s:#A77BFF" aria-pressed="false" aria-label="#A77BFF"></button>
+              <button class="sw" style="--s:#22E4FF" aria-pressed="false" aria-label="#22E4FF"></button>
+              <button class="sw" style="--s:#1D1D1F" aria-pressed="false" aria-label="#1D1D1F"></button>
+            </div>
+            <div class="pick-line">
+              <span class="hex">#6FD69A</span><span class="alt">rgb(111, 214, 154)</span>
+              <span class="copied"><i class="ph-fill ph-check-circle"></i>Copied</span>
+            </div>
+          </div>
+
+          <div class="tiles3" aria-label="More tools">
+            <button class="tile soon c-clip"><i class="ph ph-clipboard-text"></i><b>Clipboard</b><span class="badge">Soon</span></button>
+            <button class="tile soon"><i class="ph ph-coffee"></i><b>Keep awake</b><span class="badge">Soon</span></button>
+            <button class="tile add"><i class="ph ph-plus"></i><b>More tools</b></button>
+          </div>
+
+          <div class="card" aria-label="Brightness">
+            <div class="card-h">
+              <span class="well c-bright"><i class="ph ph-sun"></i></span>
+              <span class="t">Brightness</span>
+              <span class="sp"></span>
+              <span class="link" data-link-label><i class="ph ph-link-simple"></i>Link all
+                <button class="switch sm" role="switch" aria-checked="false" aria-label="Link all monitors" data-link></button></span>
+            </div>
+            <div class="mons">
+              <div class="mon master">
+                <div class="mon-h"><i class="ph ph-monitor"></i><b>All monitors</b><em>2 linked</em><span class="pct">72%</span></div>
+                <div class="fat" style="--v:72"><div class="fill"></div><i class="ph-fill ph-sun glyph"></i><input type="range" min="0" max="100" value="72" aria-label="All monitors brightness" data-bright></div>
+              </div>
+              <div class="mon per">
+                <div class="mon-h"><i class="ph ph-monitor"></i><b>Dell U2723QE</b><em>Primary</em><span class="pct">72%</span></div>
+                <div class="fat" style="--v:72"><div class="fill"></div><i class="ph-fill ph-sun glyph"></i><input type="range" min="0" max="100" value="72" aria-label="Dell U2723QE brightness" data-bright></div>
+              </div>
+              <div class="mon per">
+                <div class="mon-h"><i class="ph ph-monitor"></i><b>LG UltraGear 27GL850</b><em>Secondary</em><span class="pct">45%</span></div>
+                <div class="fat" style="--v:45"><div class="fill"></div><i class="ph-fill ph-sun glyph"></i><input type="range" min="0" max="100" value="45" aria-label="LG UltraGear brightness" data-bright></div>
+              </div>
+            </div>
+          </div>
+
+          <div class="fo-foot">
+            <button class="btn ghost"><i class="ph ph-gear-six"></i>Settings</button>
+            <span class="sp"></span>
+            <span class="ver">Kit 0.1.0</span>
+            <button class="icon-btn" title="Quit Kit" aria-label="Quit Kit"><i class="ph ph-power"></i></button>
+          </div>
+        </div>
+        <div class="taskbar" data-taskbar></div>
+      </div>
+      <p class="state-note">Colour picker first, because it's the tool you start in one click. Tiles are the room for future tools: dimmed with a <b>Soon</b> badge until they exist, plus a dashed slot. The brightness sliders borrow the Control Center shape; the fill is the accent because the value is state. <b>Link all</b> collapses the sliders into one.</p>
+    </section>
+
+    <!-- ============================ VARIANT B ============================ -->
+    <section>
+      <div class="state-head"><h2>B · List rows</h2><span class="spec">344 px wide · brightness linked</span></div>
+      <div class="desk tray">
+        <div class="flyout b glass" data-linked="true" id="fb">
+          <div class="fo-head">
+            <span class="mark"><svg viewBox="0 0 16 16" fill="currentColor"><path d="M2 1h1v1h-1zM2 2h2v1h-2zM10 2h4v1h-4zM2 3h3v1h-3zM10 3h4v1h-4zM2 4h4v1h-4zM11 4h2v1h-2zM2 5h4v1h-4zM11 5h2v1h-2zM3 6h3v1h-3zM11 6h2v1h-2zM3 7h4v1h-4zM10 7h2v1h-2zM4 8h3v1h-3zM10 8h2v1h-2zM4 9h3v1h-3zM10 9h2v1h-2zM2 10h12v1h-12zM1 11h14v1h-14zM1 12h2v1h-2zM4 12h2v1h-2zM12 12h3v1h-3zM1 13h14v1h-14zM2 14h12v1h-12z"/></svg></span>
+            <span class="name">Kit</span>
+            <span class="meta"><span class="dot"></span>Index ready</span>
+            <span class="sp"></span>
+          </div>
+
+          <div class="rows">
+            <div class="rowx"><button class="row-main">
+              <span class="well"><i class="ph ph-magnifying-glass"></i></span>
+              <span class="tx"><span class="ti">Open launcher</span></span>
+              <span class="tr"><span class="keys"><kbd>Alt</kbd><kbd>Space</kbd></span></span></button></div>
+          </div>
+
+          <div class="group-label">Tools</div>
+          <div class="rows">
+            <div class="rowx selected">
+              <div class="row-main">
+                <span class="well c-color"><i class="ph-fill ph-eyedropper"></i></span>
+                <span class="tx"><span class="ti">Colour picker</span><span class="su">Win ⇧ C</span></span>
+                <span class="tr"><button class="btn primary sm"><i class="ph ph-eyedropper"></i>Pick</button></span>
+              </div>
+              <div class="row-extra">
+                <div class="mini-sw" role="group" aria-label="Recent picks">
+                  <button class="sw" style="--s:#6FD69A" aria-pressed="true" aria-label="#6FD69A"></button>
+                  <button class="sw" style="--s:#FF7A9C" aria-pressed="false" aria-label="#FF7A9C"></button>
+                  <button class="sw" style="--s:#4D6BFF" aria-pressed="false" aria-label="#4D6BFF"></button>
+                  <button class="sw" style="--s:#FFE14D" aria-pressed="false" aria-label="#FFE14D"></button>
+                  <button class="sw" style="--s:#A77BFF" aria-pressed="false" aria-label="#A77BFF"></button>
+                  <button class="sw" style="--s:#22E4FF" aria-pressed="false" aria-label="#22E4FF"></button>
+                  <span class="hex">#6FD69A</span>
+                </div>
+              </div>
+            </div>
+            <div class="rowx soon"><button class="row-main">
+              <span class="well c-clip"><i class="ph ph-clipboard-text"></i></span>
+              <span class="tx"><span class="ti">Clipboard history</span></span>
+              <span class="tr"><span class="badge">Soon</span></span></button></div>
+            <div class="rowx soon"><button class="row-main">
+              <span class="well"><i class="ph ph-coffee"></i></span>
+              <span class="tx"><span class="ti">Keep awake</span></span>
+              <span class="tr"><span class="badge">Soon</span></span></button></div>
+          </div>
+
+          <div class="group-label">Display</div>
+          <div class="rows">
+            <div class="rowx">
+              <div class="row-main">
+                <span class="well c-bright"><i class="ph ph-sun"></i></span>
+                <span class="tx"><span class="ti">Brightness</span><span class="su linked-note-b">2 monitors</span></span>
+                <span class="tr"><button class="link-btn" aria-pressed="true" data-link-btn><i class="ph ph-link-simple"></i>Linked</button></span>
+              </div>
+              <div class="row-extra">
+                <div class="bar master"><span class="nm">All monitors</span>
+                  <div class="slider" style="--v:72"><div class="track"></div><div class="fill"></div><div class="thumb"></div><input type="range" min="0" max="100" value="72" aria-label="All monitors brightness" data-bright></div>
+                  <span class="pct">72%</span></div>
+                <div class="bar per"><span class="nm">Dell U2723QE</span>
+                  <div class="slider" style="--v:72"><div class="track"></div><div class="fill"></div><div class="thumb"></div><input type="range" min="0" max="100" value="72" aria-label="Dell U2723QE brightness" data-bright></div>
+                  <span class="pct">72%</span></div>
+                <div class="bar per"><span class="nm">LG UltraGear 27GL850</span>
+                  <div class="slider" style="--v:45"><div class="track"></div><div class="fill"></div><div class="thumb"></div><input type="range" min="0" max="100" value="45" aria-label="LG UltraGear brightness" data-bright></div>
+                  <span class="pct">45%</span></div>
+              </div>
+            </div>
+          </div>
+
+          <div class="divider"></div>
+          <div class="rows">
+            <div class="rowx compact"><button class="row-main">
+              <span class="well"><i class="ph ph-gear-six"></i></span>
+              <span class="tx"><span class="ti">Settings</span></span>
+              <span class="tr"><i class="ph ph-arrow-square-out" style="color:var(--kit-fg-subtle);font-size:15px"></i></span></button></div>
+            <div class="rowx compact"><button class="row-main">
+              <span class="well"><i class="ph ph-power"></i></span>
+              <span class="tx"><span class="ti">Quit Kit</span></span>
+              <span class="tr"><span class="su" style="font:var(--kit-text-meta);color:var(--kit-fg-subtle)">0.1.0</span></span></button></div>
+          </div>
+        </div>
+        <div class="taskbar" data-taskbar></div>
+      </div>
+      <p class="state-note">B reads like the launcher's own result list, so it's the quieter option and the cheapest to extend: a new tool is a new row. Colour picker is the selected row and expands to its recent picks. Brightness shows <b>Linked</b> as one slider; click it and the per-monitor sliders appear, labelled by monitor name.</p>
+    </section>
+  </div>
+
+  <div class="notes">
+    <div><h3>Opening and anchoring</h3><p>Left click on the tray icon toggles the flyout. It sits 12 px above the taskbar, right-aligned to the tray icon's rect, and follows the taskbar if it's moved to another edge. Right click keeps the small menu: Open Kit, Settings, Quit.</p></div>
+    <div><h3>Closing</h3><p><kbd>Esc</kbd>, clicking elsewhere, or starting a pick closes it. Opening the launcher from it closes it too. It takes focus so the sliders answer to <kbd>←</kbd> <kbd>→</kbd>.</p></div>
+    <div><h3>Light and dark</h3><p>Surfaces, taskbar and tray icon follow the Windows setting. The tray icon uses <code>tray-dark-*.png</code> or <code>tray-light-*.png</code> as in the app.</p></div>
+  </div>
+</main>
+
+<script>
+(function () {
+  var root = document.documentElement, q = new URLSearchParams(location.search);
+  if (q.get("bare")) root.classList.add("bare");
+  var mq = matchMedia("(prefers-color-scheme: light)"), mode = q.get("theme") || "auto";
+  function apply() { root.dataset.theme = mode === "auto" ? (mq.matches ? "light" : "dark") : mode; }
+  apply(); mq.addEventListener("change", apply);
+  var nav = document.getElementById("theme-nav");
+  function sync() { nav.querySelectorAll("button").forEach(function (b) { b.setAttribute("aria-pressed", String(b.dataset.v === mode)); }); }
+  sync();
+  nav.addEventListener("click", function (e) { var b = e.target.closest("button"); if (!b) return; mode = b.dataset.v; apply(); sync(); });
+
+  // Taskbar: same in both variants
+  var tb = '<div class="tb-apps"><span class="tb-app"><i class="ph-fill ph-windows-logo" style="color:#3aa0ff"></i></span><span class="tb-app"><i class="ph ph-magnifying-glass"></i></span>'
+    + '<span class="tb-app"><span class="sqr" style="--c:#ff9e6d"></span></span><span class="tb-app"><span class="sqr" style="--c:#6a4dff"></span></span><span class="tb-app"><span class="sqr" style="--c:#2aa8e8"></span></span></div>'
+    + '<div class="tb-tray"><span class="tb-btn"><i class="ph ph-caret-up"></i></span>'
+    + '<span class="tb-btn pressed" title="Kit"><img class="tray-d" src="logo/final/tray-dark-24.png" alt="Kit"><img class="tray-l" src="logo/final/tray-light-24.png" alt="Kit"></span>'
+    + '<span class="tb-btn"><i class="ph ph-wifi-high"></i><i class="ph ph-speaker-high"></i><i class="ph ph-battery-full"></i></span>'
+    + '<span class="tb-clock">9:41 AM<br>12/9/2026</span></div>';
+  document.querySelectorAll("[data-taskbar]").forEach(function (el) { el.innerHTML = tb; });
+
+  // Switches, link toggle, sliders
+  function setV(input, v) {
+    var box = input.closest(".fat, .slider"); box.style.setProperty("--v", v); input.value = v;
+    var pct = input.closest(".mon, .bar").querySelector(".pct"); if (pct) pct.textContent = v + "%";
+  }
+  document.querySelectorAll(".flyout").forEach(function (fo) {
+    function setLinked(on) {
+      fo.dataset.linked = String(on);
+      fo.querySelectorAll("[data-link]").forEach(function (s) { s.setAttribute("aria-checked", String(on)); });
+      fo.querySelectorAll("[data-link-btn]").forEach(function (b) {
+        b.setAttribute("aria-pressed", String(on));
+        b.innerHTML = '<i class="ph ph-link-simple' + (on ? "" : "-break") + '"></i>' + (on ? "Linked" : "Link all");
+      });
+      var lbl = fo.querySelector("[data-link-label]"); if (lbl) lbl.classList.toggle("on", on);
+      if (on) { var m = fo.querySelector(".master [data-bright]"), first = fo.querySelector(".per [data-bright]"); setV(m, first.value); fo.querySelectorAll(".per [data-bright]").forEach(function (i) { setV(i, first.value); }); }
+    }
+    fo.querySelectorAll("[data-link]").forEach(function (s) { s.addEventListener("click", function () { setLinked(fo.dataset.linked !== "true"); }); });
+    fo.querySelectorAll("[data-link-btn]").forEach(function (b) { b.addEventListener("click", function () { setLinked(fo.dataset.linked !== "true"); }); });
+    fo.querySelectorAll("[data-bright]").forEach(function (inp) {
+      inp.addEventListener("input", function () {
+        var v = inp.value, linked = fo.dataset.linked === "true";
+        setV(inp, v);
+        if (linked) fo.querySelectorAll("[data-bright]").forEach(function (o) { setV(o, v); });
+      });
+    });
+    fo.querySelectorAll(".sw").forEach(function (sw) {
+      sw.addEventListener("click", function () {
+        sw.parentElement.querySelectorAll(".sw").forEach(function (o) { o.setAttribute("aria-pressed", String(o === sw)); });
+        var hex = sw.getAttribute("aria-label"); fo.querySelectorAll(".hex").forEach(function (h) { h.textContent = hex; });
+        var a = fo.querySelector(".pick-line .alt"); if (a) { var n = parseInt(hex.slice(1), 16); a.textContent = "rgb(" + [n >> 16, (n >> 8) & 255, n & 255].join(", ") + ")"; }
+      });
+    });
+    setLinked(fo.dataset.linked === "true");
+  });
+})();
+</script>
+</body>
+</html>

@@ -9,6 +9,22 @@ pub const DEFAULT_HOTKEY: &str = "Alt+Space";
 /// Same as PowerToys Color Picker; if that is running, choose another.
 pub const DEFAULT_COLOR_HOTKEY: &str = "Super+Shift+KeyC";
 
+/// An on/off switch that is on unless the user turned it off.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(default)]
+pub struct Toggle {
+    pub enabled: bool,
+}
+
+impl Default for Toggle {
+    fn default() -> Self {
+        Self { enabled: true }
+    }
+}
+
+/// The key that focuses the docked bar from a dialog or Explorer window.
+pub const DEFAULT_ACTIVATION_KEY: &str = "/";
+
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase", default)]
 pub struct Settings {
@@ -31,6 +47,12 @@ pub struct Settings {
     /// Empty means unset. Stored only; nothing listens for them yet.
     pub brightness_up_hotkey: String,
     pub brightness_down_hotkey: String,
+    /// The search bar docked to Open / Save / Browse dialogs.
+    pub dialog_bar: Toggle,
+    /// The search bar docked to File Explorer windows.
+    pub explorer_bar: Toggle,
+    /// Focuses the docked bar from a dialog or Explorer window; empty is off.
+    pub activation_key: String,
 }
 
 impl Default for Settings {
@@ -45,6 +67,9 @@ impl Default for Settings {
             color_auto_copy: true,
             brightness_up_hotkey: String::new(),
             brightness_down_hotkey: String::new(),
+            dialog_bar: Toggle::default(),
+            explorer_bar: Toggle::default(),
+            activation_key: DEFAULT_ACTIVATION_KEY.into(),
         }
     }
 }
@@ -83,6 +108,9 @@ mod tests {
         let s = Settings::load(&path);
         assert_eq!(s.hotkey, "Ctrl+Shift+K");
         assert_eq!(s.max_results, 8);
+        // Docked bar settings default to on.
+        assert!(s.dialog_bar.enabled && s.explorer_bar.enabled);
+        assert_eq!(s.activation_key, "/");
 
         let changed = Settings {
             max_results: 5,
@@ -90,5 +118,24 @@ mod tests {
         };
         changed.save(&path).unwrap();
         assert_eq!(Settings::load(&path), changed);
+    }
+}
+
+#[cfg(test)]
+mod dock_tests {
+    use super::*;
+
+    #[test]
+    fn bar_toggles_use_the_documented_names() {
+        let s: Settings = serde_json::from_str(
+            r#"{"dialogBar":{"enabled":false},"explorerBar":{},"activationKey":""}"#,
+        )
+        .unwrap();
+        assert!(!s.dialog_bar.enabled);
+        assert!(s.explorer_bar.enabled);
+        assert_eq!(s.activation_key, "");
+        let json = serde_json::to_value(Settings::default()).unwrap();
+        assert_eq!(json["dialogBar"]["enabled"], true);
+        assert_eq!(json["activationKey"], "/");
     }
 }

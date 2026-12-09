@@ -4,6 +4,7 @@ import { listen, type UnlistenFn } from "@tauri-apps/api/event";
 import type {
   Action,
   ColorFormat,
+  DockKind,
   ColorInfo,
   FilesBackend,
   IndexStatus,
@@ -49,6 +50,17 @@ export const api = {
   /** `value` is a percentage of each monitor's range. */
   brightnessSetAll: (value: number) => invoke<void>("brightness_set_all", { value }),
   indexStatus: () => invoke<IndexStatus>("index_status"),
+  dockSearch: (query: string) => invoke<ResultItem[]>("dock_search", { query }),
+  dockList: (which: "favourites" | "recent") => invoke<ResultItem[]>("dock_list", { which }),
+  dockToggleFavourite: (path: string) => invoke<boolean>("dock_toggle_favourite", { path }),
+  /** Sends the dialog or Explorer window to a folder; `direct` opens a file at once. */
+  dockOpen: (path: string, direct: boolean) => invoke<void>("dock_open", { path, direct }),
+  dockRelease: () => invoke<void>("dock_release"),
+  dockFit: (height: number) => invoke<void>("dock_fit", { height }),
+  dockTarget: () => invoke<DockKind | null>("dock_target"),
+  dockOpenKit: (settings: boolean) => invoke<void>("dock_open_kit", { settings }),
+  setDockOptions: (dialogBar: boolean, explorerBar: boolean, activationKey: string) =>
+    invoke<Settings>("set_dock_options", { dialogBar, explorerBar, activationKey }),
   /** Fits the (transparent) window and its blur to the card's height. */
   setHeight: (height: number) => invoke<void>("fit_window", { height }),
 };
@@ -66,4 +78,10 @@ export function onLauncher(event: LauncherEvent, handler: () => void): Promise<U
 /** The monitor list or a value changed (also after writes finish). */
 export function onBrightnessChanged(handler: (monitors: Monitor[]) => void): Promise<UnlistenFn> {
   return listen<Monitor[]>("brightness://changed", (e) => handler(e.payload));
+}
+
+export type DockEvent = "target" | "detached" | "focus";
+
+export function onDock<T = unknown>(event: DockEvent, handler: (payload: T) => void): Promise<UnlistenFn> {
+  return listen<T>(`dock://${event}`, (e) => handler(e.payload));
 }

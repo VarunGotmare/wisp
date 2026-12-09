@@ -71,6 +71,22 @@ right-click the tray icon for **Show Kit**, **Settings…** and **Quit Kit**.
   format, Alt+arrows adjust hue and lightness (Alt+Shift+←→: saturation),
   Ctrl+Enter picks again. The last 20 picks are kept in `colors.json`.
 
+## Search bar in file dialogs and Explorer
+
+Like Listary, Kit docks a small search bar to every Open / Save / Browse dialog (centred under it) and to the
+bottom-right corner of File Explorer windows. Type a few letters, then pick a folder to send the dialog or
+Explorer window there, or a file to put its name in the dialog (Shift+Enter opens it at once; in Explorer a file
+opens). Folders of open Explorer windows are offered first (Quick Switch).
+
+- `/` while a dialog or Explorer has the keyboard (and focus is not in a text box) focuses the bar and eats the
+  `/`; so does the launcher hotkey. Esc gives the keyboard back.
+- `Ctrl+1` to `Ctrl+9` pick a row; `Ctrl+D` stars a folder; the buttons show favourites, recent folders and tools.
+- Settings: `dialogBar.enabled`, `explorerBar.enabled` and `activationKey` in `settings.json` (also in Kit's
+  settings screen). Empty `activationKey` turns the `/` shortcut off.
+- It follows the window with out-of-process window event hooks (no DLL injected) and does nothing while no
+  dialog or Explorer window is in front. Elevated windows are left alone unless Kit is elevated too.
+- Not covered: the old tree-style "Browse for folder" box, and windows of other shells.
+
 ## File search
 
 If [Everything](https://www.voidtools.com/) is installed (1.4, or 1.5 alpha), Kit

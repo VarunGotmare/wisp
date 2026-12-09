@@ -86,6 +86,8 @@ pub fn hotkey_plugin() -> tauri::plugin::TauriPlugin<tauri::Wry> {
 
 fn run_shortcut(app: &AppHandle, slot: Slot) {
     match slot {
+        // In a file dialog or Explorer the hotkey goes to the docked bar.
+        Slot::Launcher if crate::dock::focus_for_hotkey() => {}
         Slot::Launcher => toggle(app),
         Slot::Color => crate::pick_color(app),
     }

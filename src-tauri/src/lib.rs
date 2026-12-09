@@ -10,10 +10,12 @@
 //! - `color`      colour conversion, formats and pick history
 //! - `settings`   user settings (`settings.json`)
 //! - `launcher`   window show/hide/positioning, hotkey and tray
+//! - `dock/`      the search bar docked to file dialogs and Explorer
 //! - `win/`       Windows shell glue (launching, Store apps, icons)
 
 mod brightness;
 mod color;
+mod dock;
 mod files;
 mod fuzzy;
 mod launcher;
@@ -493,6 +495,13 @@ pub fn run() {
                 settings_path,
             });
             launcher::setup_window(app.handle());
+            let dock_settings = app
+                .state::<AppState>()
+                .settings
+                .lock()
+                .map(|s| s.clone())
+                .unwrap_or_default();
+            dock::setup(app.handle(), &dock_settings, &data_dir)?;
             launcher::setup_tray(app.handle())?;
             // Debug builds only: show at startup and stay open, so the window
             // can be checked without sending keystrokes.
@@ -525,7 +534,17 @@ pub fn run() {
             copy_color,
             set_color_options,
             set_color_hotkey,
-            shortcut_status
+            shortcut_status,
+            dock::dock_search,
+            dock::dock_list,
+            dock::dock_toggle_favourite,
+            dock::dock_is_favourite,
+            dock::dock_open,
+            dock::dock_release,
+            dock::dock_fit,
+            dock::dock_target,
+            dock::dock_open_kit,
+            dock::set_dock_options
         ])
         .build(tauri::generate_context!())
         .expect("error while running Kit")

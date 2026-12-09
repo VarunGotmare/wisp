@@ -67,6 +67,12 @@ export interface Settings {
   /** Shortcuts for brightness up and down; empty when unset. Not used yet. */
   brightnessUpHotkey: string;
   brightnessDownHotkey: string;
+  /** The search bar docked to Open / Save / Browse dialogs. */
+  dialogBar: { enabled: boolean };
+  /** The search bar docked to File Explorer windows. */
+  explorerBar: { enabled: boolean };
+  /** Focuses the docked bar from a dialog or Explorer; empty is off. */
+  activationKey: string;
 }
 
 /** Mirrors `brightness::MonitorInfo`. */
@@ -80,6 +86,9 @@ export interface Monitor {
   /** False when the monitor answers neither DDC/CI nor WMI. */
   supported: boolean;
 }
+
+/** What the docked bar sits on. */
+export type DockKind = "dialog" | "explorer";
 
 /** Mirrors `launcher::Status`: how a global shortcut is listened for. */
 export type ShortcutState = { state: "active" } | { state: "hook" } | { state: "failed"; error: string };

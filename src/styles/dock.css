@@ -1,0 +1,123 @@
+/* The bar docked to file dialogs and Explorer. The window is exactly the card,
+   over native acrylic with Windows' own 8px corners, so the radii are the
+   native set whatever the launcher window got. */
+:root[data-view="dock"] {
+  --kit-radius-card: 8px;
+  --kit-inset: 4px;
+  --kit-radius-row: 6px;
+  --kit-radius-kbd: 4px;
+}
+
+:root[data-view="dock"] body { overflow: hidden; }
+
+.dock {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  overflow: hidden;
+  isolation: isolate;
+  border-radius: var(--kit-radius-card);
+  background: var(--kit-glass-tint), var(--kit-glass-surface);
+  box-shadow: inset 0 0 0 1px var(--kit-glass-edge), var(--kit-glass-highlight);
+  color: var(--kit-fg);
+  font: var(--kit-text-body);
+}
+
+/* The bar is 48px: keep in step with BAR_H in src-tauri/src/dock/win.rs. */
+.dock__bar {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  flex: none;
+  height: 48px;
+  padding: 0 8px 0 12px;
+}
+
+.dock__list + .dock__bar { border-top: 1px solid var(--kit-glass-divider); }
+
+.dock__glass { flex: none; margin-right: 4px; color: var(--kit-fg-muted); }
+
+.dock__input {
+  flex: 1;
+  min-width: 0;
+  height: 32px;
+  padding: 0;
+  border: 0;
+  outline: 0;
+  background: transparent;
+  color: var(--kit-fg);
+  font: var(--kit-text-title);
+  caret-color: var(--kit-accent);
+}
+
+.dock__input::placeholder { color: var(--kit-fg-subtle); }
+
+.dock__button {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 30px;
+  height: 30px;
+  padding: 0;
+  border: 0;
+  border-radius: var(--kit-radius-row);
+  background: transparent;
+  color: var(--kit-fg-muted);
+  cursor: default;
+}
+
+.dock__button:hover { background: var(--kit-glass-hover); color: var(--kit-fg); }
+.dock__button.is-on { background: var(--kit-glass-field); color: var(--kit-accent); }
+
+.dock__list {
+  display: flex;
+  flex-direction: column;
+  flex: none;
+  max-height: 400px;
+  margin: 0;
+  padding: var(--kit-inset);
+  overflow-y: auto;
+  list-style: none;
+}
+
+.dock__row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex: none;
+  height: 40px;
+  padding: 0 8px;
+  border-radius: var(--kit-radius-row);
+  color: var(--kit-fg-body);
+}
+
+.dock__row > svg { flex: none; color: var(--kit-cat-file); }
+.dock__row.is-selected { background: var(--kit-glass-selected); box-shadow: var(--kit-glass-selected-rim); color: var(--kit-fg); }
+
+.dock__text { display: flex; flex-direction: column; flex: 1; min-width: 0; }
+
+.dock__title {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  font: var(--kit-text-title);
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.dock__text .dock__title { flex: none; line-height: 18px; }
+
+.dock__sub {
+  overflow: hidden;
+  font: var(--kit-text-small);
+  line-height: 14px;
+  color: var(--kit-fg-subtle);
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.dock__row kbd { flex: none; }
+
+.dock__empty { padding: 12px 10px; color: var(--kit-fg-subtle); font: var(--kit-text-small); }
+.dock__empty--error { color: var(--kit-danger); }

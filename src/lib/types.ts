@@ -16,6 +16,8 @@ export type Action =
   | { type: "pickColor" }
   /** UI only: opens the colour view. */
   | { type: "showColor"; hex: string }
+  /** UI only: opens the brightness sliders. */
+  | { type: "showBrightness" }
   /** UI only: switches scope, never sent to the backend. */
   | { type: "scope"; scope: Scope };
 
@@ -62,6 +64,21 @@ export interface Settings {
   colorHotkey: string;
   colorFormat: ColorFormat;
   colorAutoCopy: boolean;
+  /** Shortcuts for brightness up and down; empty when unset. Not used yet. */
+  brightnessUpHotkey: string;
+  brightnessDownHotkey: string;
+}
+
+/** Mirrors `brightness::MonitorInfo`. */
+export interface Monitor {
+  id: string;
+  name: string;
+  kind: "internal" | "external";
+  value: number;
+  min: number;
+  max: number;
+  /** False when the monitor answers neither DDC/CI nor WMI. */
+  supported: boolean;
 }
 
 /** Mirrors `launcher::Status`: how a global shortcut is listened for. */

@@ -7,6 +7,7 @@ import type {
   ColorInfo,
   FilesBackend,
   IndexStatus,
+  Monitor,
   Picked,
   ResultItem,
   Scope,
@@ -42,6 +43,11 @@ export const api = {
     invoke<Settings>("set_color_options", { format, autoCopy }),
   setColorHotkey: (hotkey: string) => invoke<Settings>("set_color_hotkey", { hotkey }),
   shortcutStatus: () => invoke<ShortcutStatuses>("shortcut_status"),
+  brightnessList: () => invoke<Monitor[]>("brightness_list"),
+  /** `value` is in the monitor's own range; the backend sends only the latest. */
+  brightnessSet: (id: string, value: number) => invoke<void>("brightness_set", { id, value }),
+  /** `value` is a percentage of each monitor's range. */
+  brightnessSetAll: (value: number) => invoke<void>("brightness_set_all", { value }),
   indexStatus: () => invoke<IndexStatus>("index_status"),
   /** Fits the (transparent) window and its blur to the card's height. */
   setHeight: (height: number) => invoke<void>("fit_window", { height }),
@@ -55,4 +61,9 @@ export function onColorPicked(handler: (picked: Picked) => void): Promise<Unlist
 
 export function onLauncher(event: LauncherEvent, handler: () => void): Promise<UnlistenFn> {
   return listen(`launcher://${event}`, handler);
+}
+
+/** The monitor list or a value changed (also after writes finish). */
+export function onBrightnessChanged(handler: (monitors: Monitor[]) => void): Promise<UnlistenFn> {
+  return listen<Monitor[]>("brightness://changed", (e) => handler(e.payload));
 }

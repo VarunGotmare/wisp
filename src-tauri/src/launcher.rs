@@ -337,6 +337,22 @@ fn tray_icon(light: bool) -> tauri::Result<Image<'static>> {
     Image::from_bytes(tray_png(light, dpi))
 }
 
+/// While the tray flyout does not exist, a left click still opens the launcher.
+/// Set to `false` once the flyout window handles `tray-flyout-toggle` itself.
+const FLYOUT_FALLBACK_TO_LAUNCHER: bool = true;
+
+/// Left click on the tray icon.
+///
+/// TODO(flyout): the tray flyout (brightness and friends) listens for
+/// `tray-flyout-toggle` or replaces this function's body; then drop the
+/// fallback so the click no longer opens the launcher.
+pub fn tray_flyout_toggle(app: &AppHandle) {
+    let _ = app.emit("tray-flyout-toggle", ());
+    if FLYOUT_FALLBACK_TO_LAUNCHER {
+        show(app);
+    }
+}
+
 pub fn setup_tray(app: &AppHandle) -> tauri::Result<()> {
     let show_item = MenuItem::with_id(app, "show", "Show Kit", true, None::<&str>)?;
     let settings_item = MenuItem::with_id(app, "settings", "Settings…", true, None::<&str>)?;
@@ -364,7 +380,7 @@ pub fn setup_tray(app: &AppHandle) -> tauri::Result<()> {
                 ..
             } = event
             {
-                show(tray.app_handle());
+                tray_flyout_toggle(tray.app_handle());
             }
         });
     let tray = builder

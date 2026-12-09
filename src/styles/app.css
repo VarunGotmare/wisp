@@ -819,3 +819,23 @@ kbd {
   .kit-actions,
   .kit-toast { animation: none; }
 }
+
+/* --- Brightness sliders --- */
+.kit-range {
+  width: 220px;
+  height: 4px;
+  appearance: none;
+  border-radius: var(--kit-radius-pill);
+  background: var(--kit-line-faint);
+  accent-color: var(--kit-accent);
+}
+.kit-range::-webkit-slider-thumb {
+  appearance: none;
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  background: var(--kit-accent);
+}
+.kit-range:disabled { opacity: 0.4; }
+.kit-range:focus-visible { outline: var(--kit-focus-ring); outline-offset: var(--kit-focus-offset); }
+.kit-range__value { width: 3.2em; text-align: right; font: var(--kit-text-meta); color: var(--kit-fg-muted); }

@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { ActionPanel } from "./components/ActionPanel";
+import { BrightnessView } from "./components/BrightnessView";
 import { CalculatorResult } from "./components/CalculatorResult";
 import { ColorView } from "./components/ColorView";
 import { EmptyState } from "./components/EmptyState";
@@ -17,7 +18,7 @@ import { describeIndex, useIndexStatus } from "./lib/indexStatus";
 import { nextScope, parseScopeToken, scopeForKey, scopeRows } from "./lib/scopes";
 import type { ColorInfo, ItemAction, Picked, ResultItem, Scope } from "./lib/types";
 
-type View = "search" | "settings";
+type View = "search" | "settings" | "brightness";
 
 export default function App() {
   const [view, setView] = useState<View>("search");
@@ -196,6 +197,10 @@ export default function App() {
         setQuery("");
         return;
       }
+      if (item.action.type === "showBrightness") {
+        setView("brightness");
+        return;
+      }
       if (item.action.type === "showColor") {
         setScope("color");
         setQuery(item.action.hex);
@@ -247,7 +252,7 @@ export default function App() {
         e.preventDefault();
         if (panel !== null) setPanel(null);
         else if (confirming) setConfirming(null);
-        else if (view === "settings") setView("search");
+        else if (view !== "search") setView("search");
         else if (query) setQuery("");
         else if (scope !== "all") setScope("all");
         else api.hide();
@@ -342,6 +347,8 @@ export default function App() {
       <div className={`kit-card${panel !== null ? " has-panel" : ""}${dropping ? " is-dropping" : ""}`}>
         {view === "settings" ? (
           <SettingsPanel onClose={() => setView("search")} />
+        ) : view === "brightness" ? (
+          <BrightnessView onClose={() => setView("search")} />
         ) : (
           <>
             <SearchBar

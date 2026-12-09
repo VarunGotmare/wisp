@@ -4,6 +4,7 @@
 //! [`crate::search::Engine::new`].
 
 pub mod apps;
+pub mod brightness;
 pub mod calc;
 pub mod color;
 pub mod files;
@@ -35,6 +36,8 @@ pub enum Action {
     PickColor,
     /// Show a colour in the colour view (handled by the UI).
     ShowColor { hex: String },
+    /// Show the brightness sliders (handled by the UI).
+    ShowBrightness,
 }
 
 /// A further thing to do with a result, besides Enter.

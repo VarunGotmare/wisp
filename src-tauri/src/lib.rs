@@ -6,11 +6,13 @@
 //! - `files/`     file search: Everything / Spotlight, or Kit's own index
 //!   (NTFS MFT + USN journal, folder fallback)
 //! - `usage`      launch-frequency store (`usage.json`)
+//! - `brightness` monitor brightness: DDC/CI and WMI, on a worker thread
 //! - `color`      colour conversion, formats and pick history
 //! - `settings`   user settings (`settings.json`)
 //! - `launcher`   window show/hide/positioning, hotkey and tray
 //! - `win/`       Windows shell glue (launching, Store apps, icons)
 
+mod brightness;
 mod color;
 mod files;
 mod fuzzy;
@@ -21,13 +23,14 @@ mod settings;
 mod usage;
 mod win;
 
+use brightness::{Brightness, MonitorInfo};
 use files::backend::FilesBackend;
 use files::FileSearch;
 use providers::apps::AppsProvider;
 use providers::files::FilesProvider;
 use providers::{
-    calc::CalcProvider, color::ColorProvider, system::SystemProvider, web::WebSearchProvider,
-    Action, Scope,
+    brightness::BrightnessProvider, calc::CalcProvider, color::ColorProvider,
+    system::SystemProvider, web::WebSearchProvider, Action, Scope,
 };
 use search::{Engine, ResultItem};
 use settings::Settings;
@@ -81,7 +84,7 @@ fn run_action(
             Ok(())
         }
         // The UI opens the colour view itself.
-        Action::ShowColor { .. } => Ok(()),
+        Action::ShowColor { .. } | Action::ShowBrightness => Ok(()),
     };
     if result.is_ok() {
         state.engine.record_launch(&id, usage::now());
@@ -149,6 +152,25 @@ pub fn pick_color(app: &AppHandle) {
 #[tauri::command]
 fn start_color_pick(app: AppHandle) {
     pick_color(&app);
+}
+
+/// Monitors with their cached brightness; answers from the cache, so it only
+/// waits for the very first scan. Changes also arrive as `brightness://changed`.
+#[tauri::command(async)]
+fn brightness_list(brightness: State<'_, Brightness>) -> Vec<MonitorInfo> {
+    brightness.list()
+}
+
+/// Queues `value` (in the monitor's own `min..=max`); returns at once.
+#[tauri::command]
+fn brightness_set(id: String, value: u32, brightness: State<'_, Brightness>) -> Result<(), String> {
+    brightness.set(&id, value)
+}
+
+/// Sets every supported monitor to `value` percent of its own range.
+#[tauri::command]
+fn brightness_set_all(value: u32, brightness: State<'_, Brightness>) {
+    brightness.set_all(value);
 }
 
 #[tauri::command]
@@ -437,6 +459,7 @@ pub fn run() {
                     Box::new(CalcProvider),
                     Box::new(apps.clone()),
                     Box::new(SystemProvider),
+                    Box::new(BrightnessProvider),
                     Box::new(ColorProvider),
                     Box::new(FilesProvider(files.clone())),
                     Box::new(WebSearchProvider),
@@ -457,6 +480,10 @@ pub fn run() {
                 log::warn!("colour picker shortcut: {e}");
                 eprintln!("colour picker shortcut: {e}");
             }
+            let emitter = app.handle().clone();
+            app.manage(Brightness::start(move |monitors| {
+                let _ = emitter.emit("brightness://changed", monitors);
+            }));
             app.manage(AppState {
                 colors: color::History::load(data_dir.join("colors.json")),
                 engine,
@@ -488,6 +515,9 @@ pub fn run() {
             index_status,
             start_drag,
             start_color_pick,
+            brightness_list,
+            brightness_set,
+            brightness_set_all,
             color_info,
             color_from_hsl,
             color_history,

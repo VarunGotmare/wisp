@@ -27,6 +27,10 @@ pub struct Settings {
     pub color_format: Format,
     /// Copy the colour as soon as it is picked.
     pub color_auto_copy: bool,
+    /// Global shortcuts that raise and lower every monitor's brightness.
+    /// Empty means unset. Stored only; nothing listens for them yet.
+    pub brightness_up_hotkey: String,
+    pub brightness_down_hotkey: String,
 }
 
 impl Default for Settings {
@@ -39,6 +43,8 @@ impl Default for Settings {
             color_hotkey: DEFAULT_COLOR_HOTKEY.into(),
             color_format: Format::Hex,
             color_auto_copy: true,
+            brightness_up_hotkey: String::new(),
+            brightness_down_hotkey: String::new(),
         }
     }
 }

@@ -179,7 +179,7 @@ search off before rebuilding.
 
 ## Requirements
 
-- Windows 10 or 11 with the WebView2 runtime (built into Windows 11)
+- Windows 11 (not tested on Windows 10) with the WebView2 runtime (built in)
 - [Rust](https://rustup.rs) (stable, MSVC toolchain)
 - Visual Studio Build Tools with the **Desktop development with C++** workload
 - Node.js 20 or newer (npm comes with it)
@@ -287,3 +287,7 @@ with sample data.
 2. If it needs a new kind of action, add a variant to `Action` and handle it
    in `run_action` in `lib.rs` (and in `src/lib/types.ts`).
 3. Register it in the provider list in `lib.rs`.
+
+## License
+
+MIT. See [LICENSE](LICENSE).

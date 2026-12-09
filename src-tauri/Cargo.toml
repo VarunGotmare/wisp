@@ -3,6 +3,7 @@ name = "kit"
 version = "0.1.0"
 description = "Kit: an all-in-one keyboard launcher and toolkit for Windows"
 edition = "2021"
+license = "MIT"
 rust-version = "1.85"
 
 [lib]

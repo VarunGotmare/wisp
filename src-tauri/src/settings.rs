@@ -24,6 +24,31 @@ impl Default for Toggle {
 
 /// The key that focuses the docked bar from a dialog or Explorer window.
 pub const DEFAULT_ACTIVATION_KEY: &str = "/";
+/// Raise and lower every monitor's brightness, in the global-shortcut syntax.
+pub const DEFAULT_BRIGHTNESS_UP: &str = "Ctrl+Alt+ArrowUp";
+pub const DEFAULT_BRIGHTNESS_DOWN: &str = "Ctrl+Alt+ArrowDown";
+/// Percent of a monitor's range per press of a brightness shortcut.
+pub const DEFAULT_BRIGHTNESS_STEP: u32 = 10;
+
+/// Light or dark, or whatever Windows is set to.
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "lowercase")]
+pub enum Theme {
+    #[default]
+    System,
+    Light,
+    Dark,
+}
+
+/// The one accent colour (see `data-accent` in tokens.css).
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "lowercase")]
+pub enum Accent {
+    #[default]
+    Mint,
+    Blue,
+    Graphite,
+}
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase", default)]
@@ -44,9 +69,18 @@ pub struct Settings {
     /// Copy the colour as soon as it is picked.
     pub color_auto_copy: bool,
     /// Global shortcuts that raise and lower every monitor's brightness.
-    /// Empty means unset. Stored only; nothing listens for them yet.
+    /// Empty means unset.
     pub brightness_up_hotkey: String,
     pub brightness_down_hotkey: String,
+    /// Percent of the range one press of those shortcuts moves.
+    pub brightness_step: u32,
+    /// The tray flyout moves all monitors with one slider.
+    pub brightness_linked: bool,
+    pub theme: Theme,
+    pub accent: Accent,
+    /// Folders (or `**\name` patterns) kept out of file results, besides the
+    /// ones Kit always skips.
+    pub excluded_folders: Vec<String>,
     /// The search bar docked to Open / Save / Browse dialogs.
     pub dialog_bar: Toggle,
     /// The search bar docked to File Explorer windows.
@@ -65,8 +99,13 @@ impl Default for Settings {
             color_hotkey: DEFAULT_COLOR_HOTKEY.into(),
             color_format: Format::Hex,
             color_auto_copy: true,
-            brightness_up_hotkey: String::new(),
-            brightness_down_hotkey: String::new(),
+            brightness_up_hotkey: DEFAULT_BRIGHTNESS_UP.into(),
+            brightness_down_hotkey: DEFAULT_BRIGHTNESS_DOWN.into(),
+            brightness_step: DEFAULT_BRIGHTNESS_STEP,
+            brightness_linked: false,
+            theme: Theme::System,
+            accent: Accent::Mint,
+            excluded_folders: Vec::new(),
             dialog_bar: Toggle::default(),
             explorer_bar: Toggle::default(),
             activation_key: DEFAULT_ACTIVATION_KEY.into(),
@@ -111,6 +150,9 @@ mod tests {
         // Docked bar settings default to on.
         assert!(s.dialog_bar.enabled && s.explorer_bar.enabled);
         assert_eq!(s.activation_key, "/");
+        assert_eq!(s.brightness_up_hotkey, "Ctrl+Alt+ArrowUp");
+        assert_eq!(s.brightness_step, 10);
+        assert_eq!(s.theme, Theme::System);
 
         let changed = Settings {
             max_results: 5,
@@ -137,5 +179,23 @@ mod dock_tests {
         let json = serde_json::to_value(Settings::default()).unwrap();
         assert_eq!(json["dialogBar"]["enabled"], true);
         assert_eq!(json["activationKey"], "/");
+    }
+}
+
+#[cfg(test)]
+mod look_tests {
+    use super::*;
+
+    #[test]
+    fn theme_and_accent_use_plain_names() {
+        let s: Settings =
+            serde_json::from_str(r#"{"theme":"dark","accent":"blue","brightnessUpHotkey":""}"#)
+                .unwrap();
+        assert_eq!((s.theme, s.accent), (Theme::Dark, Accent::Blue));
+        // A shortcut the user cleared stays cleared.
+        assert_eq!(s.brightness_up_hotkey, "");
+        let json = serde_json::to_value(Settings::default()).unwrap();
+        assert_eq!(json["theme"], "system");
+        assert_eq!(json["excludedFolders"], serde_json::json!([]));
     }
 }

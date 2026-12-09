@@ -11,6 +11,7 @@ mod sys;
 
 use coalesce::Coalescer;
 use serde::Serialize;
+use std::collections::HashMap;
 use std::sync::mpsc::{self, Receiver, RecvTimeoutError, Sender};
 use std::sync::{Arc, Condvar, Mutex, MutexGuard};
 use std::time::{Duration, Instant};
@@ -98,7 +99,13 @@ enum Msg {
 pub struct Brightness {
     shared: Arc<Shared>,
     tx: Sender<Msg>,
+    /// What `adjust_all` last asked of each monitor, so a held shortcut keeps
+    /// climbing while the monitor's own value is still catching up.
+    asked: Mutex<HashMap<String, (u32, Instant)>>,
 }
+
+/// How long an asked-for value stands in for a monitor's real one.
+const ASKED_FOR: Duration = Duration::from_secs(2);
 
 impl Brightness {
     /// Starts the worker for this machine's monitors. `on_change` runs on the
@@ -122,7 +129,11 @@ impl Brightness {
             .name("brightness".into())
             .spawn(move || run(make(), rx, &worker, &on_change))
             .expect("brightness thread");
-        Self { shared, tx }
+        Self {
+            shared,
+            tx,
+            asked: Mutex::default(),
+        }
     }
 
     /// The monitors with their cached values. Waits for the first enumeration,
@@ -186,6 +197,33 @@ impl Brightness {
             .collect();
         for (id, value) in targets {
             let _ = self.tx.send(Msg::Set { id, value });
+        }
+    }
+}
+
+impl Brightness {
+    /// Moves every supported monitor by `delta` percent of its own range (at
+    /// least one step), staying inside the range.
+    pub fn adjust_all(&self, delta: i32) {
+        let now = Instant::now();
+        let monitors = self.shared.lock().monitors.clone().unwrap_or_default();
+        let mut asked = self.asked.lock().unwrap_or_else(|e| e.into_inner());
+        for m in monitors.iter().filter(|m| m.supported) {
+            let current = asked
+                .get(&m.id)
+                .filter(|(_, at)| now.duration_since(*at) < ASKED_FOR)
+                .map_or(m.value, |(value, _)| *value);
+            let span = m.max.saturating_sub(m.min) as f64;
+            let mut step = (span * delta as f64 / 100.0).round() as i64;
+            if step == 0 {
+                step = delta.signum() as i64;
+            }
+            let next = (current as i64 + step).clamp(m.min as i64, m.max as i64) as u32;
+            asked.insert(m.id.clone(), (next, now));
+            let _ = self.tx.send(Msg::Set {
+                id: m.id.clone(),
+                value: next,
+            });
         }
     }
 }
@@ -379,6 +417,22 @@ mod tests {
         b.set("a", 40).unwrap();
         std::thread::sleep(Duration::from_millis(400));
         assert!(!b.list()[0].supported);
+    }
+
+    #[test]
+    fn a_held_shortcut_keeps_stepping_from_the_last_request() {
+        let (b, log, _) = start(false);
+        b.list();
+        // "a" starts at 10 of 100, "b" at 0 of 255.
+        b.adjust_all(10);
+        b.adjust_all(10);
+        b.adjust_all(-5);
+        drop(b);
+        std::thread::sleep(Duration::from_millis(100));
+        let mut writes = log.0.lock().unwrap().clone();
+        writes.sort();
+        // 10 + 10 + 10 - 5, and 0 + 26 + 26 - 13 (255 * 10% rounds to 26).
+        assert_eq!(writes, vec![("a".to_string(), 25), ("b".to_string(), 39)]);
     }
 
     #[test]

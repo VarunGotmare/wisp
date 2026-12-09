@@ -1,6 +1,5 @@
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { ActionPanel } from "./components/ActionPanel";
-import { BrightnessView } from "./components/BrightnessView";
 import { CalculatorResult } from "./components/CalculatorResult";
 import { ColorView } from "./components/ColorView";
 import { EmptyState } from "./components/EmptyState";
@@ -8,7 +7,6 @@ import { Footer, type Hint } from "./components/Footer";
 import { ResultList, toSections } from "./components/ResultList";
 import { enterLabel } from "./components/ResultRow";
 import { SearchBar } from "./components/SearchBar";
-import { SettingsPanel } from "./components/SettingsPanel";
 import { ToolStrip } from "./components/ToolStrip";
 import { api, onColorPicked, onLauncher } from "./lib/api";
 import { looksLikeColor } from "./lib/color";
@@ -18,10 +16,7 @@ import { describeIndex, useIndexStatus } from "./lib/indexStatus";
 import { nextScope, parseScopeToken, scopeForKey, scopeRows } from "./lib/scopes";
 import type { ColorInfo, ItemAction, Picked, ResultItem, Scope } from "./lib/types";
 
-type View = "search" | "settings" | "brightness";
-
 export default function App() {
-  const [view, setView] = useState<View>("search");
   const [query, setQuery] = useState("");
   const [scope, setScope] = useState<Scope>("all");
   // Results are kept with the query they answer, so the empty state never
@@ -45,7 +40,7 @@ export default function App() {
   const [dropping, setDropping] = useState(false);
   /** A dropped path whose actions open once its row arrives. */
   const dropped = useRef<string | null>(null);
-  const index = useIndexStatus(view === "search" && scope === "files");
+  const index = useIndexStatus(scope === "files");
 
   const inputRef = useRef<HTMLInputElement>(null);
   const shellRef = useRef<HTMLDivElement>(null);
@@ -92,7 +87,6 @@ export default function App() {
   useEffect(() => {
     const subs = [
       onColorPicked((p) => {
-        setView("search");
         setPanel(null);
         setQuery("");
         setScope("color");
@@ -101,7 +95,6 @@ export default function App() {
       }),
       onFileDrop(setDropping, (path) => {
         dropped.current = path;
-        setView("search");
         setScope("all");
         setQuery(path);
         api.focus().then(() => inputRef.current?.focus());
@@ -115,7 +108,7 @@ export default function App() {
     if (index?.indexing) runSearch(latest.current.query, latest.current.scope);
   }, [index, runSearch]);
 
-  // Backend events: window shown/hidden, tray "Settings…".
+  // Backend events: window shown/hidden.
   useEffect(() => {
     const subs = [
       onLauncher("shown", () => {
@@ -124,7 +117,6 @@ export default function App() {
         runSearch(latest.current.query, latest.current.scope);
       }),
       onLauncher("hidden", () => {
-        setView("search");
         setQuery("");
         setScope("all");
         setConfirming(null);
@@ -132,7 +124,6 @@ export default function App() {
         setPanel(null);
         setPicked(null);
       }),
-      onLauncher("open-settings", () => setView("settings")),
     ];
     return () => subs.forEach((p) => p.then((unlisten) => unlisten()));
   }, [runSearch]);
@@ -197,10 +188,6 @@ export default function App() {
         setQuery("");
         return;
       }
-      if (item.action.type === "showBrightness") {
-        setView("brightness");
-        return;
-      }
       if (item.action.type === "showColor") {
         setScope("color");
         setQuery(item.action.hex);
@@ -252,13 +239,11 @@ export default function App() {
         e.preventDefault();
         if (panel !== null) setPanel(null);
         else if (confirming) setConfirming(null);
-        else if (view !== "search") setView("search");
         else if (query) setQuery("");
         else if (scope !== "all") setScope("all");
         else api.hide();
         return;
       }
-      if (view !== "search") return;
       const tool = panel === null ? scopeForKey(e) : null;
       if (tool) {
         e.preventDefault();
@@ -319,7 +304,7 @@ export default function App() {
         run(Number(e.code.slice(5)) - 1, e.repeat);
       }
     },
-    [view, query, scope, rows, selected, confirming, isEmpty, run, changeQuery, changeScope, panel, menu, runMenu, colorView],
+    [query, scope, rows, selected, confirming, isEmpty, run, changeQuery, changeScope, panel, menu, runMenu, colorView],
   );
 
   useEffect(() => {
@@ -345,78 +330,72 @@ export default function App() {
   return (
     <div ref={shellRef}>
       <div className={`kit-card${panel !== null ? " has-panel" : ""}${dropping ? " is-dropping" : ""}`}>
-        {view === "settings" ? (
-          <SettingsPanel onClose={() => setView("search")} />
-        ) : view === "brightness" ? (
-          <BrightnessView onClose={() => setView("search")} />
-        ) : (
-          <>
-            <SearchBar
-              ref={inputRef}
-              value={query}
-              scope={scope}
-              count={rows.length}
-              onChange={changeQuery}
-            />
-            {showTools && <ToolStrip scope={scope} onChange={changeScope} />}
-            {colorView && (
-              <ColorView
-                typed={typed?.info ?? null}
-                invalid={colorInput !== "" && typed?.input !== colorInput}
-                picked={picked}
-                onTyped={() => {
-                  setScope("color");
-                  setQuery("");
-                }}
-              />
-            )}
-            {!colorView && calc && (
-              <CalculatorResult
-                item={calc}
-                query={found.query}
-                selected={selected === 0}
-                onHover={() => setSelected(0)}
-                onRun={() => run(0)}
-              />
-            )}
-            {!colorView && (
-            <ResultList
-              sections={sections}
-              selected={selected}
-              query={found.query}
-              onSelect={setSelected}
-              onRun={run}
-            />
-            )}
-            {!colorView && isEmpty && (
-              <EmptyState
-                query={query}
-                scope={scope}
-                note={scope === "files" && index?.indexing ? "Still indexing" : undefined}
-                onClear={clear}
-                onWiden={() => changeScope("all")}
-              />
-            )}
-            {!colorView && hasBody && (
-              <Footer
-                status={status}
-                hints={hints}
-                activeLabel={panel !== null ? "Actions" : undefined}
-                confirm={confirm}
-                error={error}
-              />
-            )}
-            {panel !== null && selectedItem && (
-              <ActionPanel
-                item={selectedItem}
-                actions={menu}
-                selected={panel}
-                onHover={setPanel}
-                onRun={runMenu}
-              />
-            )}
-          </>
+      <>
+        <SearchBar
+          ref={inputRef}
+          value={query}
+          scope={scope}
+          count={rows.length}
+          onChange={changeQuery}
+        />
+        {showTools && <ToolStrip scope={scope} onChange={changeScope} />}
+        {colorView && (
+          <ColorView
+            typed={typed?.info ?? null}
+            invalid={colorInput !== "" && typed?.input !== colorInput}
+            picked={picked}
+            onTyped={() => {
+              setScope("color");
+              setQuery("");
+            }}
+          />
         )}
+        {!colorView && calc && (
+          <CalculatorResult
+            item={calc}
+            query={found.query}
+            selected={selected === 0}
+            onHover={() => setSelected(0)}
+            onRun={() => run(0)}
+          />
+        )}
+        {!colorView && (
+        <ResultList
+          sections={sections}
+          selected={selected}
+          query={found.query}
+          onSelect={setSelected}
+          onRun={run}
+        />
+        )}
+        {!colorView && isEmpty && (
+          <EmptyState
+            query={query}
+            scope={scope}
+            note={scope === "files" && index?.indexing ? "Still indexing" : undefined}
+            onClear={clear}
+            onWiden={() => changeScope("all")}
+          />
+        )}
+        {!colorView && hasBody && (
+          <Footer
+            status={status}
+            hints={hints}
+            activeLabel={panel !== null ? "Actions" : undefined}
+            confirm={confirm}
+            error={error}
+          />
+        )}
+        {panel !== null && selectedItem && (
+          <ActionPanel
+            item={selectedItem}
+            actions={menu}
+            selected={panel}
+            onHover={setPanel}
+            onRun={runMenu}
+          />
+        )}
+      </>
       </div>
     </div>
   );

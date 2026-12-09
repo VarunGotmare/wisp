@@ -11,6 +11,7 @@
 //! Everything here runs on the UI thread.
 
 use std::cell::{Cell, RefCell};
+use std::collections::HashMap;
 use windows::core::{Interface, Result};
 use windows::System::DispatcherQueueController;
 use windows::Win32::Foundation::{HWND, RECT};
@@ -20,7 +21,7 @@ use windows::Win32::System::WinRT::{
     CreateDispatcherQueueController, DispatcherQueueOptions, DQTAT_COM_NONE, DQTYPE_THREAD_CURRENT,
 };
 use windows::Win32::UI::HiDpi::GetDpiForWindow;
-use windows::Win32::UI::WindowsAndMessaging::GetClientRect;
+use windows::Win32::UI::WindowsAndMessaging::{GetClientRect, IsZoomed};
 use windows::UI::Composition::Desktop::DesktopWindowTarget;
 use windows::UI::Composition::{CompositionRoundedRectangleGeometry, Compositor, SpriteVisual};
 use windows_numerics::Vector2;
@@ -44,7 +45,8 @@ struct Backdrop {
 }
 
 thread_local! {
-    static BACKDROP: RefCell<Option<Backdrop>> = const { RefCell::new(None) };
+    /// One per window (the launcher, the tray flyout, Settings), by handle.
+    static BACKDROPS: RefCell<HashMap<isize, Backdrop>> = RefCell::new(HashMap::new());
 }
 
 fn create(hwnd: HWND) -> Result<Backdrop> {
@@ -105,7 +107,10 @@ fn reshape(b: &Backdrop) -> Result<()> {
             }
         }
     };
-    let radius = if size.Y <= BAR_HEIGHT * scale {
+    let radius = if unsafe { IsZoomed(b.hwnd) }.as_bool() {
+        // Maximised: the window meets the screen edge, no corners.
+        0.0
+    } else if size.Y <= BAR_HEIGHT * scale {
         BAR_RADIUS
     } else {
         CARD_RADIUS
@@ -122,13 +127,23 @@ fn reshape(b: &Backdrop) -> Result<()> {
 pub fn install(hwnd: HWND) -> Result<()> {
     let backdrop = create(hwnd)?;
     reshape(&backdrop)?;
-    BACKDROP.with(|cell| cell.replace(Some(backdrop)));
+    BACKDROPS.with(|map| map.borrow_mut().insert(hwnd.0 as isize, backdrop));
     Ok(())
 }
 
-fn with(f: impl FnOnce(&Backdrop) -> Result<()>) {
-    BACKDROP.with(|cell| {
-        if let Some(b) = cell.borrow().as_ref() {
+/// Whether `install` succeeded for this window.
+pub fn is_installed(hwnd: HWND) -> bool {
+    BACKDROPS.with(|map| map.borrow().contains_key(&(hwnd.0 as isize)))
+}
+
+/// Drops the window's backdrop, for a window that is about to be destroyed.
+pub fn remove(hwnd: HWND) {
+    BACKDROPS.with(|map| map.borrow_mut().remove(&(hwnd.0 as isize)));
+}
+
+fn with(hwnd: HWND, f: impl FnOnce(&Backdrop) -> Result<()>) {
+    BACKDROPS.with(|map| {
+        if let Some(b) = map.borrow().get(&(hwnd.0 as isize)) {
             if let Err(e) = f(b) {
                 log::warn!("backdrop: {e}");
             }
@@ -137,21 +152,21 @@ fn with(f: impl FnOnce(&Backdrop) -> Result<()>) {
 }
 
 /// Call after a resize or DPI change.
-pub fn update() {
-    with(reshape);
+pub fn update(hwnd: HWND) {
+    with(hwnd, reshape);
 }
 
 /// Records the card's logical size and clips to it.
-pub fn set_card(width: f32, height: f32) {
-    with(|b| {
+pub fn set_card(hwnd: HWND, width: f32, height: f32) {
+    with(hwnd, |b| {
         b.card.set(Some((width, height)));
         reshape(b)
     });
 }
 
 /// Hidden for the solid fallback.
-pub fn set_visible(visible: bool) {
-    with(|b| {
+pub fn set_visible(hwnd: HWND, visible: bool) {
+    with(hwnd, |b| {
         b.visual.SetIsVisible(visible)?;
         reshape(b)
     });

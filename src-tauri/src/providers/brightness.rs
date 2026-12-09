@@ -1,5 +1,5 @@
-//! The "Brightness" command. Temporary entry point to the brightness sliders
-//! until the tray flyout exists; it is not listed, only found by typing.
+//! The "Brightness" command: opens the tray flyout, where the sliders are.
+//! It is not listed, only found by typing.
 
 use super::{Action, Candidate, Kind, Provider, QueryCtx, Scope};
 

@@ -11,7 +11,7 @@
 //! removes a hook that is slower than `LowLevelHooksTimeout`.
 
 /// How many shortcuts can be hooked (one per Kit shortcut).
-pub const SLOTS: usize = 2;
+pub const SLOTS: usize = 4;
 
 /// A key-down this long after the last one is a new press, not auto-repeat:
 /// the key-up was lost (lock screen, elevated window). The slowest Windows
@@ -298,7 +298,7 @@ mod win32 {
     /// An unassigned virtual key (PowerToys uses one too).
     const MASK_KEY: u16 = 0xE8;
 
-    static CHORDS: [AtomicU32; SLOTS] = [AtomicU32::new(0), AtomicU32::new(0)];
+    static CHORDS: [AtomicU32; SLOTS] = [const { AtomicU32::new(0) }; SLOTS];
     static ON_FIRE: OnceLock<Box<dyn Fn(usize) + Send + Sync>> = OnceLock::new();
     static WORKER: Mutex<Option<(u32, JoinHandle<()>)>> = Mutex::new(None);
     /// Cached for the callback, which must not walk the layouts.
@@ -519,7 +519,7 @@ mod tests {
         },
         vk: C,
     };
-    const CHORDS: [Option<Chord>; SLOTS] = [None, Some(WIN_SHIFT_C)];
+    const CHORDS: [Option<Chord>; SLOTS] = [None, Some(WIN_SHIFT_C), None, None];
 
     fn press(m: &mut Matcher, down_keys: &[u16], time: u32) -> Verdict {
         m.on_key(CHORDS, C, true, time, false, |vk| down_keys.contains(&vk))
@@ -600,7 +600,7 @@ mod tests {
         };
         let mut m = Matcher::new();
         let held = |vk| [VK_CONTROL, VK_MENU].contains(&vk);
-        let verdict = m.on_key([Some(ctrl_c), Some(WIN_SHIFT_C)], C, true, 0, false, held);
+        let verdict = m.on_key([Some(ctrl_c), Some(WIN_SHIFT_C), None, None], C, true, 0, false, held);
         assert_eq!(verdict, Verdict::Fire(0));
     }
 
@@ -616,7 +616,7 @@ mod tests {
         };
         // What Windows reports while AltGr is held.
         let altgr = |vk| [VK_CONTROL, VK_MENU, VK_RMENU].contains(&vk);
-        let chords = [Some(ctrl_alt_c), None];
+        let chords = [Some(ctrl_alt_c), None, None, None];
         let verdict = Matcher::new().on_key(chords, C, true, 0, true, altgr);
         assert_eq!(verdict, Verdict::Pass);
         // Without AltGr in the layout, right Alt is just Alt.

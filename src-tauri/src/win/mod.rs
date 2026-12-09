@@ -2,6 +2,7 @@
 //! so the pure logic (providers, ranking) still builds and tests anywhere.
 
 pub mod appearance;
+pub mod autostart;
 #[cfg(windows)]
 mod backdrop;
 pub mod dragout;

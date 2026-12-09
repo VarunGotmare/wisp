@@ -1,0 +1,302 @@
+// The tray flyout: what a left click on Kit's tray icon opens (layout A in
+// design/tray-flyout.html). Nothing here polls; everything refreshes when the
+// window is shown, and monitors arrive as events.
+import {
+  CheckCircleIcon,
+  ClipboardTextIcon,
+  CoffeeIcon,
+  EyedropperIcon,
+  GearSixIcon,
+  LinkSimpleBreakIcon,
+  LinkSimpleIcon,
+  MagnifyingGlassIcon,
+  MonitorIcon,
+  PlusIcon,
+  PowerIcon,
+  SunIcon,
+} from "@phosphor-icons/react";
+import { listen } from "@tauri-apps/api/event";
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
+import { KitMark } from "../components/KitMark";
+import { api } from "../lib/api";
+import { averagePercent, percent } from "../lib/brightness";
+import { formatHotkey } from "../lib/hotkey";
+import { useMonitors } from "../lib/useMonitors";
+import { useSettings } from "../lib/useSettings";
+import type { ColorInfo, IndexStatus, Monitor } from "../lib/types";
+
+const SWATCHES = 7;
+
+export default function Flyout() {
+  const [settings] = useSettings();
+  const { monitors, setOne, setAll, drag, reload } = useMonitors();
+  const [recent, setRecent] = useState<string[]>([]);
+  const [chosen, setChosen] = useState<string | null>(null);
+  const [info, setInfo] = useState<ColorInfo | null>(null);
+  /** What the last click on a swatch put on the clipboard. */
+  const [copied, setCopied] = useState<string | null>(null);
+  const [index, setIndex] = useState<IndexStatus | null>(null);
+  const [version, setVersion] = useState("");
+  const shell = useRef<HTMLDivElement>(null);
+
+  const refresh = useCallback(() => {
+    api.colorHistory().then((list) => {
+      setRecent(list.slice(0, SWATCHES));
+      setChosen(null);
+      setCopied(null);
+    }, () => {});
+    api.indexStatus().then(setIndex, () => {});
+    reload();
+    // The first slider answers to the arrow keys straight away.
+    requestAnimationFrame(() => shell.current?.querySelector<HTMLInputElement>("input[type=range]:not(:disabled)")?.focus());
+  }, [reload]);
+
+  useEffect(() => {
+    refresh();
+    api.appInfo().then((i) => setVersion(i.version), () => {});
+    const shown = listen("flyout://shown", refresh);
+    return () => void shown.then((unlisten) => unlisten());
+  }, [refresh]);
+
+  // Esc closes it; so does clicking elsewhere (the window handles that).
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") api.flyoutHide();
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, []);
+
+  // The window is exactly the card: its native backdrop is clipped to the same
+  // rounded rectangle.
+  useLayoutEffect(() => {
+    const el = shell.current;
+    if (!el) return;
+    const ro = new ResizeObserver(() => void api.flyoutFit(el.getBoundingClientRect().height).catch(() => {}));
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, []);
+
+  const shownHex = chosen ?? recent[0] ?? null;
+  useEffect(() => {
+    if (!shownHex) return setInfo(null);
+    let stale = false;
+    api.colorInfo(shownHex).then((i) => !stale && setInfo(i), () => {});
+    return () => {
+      stale = true;
+    };
+  }, [shownHex]);
+
+  const copy = (hex: string) => {
+    setChosen(hex);
+    api.copyColorText(hex).then(setCopied, () => setCopied(null));
+  };
+
+  const usable = monitors?.filter((m) => m.supported) ?? [];
+  const canLink = usable.length > 1;
+  const linked = canLink && (settings?.brightnessLinked ?? false);
+  const setLinked = (on: boolean) =>
+    settings && api.setBrightnessOptions(on, settings.brightnessStep).catch(() => {});
+
+  const launcherKeys = settings ? formatHotkey(settings.hotkey) : [];
+  const pickKeys = settings ? formatHotkey(settings.colorHotkey) : [];
+  const rgb = info?.formats.find((f) => f.id === "rgb")?.value;
+
+  return (
+    <div ref={shell} className="flyout glass" aria-label="Kit quick tools">
+      <div className="fo-head">
+        <span className="mark">
+          <KitMark />
+        </span>
+        <span className="name">Kit</span>
+        <span className="meta">
+          <span className={`dot${index?.problem || index?.indexing ? " busy" : ""}`} />
+          {index?.problem ? "Index problem" : index?.indexing ? "Indexing" : "Index ready"}
+        </span>
+        <span className="sp" />
+        <button className="icon-btn" title="Settings" aria-label="Settings" onClick={() => api.openSettings()}>
+          <GearSixIcon />
+        </button>
+      </div>
+
+      <button className="open-pill" onClick={() => api.openLauncher()}>
+        <MagnifyingGlassIcon />
+        <span>Open launcher</span>
+        <span className="keys" style={{ flex: "none" }}>
+          {launcherKeys.map((k) => (
+            <kbd key={k}>{k}</kbd>
+          ))}
+        </span>
+      </button>
+
+      <div className="card" aria-label="Colour picker">
+        <div className="card-h">
+          <span className="well c-color">
+            <EyedropperIcon />
+          </span>
+          <span className="t">Colour picker</span>
+          <span className="sp" />
+          <span className="keys">
+            {pickKeys.map((k) => (
+              <kbd key={k}>{k}</kbd>
+            ))}
+          </span>
+          <button className="btn primary sm" onClick={() => api.pickColor()}>
+            <EyedropperIcon />
+            Pick
+          </button>
+        </div>
+        <div className="swatches" role="group" aria-label="Recent picks">
+          {Array.from({ length: SWATCHES }, (_, i) => {
+            const hex = recent[i];
+            return hex ? (
+              <button
+                key={hex}
+                className="sw"
+                style={{ "--s": hex } as React.CSSProperties}
+                aria-pressed={hex === shownHex}
+                aria-label={`Copy ${hex}`}
+                title={`Copy ${hex}`}
+                onClick={() => copy(hex)}
+              />
+            ) : (
+              <span key={`empty-${i}`} className="sw empty" aria-hidden="true" />
+            );
+          })}
+        </div>
+        {shownHex ? (
+          <div className="pick-line">
+            <span className="hex">{shownHex}</span>
+            <span className="alt">{rgb ?? ""}</span>
+            {copied && (
+              <span className="copied">
+                <CheckCircleIcon weight="fill" />
+                Copied
+              </span>
+            )}
+          </div>
+        ) : (
+          <div className="hint-line">Pick a colour from the screen; your recent picks show up here.</div>
+        )}
+      </div>
+
+      <div className="tiles3" aria-label="More tools">
+        <button className="tile soon c-clip" disabled>
+          <ClipboardTextIcon />
+          <b>Clipboard</b>
+          <span className="badge">Soon</span>
+        </button>
+        <button className="tile soon" disabled>
+          <CoffeeIcon />
+          <b>Keep awake</b>
+          <span className="badge">Soon</span>
+        </button>
+        <button className="tile add" disabled>
+          <PlusIcon />
+          <b>More tools</b>
+        </button>
+      </div>
+
+      <div className="card" aria-label="Brightness">
+        <div className="card-h">
+          <span className="well c-bright">
+            <SunIcon />
+          </span>
+          <span className="t">Brightness</span>
+          <span className="sp" />
+          {canLink && (
+            <span className={`link${linked ? " on" : ""}`}>
+              {linked ? <LinkSimpleIcon /> : <LinkSimpleBreakIcon />}
+              Link all
+              <button
+                className="switch sm"
+                role="switch"
+                aria-checked={linked}
+                aria-label="Link all monitors"
+                onClick={() => setLinked(!linked)}
+              />
+            </span>
+          )}
+        </div>
+        <div className="mons">
+          {monitors === null && <div className="hint-line">Looking for monitors…</div>}
+          {monitors?.length === 0 && <div className="hint-line">No monitors found.</div>}
+          {linked ? (
+            <Monitor
+              name="All monitors"
+              note={`${usable.length} linked`}
+              value={averagePercent(monitors ?? [])}
+              onChange={setAll}
+            />
+          ) : (
+            monitors?.map((m, i) => (
+              <Monitor
+                key={m.id}
+                name={m.name}
+                note={noteFor(m, i)}
+                value={percent(m)}
+                disabled={!m.supported}
+                onChange={(v) => setOne(m, v)}
+                onDrag={(on) => drag(m.id, on)}
+              />
+            ))
+          )}
+        </div>
+      </div>
+
+      <div className="fo-foot">
+        <button className="btn ghost" onClick={() => api.openSettings()}>
+          <GearSixIcon />
+          Settings
+        </button>
+        <span className="sp" />
+        <span className="ver">{version && `Kit ${version}`}</span>
+        <button className="icon-btn" title="Quit Kit" aria-label="Quit Kit" onClick={() => api.quit()}>
+          <PowerIcon />
+        </button>
+      </div>
+    </div>
+  );
+}
+
+const noteFor = (m: Monitor, i: number) =>
+  !m.supported ? "No control" : m.kind === "internal" ? "Built-in" : i === 0 ? "Primary" : "External";
+
+interface MonitorProps {
+  name: string;
+  note: string;
+  value: number;
+  disabled?: boolean;
+  onChange: (pct: number) => void;
+  onDrag?: (on: boolean) => void;
+}
+
+/** One fat slider (the fill grows from the left; the sun sits inside it). */
+function Monitor({ name, note, value, disabled, onChange, onDrag }: MonitorProps) {
+  return (
+    <div className="mon">
+      <div className="mon-h">
+        <MonitorIcon />
+        <b>{name}</b>
+        <em>{note}</em>
+        <span className="pct">{disabled ? "n/a" : `${value}%`}</span>
+      </div>
+      <div className="fat" style={{ "--v": value } as React.CSSProperties}>
+        <div className="fill" />
+        <SunIcon weight="fill" className="glyph" />
+        <input
+          type="range"
+          min={0}
+          max={100}
+          value={value}
+          disabled={disabled}
+          aria-label={`${name} brightness`}
+          onChange={(e) => onChange(Number(e.target.value))}
+          onPointerDown={() => onDrag?.(true)}
+          onPointerUp={() => onDrag?.(false)}
+          onBlur={() => onDrag?.(false)}
+        />
+      </div>
+    </div>
+  );
+}

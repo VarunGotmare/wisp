@@ -20,17 +20,24 @@ pub fn rounded_backdrop() -> bool {
     ROUNDED_BACKDROP.load(Ordering::Relaxed)
 }
 
-/// Removes the DWM border, then creates the backdrop. Call once, on the UI
-/// thread.
+/// The window's handle in the `windows` crate's types (Tauri may use another
+/// version, so the raw handle is re-wrapped).
+#[cfg(windows)]
+fn hwnd_of(win: &WebviewWindow) -> Option<windows::Win32::Foundation::HWND> {
+    win.hwnd()
+        .ok()
+        .map(|h| windows::Win32::Foundation::HWND(h.0))
+}
+
+/// Removes the DWM border, then creates the backdrop. Call once per window, on
+/// the UI thread.
 #[cfg(windows)]
 pub fn setup_frame(win: &WebviewWindow) {
     use windows::Win32::Graphics::Dwm::{
         DwmSetWindowAttribute, DWMWA_BORDER_COLOR, DWMWA_COLOR_NONE,
         DWMWA_WINDOW_CORNER_PREFERENCE, DWMWCP_DONOTROUND, DWMWCP_ROUND,
     };
-    let Ok(hwnd) = win.hwnd() else { return };
-    // Tauri may use a different `windows` version, so re-wrap the raw handle.
-    let hwnd = windows::Win32::Foundation::HWND(hwnd.0);
+    let Some(hwnd) = hwnd_of(win) else { return };
     let corner = match super::backdrop::install(hwnd) {
         Ok(()) => {
             ROUNDED_BACKDROP.store(true, Ordering::Relaxed);
@@ -67,8 +74,8 @@ pub fn setup_frame(_win: &WebviewWindow) {}
 pub fn apply_glass(win: &WebviewWindow) {
     let enabled = glass_enabled();
     #[cfg(windows)]
-    if rounded_backdrop() {
-        super::backdrop::set_visible(enabled);
+    if let Some(hwnd) = hwnd_of(win).filter(|&h| super::backdrop::is_installed(h)) {
+        super::backdrop::set_visible(hwnd, enabled);
         return;
     }
     let effects = enabled.then(|| EffectsBuilder::new().effect(Effect::Acrylic).build());
@@ -78,17 +85,33 @@ pub fn apply_glass(win: &WebviewWindow) {
 }
 
 /// Clips the backdrop to the card the page has drawn (logical px).
-pub fn set_card(width: f64, height: f64) {
+pub fn set_card(win: &WebviewWindow, width: f64, height: f64) {
     #[cfg(windows)]
-    super::backdrop::set_card(width as f32, height as f32);
+    if let Some(hwnd) = hwnd_of(win) {
+        super::backdrop::set_card(hwnd, width as f32, height as f32);
+    }
     #[cfg(not(windows))]
-    let _ = (width, height);
+    let _ = (win, width, height);
 }
 
 /// Re-fits the backdrop after the window changes size or DPI.
-pub fn resized() {
+pub fn resized(win: &WebviewWindow) {
     #[cfg(windows)]
-    super::backdrop::update();
+    if let Some(hwnd) = hwnd_of(win) {
+        super::backdrop::update(hwnd);
+    }
+    #[cfg(not(windows))]
+    let _ = win;
+}
+
+/// Drops the window's backdrop; call before destroying a window that had one.
+pub fn forget(win: &WebviewWindow) {
+    #[cfg(windows)]
+    if let Some(hwnd) = hwnd_of(win) {
+        super::backdrop::remove(hwnd);
+    }
+    #[cfg(not(windows))]
+    let _ = win;
 }
 
 /// A DWORD under HKCU, if it is there.

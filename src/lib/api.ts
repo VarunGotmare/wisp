@@ -2,7 +2,9 @@
 import { invoke } from "@tauri-apps/api/core";
 import { listen, type UnlistenFn } from "@tauri-apps/api/event";
 import type {
+  Accent,
   Action,
+  AppInfo,
   ColorFormat,
   DockKind,
   ColorInfo,
@@ -14,6 +16,7 @@ import type {
   Scope,
   Settings,
   ShortcutStatuses,
+  Theme,
 } from "./types";
 
 /** Shows direction overrides, which can make `x.exe` read as `x.pdf`. */
@@ -49,6 +52,25 @@ export const api = {
   brightnessSet: (id: string, value: number) => invoke<void>("brightness_set", { id, value }),
   /** `value` is a percentage of each monitor's range. */
   brightnessSetAll: (value: number) => invoke<void>("brightness_set_all", { value }),
+  setBrightnessHotkey: (up: boolean, hotkey: string) =>
+    invoke<Settings>("set_brightness_hotkey", { up, hotkey }),
+  setBrightnessOptions: (linked: boolean, step: number) =>
+    invoke<Settings>("set_brightness_options", { linked, step }),
+  setAppearance: (theme: Theme, accent: Accent) => invoke<Settings>("set_appearance", { theme, accent }),
+  setExcludedFolders: (folders: string[]) => invoke<Settings>("set_excluded_folders", { folders }),
+  autostartEnabled: () => invoke<boolean>("autostart_enabled"),
+  setAutostart: (enabled: boolean) => invoke<boolean>("set_autostart", { enabled }),
+  resetSettings: () => invoke<Settings>("reset_settings"),
+  openLauncher: () => invoke<void>("open_launcher"),
+  openSettings: (section?: string) => invoke<void>("open_settings", { section: section ?? null }),
+  quit: () => invoke<void>("quit_app"),
+  /** Copies a colour in the default format; resolves to the text copied. */
+  copyColorText: (hex: string) => invoke<string>("copy_color_text", { hex }),
+  copyText: (text: string) => invoke<void>("copy_text", { text }),
+  openRepository: () => invoke<void>("open_repository"),
+  appInfo: () => invoke<AppInfo>("app_info"),
+  flyoutFit: (height: number) => invoke<void>("flyout_fit", { height }),
+  flyoutHide: () => invoke<void>("flyout_hide"),
   indexStatus: () => invoke<IndexStatus>("index_status"),
   dockSearch: (query: string) => invoke<ResultItem[]>("dock_search", { query }),
   dockList: (which: "favourites" | "recent") => invoke<ResultItem[]>("dock_list", { which }),
@@ -84,4 +106,9 @@ export type DockEvent = "target" | "detached" | "focus";
 
 export function onDock<T = unknown>(event: DockEvent, handler: (payload: T) => void): Promise<UnlistenFn> {
   return listen<T>(`dock://${event}`, (e) => handler(e.payload));
+}
+
+/** Settings changed anywhere (every window applies them live). */
+export function onSettingsChanged(handler: (settings: Settings) => void): Promise<UnlistenFn> {
+  return listen<Settings>("settings://changed", (e) => handler(e.payload));
 }

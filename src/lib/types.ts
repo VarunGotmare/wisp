@@ -16,8 +16,10 @@ export type Action =
   | { type: "pickColor" }
   /** UI only: opens the colour view. */
   | { type: "showColor"; hex: string }
-  /** UI only: opens the brightness sliders. */
+  /** Opens the tray flyout, where the brightness sliders are. */
   | { type: "showBrightness" }
+  /** Opens the Settings window. */
+  | { type: "showSettings" }
   /** UI only: switches scope, never sent to the backend. */
   | { type: "scope"; scope: Scope };
 
@@ -53,6 +55,9 @@ export interface ResultItem {
   completion?: string;
 }
 
+export type Theme = "system" | "light" | "dark";
+export type Accent = "mint" | "blue" | "graphite";
+
 /** Which index searches files. */
 export type FilesBackend = "auto" | "everything" | "kit";
 
@@ -64,9 +69,17 @@ export interface Settings {
   colorHotkey: string;
   colorFormat: ColorFormat;
   colorAutoCopy: boolean;
-  /** Shortcuts for brightness up and down; empty when unset. Not used yet. */
+  /** Shortcuts for brightness up and down; empty when off. */
   brightnessUpHotkey: string;
   brightnessDownHotkey: string;
+  /** Percent of a monitor's range one press moves. */
+  brightnessStep: number;
+  /** The tray flyout moves all monitors with one slider. */
+  brightnessLinked: boolean;
+  theme: Theme;
+  accent: Accent;
+  /** Folders or `**\name` patterns kept out of file results. */
+  excludedFolders: string[];
   /** The search bar docked to Open / Save / Browse dialogs. */
   dialogBar: { enabled: boolean };
   /** The search bar docked to File Explorer windows. */
@@ -91,11 +104,22 @@ export interface Monitor {
 export type DockKind = "dialog" | "explorer";
 
 /** Mirrors `launcher::Status`: how a global shortcut is listened for. */
-export type ShortcutState = { state: "active" } | { state: "hook" } | { state: "failed"; error: string };
+export type ShortcutState =
+  | { state: "active" }
+  | { state: "hook" }
+  | { state: "unset" }
+  | { state: "failed"; error: string };
 
 export interface ShortcutStatuses {
   launcher: ShortcutState;
   color: ShortcutState;
+  brightnessUp: ShortcutState;
+  brightnessDown: ShortcutState;
+}
+
+export interface AppInfo {
+  version: string;
+  installDir: string;
 }
 
 export type ColorFormat = "hex" | "rgb" | "hsl" | "hsv" | "oklch" | "cmyk" | "css" | "xaml";

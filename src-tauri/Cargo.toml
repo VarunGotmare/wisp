@@ -24,6 +24,7 @@ base64 = "0.22"
 png = "0.17"
 log = "0.4"
 notify = "8"
+tauri-plugin-dialog = "2"
 
 [target.'cfg(windows)'.dependencies]
 windows-numerics = "0.2"

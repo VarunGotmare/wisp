@@ -308,11 +308,24 @@ pub fn dock_open_kit(settings: bool, app: AppHandle) {
     }
 }
 
+/// Applies the docked-bar settings to the running bar.
+pub fn apply_options(settings: &Settings) {
+    #[cfg(windows)]
+    win::set_enabled(
+        settings.dialog_bar.enabled,
+        settings.explorer_bar.enabled,
+        &settings.activation_key,
+    );
+    #[cfg(not(windows))]
+    let _ = settings;
+}
+
 #[tauri::command]
 pub fn set_dock_options(
     dialog_bar: bool,
     explorer_bar: bool,
     activation_key: String,
+    app: AppHandle,
     state: State<'_, AppState>,
 ) -> Result<Settings, String> {
     let key = activation_key.trim();
@@ -323,10 +336,7 @@ pub fn set_dock_options(
     settings.dialog_bar.enabled = dialog_bar;
     settings.explorer_bar.enabled = explorer_bar;
     settings.activation_key = key.to_string();
-    settings
-        .save(&state.settings_path)
-        .map_err(|e| e.to_string())?;
-    #[cfg(windows)]
-    win::set_enabled(dialog_bar, explorer_bar, key);
+    apply_options(&settings);
+    crate::commit(&app, &state, &settings)?;
     Ok(settings.clone())
 }

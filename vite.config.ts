@@ -10,5 +10,16 @@ export default defineConfig({
     strictPort: true,
     watch: { ignored: ["**/src-tauri/**"] },
   },
-  build: { target: "es2022", outDir: "dist" },
+  // Three pages: the launcher (and the docked bar), the tray flyout and Settings.
+  build: {
+    target: "es2022",
+    outDir: "dist",
+    rollupOptions: {
+      input: {
+        main: "index.html",
+        flyout: "flyout.html",
+        settings: "settings.html",
+      },
+    },
+  },
 });

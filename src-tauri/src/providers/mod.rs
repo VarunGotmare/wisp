@@ -8,6 +8,7 @@ pub mod brightness;
 pub mod calc;
 pub mod color;
 pub mod files;
+pub mod settings;
 pub mod system;
 pub mod web;
 
@@ -36,8 +37,10 @@ pub enum Action {
     PickColor,
     /// Show a colour in the colour view (handled by the UI).
     ShowColor { hex: String },
-    /// Show the brightness sliders (handled by the UI).
+    /// Open the tray flyout, where the brightness sliders are.
     ShowBrightness,
+    /// Open Kit's Settings window.
+    ShowSettings,
 }
 
 /// A further thing to do with a result, besides Enter.

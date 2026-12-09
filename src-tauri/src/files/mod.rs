@@ -8,6 +8,7 @@
 //!   This one always runs, as the fallback for everything above.
 
 pub mod backend;
+pub mod exclude;
 #[cfg(any(windows, test))]
 pub mod everything;
 #[cfg(windows)]
@@ -87,6 +88,8 @@ struct Shared {
     health: Mutex<Health>,
     /// The engine has been started once; never again in this run.
     started_engine: AtomicBool,
+    /// Folders the user keeps out of results (see [`exclude`]).
+    excluded: RwLock<Vec<String>>,
 }
 
 /// Cheap to clone: clones share the same index.
@@ -201,8 +204,25 @@ impl FileSearch {
         self.0.engine.as_ref()?.missing()
     }
 
+    /// Replaces the folders kept out of results.
+    pub fn set_excluded(&self, folders: Vec<String>) {
+        *write(&self.0.excluded) = folders;
+    }
+
     /// `opened` are the paths of files the user opens, most used first.
     pub fn search(&self, text: &str, opened: &[&str], limit: usize) -> Vec<Hit> {
+        let excluded = read(&self.0.excluded).clone();
+        if excluded.is_empty() {
+            return self.find(text, opened, limit);
+        }
+        // Ask for more, so filtering does not leave the list short.
+        let mut hits = self.find(text, opened, limit.saturating_mul(3));
+        hits.retain(|h| !exclude::is_excluded(&excluded, &h.path));
+        hits.truncate(limit);
+        hits
+    }
+
+    fn find(&self, text: &str, opened: &[&str], limit: usize) -> Vec<Hit> {
         // What the engine found, when Kit's index should add to it: it ran
         // out of time, or found nothing.
         let mut hits = Vec::new();

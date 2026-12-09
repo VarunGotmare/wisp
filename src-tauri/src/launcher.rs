@@ -25,6 +25,21 @@ const REINDEX_AFTER: Duration = Duration::from_secs(10 * 60);
 pub enum Slot {
     Launcher = 0,
     Color = 1,
+    BrightnessUp = 2,
+    BrightnessDown = 3,
+}
+
+impl Slot {
+    pub const ALL: [Slot; keyhook::SLOTS] = [
+        Slot::Launcher,
+        Slot::Color,
+        Slot::BrightnessUp,
+        Slot::BrightnessDown,
+    ];
+
+    fn from_index(i: usize) -> Slot {
+        Self::ALL.get(i).copied().unwrap_or(Slot::Launcher)
+    }
 }
 
 /// How a shortcut is being listened for.
@@ -54,9 +69,7 @@ impl Shortcuts {
             Binding::Failed(error) => Status::Failed {
                 error: error.clone(),
             },
-            Binding::Unbound => Status::Failed {
-                error: "not set".into(),
-            },
+            Binding::Unbound => Status::Unset,
         }
     }
 }
@@ -67,6 +80,8 @@ impl Shortcuts {
 pub enum Status {
     Active,
     Hook,
+    /// No keys chosen (only brightness shortcuts can be off).
+    Unset,
     Failed { error: String },
 }
 
@@ -76,10 +91,13 @@ pub fn hotkey_plugin() -> tauri::plugin::TauriPlugin<tauri::Wry> {
             if event.state() != ShortcutState::Pressed {
                 return;
             }
-            let color = app.try_state::<Shortcuts>().is_some_and(|s| {
-                matches!(&s.lock()[Slot::Color as usize], Binding::Registered(c) if c == shortcut)
+            let slot = app.try_state::<Shortcuts>().and_then(|s| {
+                let bindings = s.lock();
+                Slot::ALL.into_iter().find(
+                    |&slot| matches!(&bindings[slot as usize], Binding::Registered(c) if c == shortcut),
+                )
             });
-            run_shortcut(app, if color { Slot::Color } else { Slot::Launcher });
+            run_shortcut(app, slot.unwrap_or(Slot::Launcher));
         })
         .build()
 }
@@ -90,6 +108,8 @@ fn run_shortcut(app: &AppHandle, slot: Slot) {
         Slot::Launcher if crate::dock::focus_for_hotkey() => {}
         Slot::Launcher => toggle(app),
         Slot::Color => crate::pick_color(app),
+        Slot::BrightnessUp => crate::step_brightness(app, 1),
+        Slot::BrightnessDown => crate::step_brightness(app, -1),
     }
 }
 
@@ -98,11 +118,7 @@ pub fn setup_shortcuts(app: &AppHandle) {
     app.manage(Shortcuts::default());
     let app = app.clone();
     keyhook::init(move |slot| {
-        let slot = if slot == Slot::Color as usize {
-            Slot::Color
-        } else {
-            Slot::Launcher
-        };
+        let slot = Slot::from_index(slot);
         let handle = app.clone();
         let _ = app.run_on_main_thread(move || run_shortcut(&handle, slot));
     });
@@ -175,6 +191,17 @@ pub fn bind(app: &AppHandle, slot: Slot, hotkey: &str) -> Result<(), String> {
     }
 }
 
+/// Releases a shortcut's keys (used for turning a brightness shortcut off).
+pub fn unbind(app: &AppHandle, slot: Slot) {
+    let shortcuts = app.state::<Shortcuts>();
+    let old = shortcuts.lock()[slot as usize].clone();
+    if let Binding::Registered(shortcut) = old {
+        let _ = app.global_shortcut().unregister(shortcut);
+    }
+    let _ = keyhook::set(slot as usize, None);
+    shortcuts.lock()[slot as usize] = Binding::Unbound;
+}
+
 fn window(app: &AppHandle) -> Option<WebviewWindow> {
     app.get_webview_window(WINDOW)
 }
@@ -190,7 +217,11 @@ pub fn setup_window(app: &AppHandle) {
     appearance::apply_glass(&win);
     let handle = app.clone();
     win.on_window_event(move |event| match event {
-        WindowEvent::Resized(_) | WindowEvent::ScaleFactorChanged { .. } => appearance::resized(),
+        WindowEvent::Resized(_) | WindowEvent::ScaleFactorChanged { .. } => {
+            if let Some(win) = window(&handle) {
+                appearance::resized(&win);
+            }
+        }
         // Dismiss when the user clicks elsewhere, but not during a drag out.
         WindowEvent::Focused(false) if !pinned() && !dragout::active() => {
             // A button held down may be the start of a drag into the launcher.
@@ -250,7 +281,7 @@ pub fn fit(app: &AppHandle, height: f64) {
     let Some(win) = window(app) else { return };
     // The tolerance stops float noise (96.000008) adding a pixel row.
     let _ = win.set_size(LogicalSize::new(WIDTH, (height - 0.01).ceil()));
-    appearance::set_card(WIDTH, height);
+    appearance::set_card(&win, WIDTH, height);
 }
 
 pub fn toggle(app: &AppHandle) {
@@ -339,22 +370,6 @@ fn tray_icon(light: bool) -> tauri::Result<Image<'static>> {
     Image::from_bytes(tray_png(light, dpi))
 }
 
-/// While the tray flyout does not exist, a left click still opens the launcher.
-/// Set to `false` once the flyout window handles `tray-flyout-toggle` itself.
-const FLYOUT_FALLBACK_TO_LAUNCHER: bool = true;
-
-/// Left click on the tray icon.
-///
-/// TODO(flyout): the tray flyout (brightness and friends) listens for
-/// `tray-flyout-toggle` or replaces this function's body; then drop the
-/// fallback so the click no longer opens the launcher.
-pub fn tray_flyout_toggle(app: &AppHandle) {
-    let _ = app.emit("tray-flyout-toggle", ());
-    if FLYOUT_FALLBACK_TO_LAUNCHER {
-        show(app);
-    }
-}
-
 pub fn setup_tray(app: &AppHandle) -> tauri::Result<()> {
     let show_item = MenuItem::with_id(app, "show", "Show Kit", true, None::<&str>)?;
     let settings_item = MenuItem::with_id(app, "settings", "Settings…", true, None::<&str>)?;
@@ -368,10 +383,7 @@ pub fn setup_tray(app: &AppHandle) -> tauri::Result<()> {
         .show_menu_on_left_click(false)
         .on_menu_event(|app, event| match event.id.as_ref() {
             "show" => show(app),
-            "settings" => {
-                show(app);
-                let _ = app.emit_to(WINDOW, "launcher://open-settings", ());
-            }
+            "settings" => crate::settings_win::open(app, None),
             "quit" => app.exit(0),
             _ => {}
         })
@@ -379,10 +391,12 @@ pub fn setup_tray(app: &AppHandle) -> tauri::Result<()> {
             if let TrayIconEvent::Click {
                 button: MouseButton::Left,
                 button_state: MouseButtonState::Up,
+                rect,
+                position,
                 ..
             } = event
             {
-                tray_flyout_toggle(tray.app_handle());
+                crate::flyout::toggle(tray.app_handle(), Some((rect, position)));
             }
         });
     let tray = builder

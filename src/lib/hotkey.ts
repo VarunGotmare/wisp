@@ -20,8 +20,18 @@ export function hotkeyFromEvent(e: KeyboardEvent): string | null {
   return [...mods, e.code].join("+");
 }
 
+const KEY_NAMES: Record<string, string> = {
+  Super: "Win",
+  Shift: "⇧",
+  ArrowUp: "↑",
+  ArrowDown: "↓",
+  ArrowLeft: "←",
+  ArrowRight: "→",
+};
+
 export function formatHotkey(hotkey: string): string[] {
-  return hotkey.split("+").map((part) =>
-    part.replace(/^Key(?=[A-Z]$)/, "").replace(/^Digit(?=\d$)/, "").replace("Super", "Win"),
-  );
+  return hotkey
+    .split("+")
+    .filter(Boolean)
+    .map((part) => KEY_NAMES[part] ?? part.replace(/^Key(?=[A-Z]$)/, "").replace(/^Digit(?=\d$)/, ""));
 }

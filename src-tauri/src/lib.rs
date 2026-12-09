@@ -10,6 +10,7 @@
 //! - `color`      colour conversion, formats and pick history
 //! - `settings`   user settings (`settings.json`)
 //! - `launcher`   window show/hide/positioning, hotkey and tray
+//! - `flyout`     the tray flyout window; `settings_win` the Settings window
 //! - `dock/`      the search bar docked to file dialogs and Explorer
 //! - `win/`       Windows shell glue (launching, Store apps, icons)
 
@@ -17,11 +18,13 @@ mod brightness;
 mod color;
 mod dock;
 mod files;
+mod flyout;
 mod fuzzy;
 mod launcher;
 mod providers;
 mod search;
 mod settings;
+mod settings_win;
 mod usage;
 mod win;
 
@@ -32,10 +35,11 @@ use providers::apps::AppsProvider;
 use providers::files::FilesProvider;
 use providers::{
     brightness::BrightnessProvider, calc::CalcProvider, color::ColorProvider,
-    system::SystemProvider, web::WebSearchProvider, Action, Scope,
+    settings::SettingsProvider, system::SystemProvider, web::WebSearchProvider, Action, Scope,
 };
 use search::{Engine, ResultItem};
-use settings::Settings;
+use launcher::Slot;
+use settings::{Accent, Settings, Theme};
 use std::path::PathBuf;
 use std::sync::Mutex;
 use tauri::{AppHandle, Emitter, Manager, State};
@@ -80,13 +84,21 @@ fn run_action(
         Action::System { command } => win::shell::run_system(command),
         Action::Reveal { path } => win::shell::reveal(&path),
         Action::RunAsAdmin { path } => win::shell::run_as_admin(&path),
-        Action::IndexDrives => save_drive_index(&state, true),
+        Action::IndexDrives => save_drive_index(&app, &state, true),
         Action::PickColor => {
             pick_color(&app);
             Ok(())
         }
+        Action::ShowBrightness => {
+            flyout::show(&app, None);
+            Ok(())
+        }
+        Action::ShowSettings => {
+            settings_win::open(&app, None);
+            Ok(())
+        }
         // The UI opens the colour view itself.
-        Action::ShowColor { .. } | Action::ShowBrightness => Ok(()),
+        Action::ShowColor { .. } => Ok(()),
     };
     if result.is_ok() {
         state.engine.record_launch(&id, usage::now());
@@ -108,6 +120,7 @@ struct Picked {
 /// (Enter) copies it if wanted and shows it in the launcher.
 pub fn pick_color(app: &AppHandle) {
     launcher::hide(app);
+    flyout::hide(app);
     let app = app.clone();
     std::thread::spawn(move || {
         let state = app.state::<AppState>();
@@ -212,25 +225,95 @@ fn copy_color(
     Ok(())
 }
 
+/// Saves the settings and tells every window (they apply changes live).
+fn commit(app: &AppHandle, state: &AppState, settings: &Settings) -> Result<(), String> {
+    settings
+        .save(&state.settings_path)
+        .map_err(|e| e.to_string())?;
+    let _ = app.emit("settings://changed", settings);
+    Ok(())
+}
+
 #[tauri::command]
 fn set_color_options(
     format: color::Format,
     auto_copy: bool,
+    app: AppHandle,
     state: State<'_, AppState>,
 ) -> Result<Settings, String> {
     let mut settings = state.settings.lock().map_err(|e| e.to_string())?;
     settings.color_format = format;
     settings.color_auto_copy = auto_copy;
-    settings
-        .save(&state.settings_path)
-        .map_err(|e| e.to_string())?;
+    commit(&app, &state, &settings)?;
     Ok(settings.clone())
 }
 
+#[tauri::command]
+fn set_appearance(
+    theme: Theme,
+    accent: Accent,
+    app: AppHandle,
+    state: State<'_, AppState>,
+) -> Result<Settings, String> {
+    let mut settings = state.settings.lock().map_err(|e| e.to_string())?;
+    settings.theme = theme;
+    settings.accent = accent;
+    commit(&app, &state, &settings)?;
+    Ok(settings.clone())
+}
+
+#[tauri::command]
+fn set_brightness_options(
+    linked: bool,
+    step: u32,
+    app: AppHandle,
+    state: State<'_, AppState>,
+) -> Result<Settings, String> {
+    let mut settings = state.settings.lock().map_err(|e| e.to_string())?;
+    settings.brightness_linked = linked;
+    settings.brightness_step = step.clamp(1, 50);
+    commit(&app, &state, &settings)?;
+    Ok(settings.clone())
+}
+
+/// Folders (or `**\name` patterns) kept out of file results.
+#[tauri::command]
+fn set_excluded_folders(
+    folders: Vec<String>,
+    app: AppHandle,
+    state: State<'_, AppState>,
+) -> Result<Settings, String> {
+    let mut seen = std::collections::HashSet::new();
+    let folders: Vec<String> = folders
+        .into_iter()
+        .map(|f| f.trim().to_string())
+        .filter(|f| !f.is_empty() && seen.insert(f.to_lowercase()))
+        .collect();
+    let mut settings = state.settings.lock().map_err(|e| e.to_string())?;
+    state.files.set_excluded(folders.clone());
+    settings.excluded_folders = folders;
+    commit(&app, &state, &settings)?;
+    Ok(settings.clone())
+}
+
+#[tauri::command]
+fn autostart_enabled() -> bool {
+    win::autostart::is_enabled()
+}
+
+#[tauri::command]
+fn set_autostart(enabled: bool) -> Result<bool, String> {
+    win::autostart::set(enabled)?;
+    Ok(win::autostart::is_enabled())
+}
+
 #[derive(serde::Serialize)]
+#[serde(rename_all = "camelCase")]
 struct ShortcutStatus {
     launcher: launcher::Status,
     color: launcher::Status,
+    brightness_up: launcher::Status,
+    brightness_down: launcher::Status,
 }
 
 #[tauri::command]
@@ -238,7 +321,65 @@ fn shortcut_status(shortcuts: State<'_, launcher::Shortcuts>) -> ShortcutStatus 
     ShortcutStatus {
         launcher: shortcuts.status(launcher::Slot::Launcher),
         color: shortcuts.status(launcher::Slot::Color),
+        brightness_up: shortcuts.status(launcher::Slot::BrightnessUp),
+        brightness_down: shortcuts.status(launcher::Slot::BrightnessDown),
     }
+}
+
+fn slot_hotkey(settings: &Settings, slot: Slot) -> &str {
+    match slot {
+        Slot::Launcher => &settings.hotkey,
+        Slot::Color => &settings.color_hotkey,
+        Slot::BrightnessUp => &settings.brightness_up_hotkey,
+        Slot::BrightnessDown => &settings.brightness_down_hotkey,
+    }
+}
+
+fn slot_hotkey_mut(settings: &mut Settings, slot: Slot) -> &mut String {
+    match slot {
+        Slot::Launcher => &mut settings.hotkey,
+        Slot::Color => &mut settings.color_hotkey,
+        Slot::BrightnessUp => &mut settings.brightness_up_hotkey,
+        Slot::BrightnessDown => &mut settings.brightness_down_hotkey,
+    }
+}
+
+/// Fails when another Kit shortcut already uses these keys.
+fn ensure_distinct(settings: &Settings, slot: Slot, new: &str) -> Result<(), String> {
+    let new = launcher::parse_hotkey(new)?;
+    let clash = Slot::ALL
+        .into_iter()
+        .filter(|&other| other != slot)
+        .map(|other| slot_hotkey(settings, other))
+        .any(|other| !other.is_empty() && launcher::parse_hotkey(other).ok() == Some(new));
+    if clash {
+        return Err("That shortcut is already used by Kit".into());
+    }
+    Ok(())
+}
+
+/// Registers the new shortcut (keeping the old one if it fails) and saves it.
+/// Empty turns a brightness shortcut off.
+fn rebind(
+    app: &AppHandle,
+    state: &AppState,
+    slot: Slot,
+    hotkey: String,
+) -> Result<Settings, String> {
+    let mut settings = state.settings.lock().map_err(|e| e.to_string())?;
+    if hotkey.trim().is_empty() {
+        if matches!(slot, Slot::Launcher | Slot::Color) {
+            return Err("This shortcut cannot be empty".into());
+        }
+        launcher::unbind(app, slot);
+    } else {
+        ensure_distinct(&settings, slot, &hotkey)?;
+        // Choosing the same keys again retries `RegisterHotKey`.
+        launcher::bind(app, slot, &hotkey)?;
+    }
+    *slot_hotkey_mut(&mut settings, slot) = hotkey.trim().to_string();
+    commit(app, state, &settings)?;
+    Ok(settings.clone())
 }
 
 #[tauri::command]
@@ -247,22 +388,30 @@ fn set_color_hotkey(
     app: AppHandle,
     state: State<'_, AppState>,
 ) -> Result<Settings, String> {
-    let mut settings = state.settings.lock().map_err(|e| e.to_string())?;
-    ensure_distinct(&hotkey, &settings.hotkey)?;
-    // Choosing the same keys again retries `RegisterHotKey`.
-    launcher::bind(&app, launcher::Slot::Color, &hotkey)?;
-    settings.color_hotkey = hotkey;
-    settings
-        .save(&state.settings_path)
-        .map_err(|e| e.to_string())?;
-    Ok(settings.clone())
+    rebind(&app, &state, Slot::Color, hotkey)
 }
 
-fn ensure_distinct(new: &str, other: &str) -> Result<(), String> {
-    if Some(launcher::parse_hotkey(new)?) == launcher::parse_hotkey(other).ok() {
-        return Err("That shortcut is already used by Kit".into());
+#[tauri::command]
+fn set_brightness_hotkey(
+    up: bool,
+    hotkey: String,
+    app: AppHandle,
+    state: State<'_, AppState>,
+) -> Result<Settings, String> {
+    let slot = if up { Slot::BrightnessUp } else { Slot::BrightnessDown };
+    rebind(&app, &state, slot, hotkey)
+}
+
+/// Raises (`1`) or lowers (`-1`) every monitor by the configured step.
+pub fn step_brightness(app: &AppHandle, direction: i32) {
+    let step = app
+        .try_state::<AppState>()
+        .and_then(|s| s.settings.lock().ok().map(|s| s.brightness_step))
+        .unwrap_or(settings::DEFAULT_BRIGHTNESS_STEP)
+        .clamp(1, 50) as i32;
+    if let Some(brightness) = app.try_state::<Brightness>() {
+        brightness.adjust_all(direction * step);
     }
-    Ok(())
 }
 
 /// Drags a result into another app; hides the launcher once it is dropped.
@@ -295,12 +444,10 @@ async fn start_drag(
 }
 
 /// Saves the choice and starts or stops the elevated indexer.
-fn save_drive_index(state: &AppState, enabled: bool) -> Result<(), String> {
+fn save_drive_index(app: &AppHandle, state: &AppState, enabled: bool) -> Result<(), String> {
     let mut settings = state.settings.lock().map_err(|e| e.to_string())?;
     settings.full_drive_index = enabled;
-    settings
-        .save(&state.settings_path)
-        .map_err(|e| e.to_string())?;
+    commit(app, state, &settings)?;
     state.files.set_full_drive_index(enabled);
     Ok(())
 }
@@ -308,20 +455,23 @@ fn save_drive_index(state: &AppState, enabled: bool) -> Result<(), String> {
 #[tauri::command]
 fn set_files_backend(
     backend: FilesBackend,
+    app: AppHandle,
     state: State<'_, AppState>,
 ) -> Result<Settings, String> {
     let mut settings = state.settings.lock().map_err(|e| e.to_string())?;
     settings.files_backend = backend;
-    settings
-        .save(&state.settings_path)
-        .map_err(|e| e.to_string())?;
+    commit(&app, &state, &settings)?;
     state.files.set_backend(backend, settings.full_drive_index);
     Ok(settings.clone())
 }
 
 #[tauri::command]
-fn set_drive_index(enabled: bool, state: State<'_, AppState>) -> Result<Settings, String> {
-    save_drive_index(&state, enabled)?;
+fn set_drive_index(
+    enabled: bool,
+    app: AppHandle,
+    state: State<'_, AppState>,
+) -> Result<Settings, String> {
+    save_drive_index(&app, &state, enabled)?;
     Ok(get_settings(state))
 }
 
@@ -402,21 +552,98 @@ fn get_settings(state: State<'_, AppState>) -> Settings {
     state.settings.lock().map(|s| s.clone()).unwrap_or_default()
 }
 
-/// Registers the new hotkey (keeping the old one if it fails) and saves it.
 #[tauri::command]
 fn set_hotkey(
     hotkey: String,
     app: AppHandle,
     state: State<'_, AppState>,
 ) -> Result<Settings, String> {
-    let mut settings = state.settings.lock().map_err(|e| e.to_string())?;
-    ensure_distinct(&hotkey, &settings.color_hotkey)?;
-    launcher::bind(&app, launcher::Slot::Launcher, &hotkey)?;
-    settings.hotkey = hotkey;
-    settings
-        .save(&state.settings_path)
+    rebind(&app, &state, Slot::Launcher, hotkey)
+}
+
+/// Every option back to its default. The launch-at-sign-in choice and the
+/// recent picks are left as they are.
+#[tauri::command(async)]
+fn reset_settings(app: AppHandle, state: State<'_, AppState>) -> Result<Settings, String> {
+    let defaults = Settings::default();
+    let mut problems = Vec::new();
+    {
+        let mut settings = state.settings.lock().map_err(|e| e.to_string())?;
+        *settings = defaults.clone();
+    }
+    for slot in Slot::ALL {
+        let keys = slot_hotkey(&defaults, slot);
+        if let Err(e) = launcher::bind(&app, slot, keys) {
+            problems.push(e);
+        }
+    }
+    state.files.set_backend(defaults.files_backend, defaults.full_drive_index);
+    state.files.set_excluded(Vec::new());
+    dock::apply_options(&defaults);
+    commit(&app, &state, &defaults)?;
+    if problems.is_empty() {
+        Ok(defaults)
+    } else {
+        Err(problems.join("; "))
+    }
+}
+
+/// Opens the launcher from the flyout.
+#[tauri::command]
+fn open_launcher(app: AppHandle) {
+    flyout::hide(&app);
+    launcher::show(&app);
+}
+
+#[tauri::command]
+fn quit_app(app: AppHandle) {
+    app.exit(0);
+}
+
+/// Copies a recent pick in the default format; the history keeps its order.
+#[tauri::command]
+fn copy_color_text(
+    hex: String,
+    app: AppHandle,
+    state: State<'_, AppState>,
+) -> Result<String, String> {
+    let rgb = color::parse(&hex).ok_or("Not a colour")?;
+    let format = state.settings.lock().map(|s| s.color_format).unwrap_or_default();
+    let text = rgb.format(format);
+    app.clipboard()
+        .write_text(text.clone())
         .map_err(|e| e.to_string())?;
-    Ok(settings.clone())
+    Ok(text)
+}
+
+#[tauri::command]
+fn copy_text(text: String, app: AppHandle) -> Result<(), String> {
+    app.clipboard().write_text(text).map_err(|e| e.to_string())
+}
+
+const REPOSITORY: &str = "https://github.com/VarunGotmare/kit";
+
+#[tauri::command]
+fn open_repository() -> Result<(), String> {
+    win::shell::shell_open(REPOSITORY)
+}
+
+#[derive(serde::Serialize)]
+#[serde(rename_all = "camelCase")]
+struct AppInfo {
+    version: String,
+    install_dir: String,
+}
+
+#[tauri::command]
+fn app_info(app: AppHandle) -> AppInfo {
+    AppInfo {
+        version: app.package_info().version.to_string(),
+        install_dir: std::env::current_exe()
+            .ok()
+            .and_then(|exe| exe.parent().map(|p| p.display().to_string()))
+            .unwrap_or_default(),
+    }
 }
 
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
@@ -428,6 +655,7 @@ pub fn run() {
         }))
         .plugin(launcher::hotkey_plugin())
         .plugin(tauri_plugin_clipboard_manager::init())
+        .plugin(tauri_plugin_dialog::init())
         .setup(|app| {
             let app_data = app.path().app_data_dir()?;
             let config_dir = app.path().app_config_dir()?;
@@ -456,11 +684,13 @@ pub fn run() {
                     settings.files_backend,
                 ),
             };
+            files.set_excluded(settings.excluded_folders.clone());
             let engine = Engine::new(
                 vec![
                     Box::new(CalcProvider),
                     Box::new(apps.clone()),
                     Box::new(SystemProvider),
+                    Box::new(SettingsProvider),
                     Box::new(BrightnessProvider),
                     Box::new(ColorProvider),
                     Box::new(FilesProvider(files.clone())),
@@ -482,6 +712,16 @@ pub fn run() {
                 log::warn!("colour picker shortcut: {e}");
                 eprintln!("colour picker shortcut: {e}");
             }
+            // Off when empty; Settings shows why one does not work.
+            for slot in [Slot::BrightnessUp, Slot::BrightnessDown] {
+                let keys = slot_hotkey(&settings, slot);
+                if keys.is_empty() {
+                    continue;
+                }
+                if let Err(e) = bind(slot, keys) {
+                    log::warn!("brightness shortcut {keys}: {e}");
+                }
+            }
             let emitter = app.handle().clone();
             app.manage(Brightness::start(move |monitors| {
                 let _ = emitter.emit("brightness://changed", monitors);
@@ -502,7 +742,14 @@ pub fn run() {
                 .map(|s| s.clone())
                 .unwrap_or_default();
             dock::setup(app.handle(), &dock_settings, &data_dir)?;
+            flyout::setup(app.handle())?;
             launcher::setup_tray(app.handle())?;
+            // Debug builds only: open Settings at startup (`KIT_DEV_SETTINGS=<section>`).
+            if cfg!(debug_assertions) {
+                if let Some(section) = std::env::var_os("KIT_DEV_SETTINGS") {
+                    settings_win::open(app.handle(), section.to_str().filter(|s| !s.is_empty()));
+                }
+            }
             // Debug builds only: show at startup and stay open, so the window
             // can be checked without sending keystrokes.
             if launcher::pinned() {
@@ -534,6 +781,22 @@ pub fn run() {
             copy_color,
             set_color_options,
             set_color_hotkey,
+            set_brightness_hotkey,
+            set_brightness_options,
+            set_appearance,
+            set_excluded_folders,
+            autostart_enabled,
+            set_autostart,
+            reset_settings,
+            open_launcher,
+            quit_app,
+            copy_color_text,
+            copy_text,
+            open_repository,
+            app_info,
+            flyout::flyout_fit,
+            flyout::flyout_hide,
+            settings_win::open_settings,
             shortcut_status,
             dock::dock_search,
             dock::dock_list,

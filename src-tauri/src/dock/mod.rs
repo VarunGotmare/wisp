@@ -7,8 +7,9 @@
 //! - `win`       the event-hook thread and the bar window's placement
 //! - `nav`       dialog and Explorer navigation (window messages and COM)
 //!
-//! The bar is one frameless Tauri window (`dock`) that follows whichever target
-//! is in front and hides when none is.
+//! The bar is one frameless Tauri window (`dock`) that follows the file dialog in
+//! front and hides when none is. In File Explorer it only comes up when the
+//! activation key is pressed, in the window it was pressed in.
 
 pub mod classify;
 #[cfg(windows)]

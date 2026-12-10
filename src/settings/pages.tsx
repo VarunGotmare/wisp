@@ -354,7 +354,7 @@ export function Explorer({ ctx }: { ctx: Ctx }) {
 
       <Group title="Where it appears">
         <Panel>
-          <Row icon={FolderOpenIcon} cat="c-app" label="In File Explorer" help="Adds the bar to the corner of the folder you're looking at.">
+          <Row icon={FolderOpenIcon} cat="c-app" label="In File Explorer" help="Press the activation key in a folder to bring up the bar there.">
             <Switch on={s.explorerBar.enabled} label="Enable in Explorer" onChange={(on) => setDock(s.dialogBar.enabled, on, key)} />
           </Row>
           <Row icon={AppWindowIcon} cat="c-app" label="In file dialogs" help="Open, Save and Browse windows in any app.">

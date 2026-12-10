@@ -26,6 +26,8 @@
     "allow-brightness-list",
     "allow-brightness-set",
     "allow-brightness-set-all",
+    "allow-hdr-list",
+    "allow-hdr-set",
     "allow-set-brightness-options"
   ]
 }

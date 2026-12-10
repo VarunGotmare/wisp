@@ -10,6 +10,7 @@ import type {
   ColorInfo,
   FilesBackend,
   IndexStatus,
+  HdrInfo,
   Monitor,
   Picked,
   ResultItem,
@@ -52,6 +53,9 @@ export const api = {
   brightnessSet: (id: string, value: number) => invoke<void>("brightness_set", { id, value }),
   /** `value` is a percentage of each monitor's range. */
   brightnessSetAll: (value: number) => invoke<void>("brightness_set_all", { value }),
+  /** HDR state of the monitors that support it, by brightness monitor id. */
+  hdrList: () => invoke<HdrInfo[]>("hdr_list"),
+  hdrSet: (id: string, on: boolean) => invoke<void>("hdr_set", { id, on }),
   setBrightnessHotkey: (up: boolean, hotkey: string) =>
     invoke<Settings>("set_brightness_hotkey", { up, hotkey }),
   setBrightnessOptions: (linked: boolean, step: number) =>

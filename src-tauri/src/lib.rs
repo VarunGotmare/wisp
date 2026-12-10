@@ -210,6 +210,19 @@ fn brightness_set_all(value: u32, brightness: State<'_, Brightness>) {
     brightness.set_all(value);
 }
 
+/// HDR state of each monitor that supports it, by brightness monitor id.
+#[tauri::command]
+fn hdr_list(brightness: State<'_, Brightness>) -> Vec<brightness::hdr::HdrInfo> {
+    let ids: Vec<String> = brightness.list().into_iter().map(|m| m.id).collect();
+    brightness::hdr::list(&ids)
+}
+
+/// Turns HDR on or off on the display of brightness monitor `id`.
+#[tauri::command]
+fn hdr_set(id: String, on: bool) -> Result<(), String> {
+    brightness::hdr::set(&id, on)
+}
+
 #[tauri::command]
 fn color_info(input: String) -> Option<color::Info> {
     color::parse(&input).map(color::info)
@@ -834,6 +847,8 @@ pub fn run() {
             brightness_list,
             brightness_set,
             brightness_set_all,
+            hdr_list,
+            hdr_set,
             color_info,
             color_from_hsl,
             color_history,

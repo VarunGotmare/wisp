@@ -8,6 +8,8 @@
 mod coalesce;
 #[cfg(windows)]
 mod sys;
+#[cfg(windows)]
+pub mod hdr;
 
 use coalesce::Coalescer;
 use serde::Serialize;

@@ -29,9 +29,7 @@ type Click = (tauri::Rect, PhysicalPosition<f64>);
 struct State {
     /// Logical height of the card, as the page reports it.
     height: Mutex<f64>,
-    /// Where the tray icon was, to keep the card next to it as it resizes.
-    icon: Mutex<Option<Px>>,
-    /// The monitor the card is on.
+    /// A point on the monitor the card is on (the tray click).
     cursor: Mutex<Option<(i32, i32)>>,
     blurred_at: Mutex<Option<Instant>>,
 }
@@ -133,24 +131,11 @@ pub fn toggle(app: &AppHandle, click: Option<Click>) {
 pub fn show(app: &AppHandle, click: Option<Click>) {
     let Some(win) = window(app) else { return };
     let state = app.state::<State>();
-    let (icon, cursor) = match click {
-        Some((rect, at)) => {
-            let scale = win.scale_factor().unwrap_or(1.0);
-            let pos = rect.position.to_physical::<i32>(scale);
-            let size = rect.size.to_physical::<i32>(scale);
-            (
-                Some(Px {
-                    left: pos.x,
-                    top: pos.y,
-                    right: pos.x + size.width,
-                    bottom: pos.y + size.height,
-                }),
-                Some((at.x as i32, at.y as i32)),
-            )
-        }
-        None => (None, win.cursor_position().ok().map(|c| (c.x as i32, c.y as i32))),
+    // The click is on the tray, so its monitor is the one with that taskbar.
+    let cursor = match click {
+        Some((_, at)) => Some((at.x as i32, at.y as i32)),
+        None => win.cursor_position().ok().map(|c| (c.x as i32, c.y as i32)),
     };
-    *lock(&state.icon) = icon;
     *lock(&state.cursor) = cursor;
     crate::trace::mark("flyout", "show() entered");
     let at = card_position(&win, app);
@@ -185,7 +170,7 @@ pub fn fit(app: &AppHandle, height: f64) {
     }
 }
 
-/// Where the card goes (physical px), next to the tray icon.
+/// Where the card goes (physical px): the corner of the tray's work area.
 fn card_position(win: &WebviewWindow, app: &AppHandle) -> Option<(i32, i32)> {
     let state = app.state::<State>();
     let cursor = *lock(&state.cursor);
@@ -214,13 +199,7 @@ fn card_position(win: &WebviewWindow, app: &AppHandle) -> Option<(i32, i32)> {
         (WIDTH * scale).round() as i32,
         ((height - 0.01).ceil() * scale).round() as i32,
     );
-    let at = position(
-        &px(m.work_area()),
-        &monitor_rect,
-        *lock(&state.icon),
-        size,
-        (GAP * scale).round() as i32,
-    );
+    let at = position(&px(m.work_area()), &monitor_rect, size, (GAP * scale).round() as i32);
     Some(at)
 }
 
@@ -233,42 +212,25 @@ pub struct Px {
     pub bottom: i32,
 }
 
-/// Top-left corner of a card of `size`, next to the taskbar. The taskbar is
-/// wherever the work area stops short of the monitor; the card sits `gap`
-/// clear of it, lined up with the tray icon when there is one.
-pub fn position(
-    work: &Px,
-    monitor: &Px,
-    icon: Option<Px>,
-    size: (i32, i32),
-    gap: i32,
-) -> (i32, i32) {
+/// Top-left corner of a card of `size`, where Windows 11 puts its own
+/// flyouts: in the work area's corner by the taskbar's right (or bottom) end,
+/// `gap` clear of the taskbar and of the screen edge. The taskbar is wherever
+/// the work area stops short of the monitor.
+pub fn position(work: &Px, monitor: &Px, size: (i32, i32), gap: i32) -> (i32, i32) {
     let (w, h) = size;
-    // `hi` wins over `lo` only when the card does not fit at all.
+    // `lo` wins over `hi` when the card does not fit: its top stays on screen.
     let clamp = |v: i32, lo: i32, hi: i32| v.min(hi).max(lo);
-    // Along a horizontal taskbar: right edge on the icon's, else the corner.
-    let along_x = clamp(
-        icon.map_or(work.right, |i| i.right) - w,
-        work.left + gap,
-        work.right - w - gap,
-    );
-    // Along a vertical one: bottom edge on the icon's.
-    let along_y = clamp(
-        icon.map_or(work.bottom, |i| i.bottom) - h,
-        work.top + gap,
-        work.bottom - h - gap,
-    );
+    let right = clamp(work.right - w - gap, work.left + gap, work.right);
+    let bottom = clamp(work.bottom - h - gap, work.top + gap, work.bottom);
     if work.left > monitor.left {
         // Taskbar on the left.
-        (work.left + gap, along_y)
-    } else if work.right < monitor.right {
-        (work.right - w - gap, along_y)
+        (work.left + gap, bottom)
     } else if work.top > monitor.top {
         // Taskbar on top.
-        (along_x, work.top + gap)
+        (right, work.top + gap)
     } else {
-        // Bottom, or hidden (then the work area is the whole monitor).
-        (along_x, clamp(work.bottom - h - gap, work.top + gap, work.bottom))
+        // Bottom, right, or hidden (then the work area is the whole monitor).
+        (right, bottom)
     }
 }
 
@@ -294,53 +256,42 @@ mod tests {
     }
 
     #[test]
-    fn bottom_taskbar_puts_the_card_above_it_at_the_icon() {
-        let icon = Px { left: 1700, top: 1040, right: 1724, bottom: 1076 };
-        let at = position(&work(0, 0, 1920, 1032), &MONITOR, Some(icon), SIZE, 12);
-        assert_eq!(at, (1724 - 372, 1032 - 600 - 12));
-    }
-
-    #[test]
-    fn the_card_stays_on_screen_when_the_icon_is_far_left() {
-        let icon = Px { left: 10, top: 1040, right: 34, bottom: 1076 };
-        let at = position(&work(0, 0, 1920, 1032), &MONITOR, Some(icon), SIZE, 12);
-        assert_eq!(at.0, 12);
-    }
-
-    #[test]
-    fn no_icon_means_the_corner() {
-        let at = position(&work(0, 0, 1920, 1032), &MONITOR, None, SIZE, 12);
+    fn bottom_taskbar_puts_the_card_in_the_corner_above_it() {
+        let at = position(&work(0, 0, 1920, 1032), &MONITOR, SIZE, 12);
         assert_eq!(at, (1920 - 372 - 12, 1032 - 600 - 12));
     }
 
     #[test]
     fn top_taskbar_hangs_the_card_below_it() {
-        let icon = Px { left: 1800, top: 4, right: 1824, bottom: 40 };
-        let at = position(&work(0, 48, 1920, 1080), &MONITOR, Some(icon), SIZE, 12);
-        assert_eq!(at, (1824 - 372, 48 + 12));
+        let at = position(&work(0, 48, 1920, 1080), &MONITOR, SIZE, 12);
+        assert_eq!(at, (1920 - 372 - 12, 48 + 12));
     }
 
     #[test]
-    fn side_taskbars_put_the_card_beside_them() {
-        let icon = Px { left: 4, top: 1000, right: 40, bottom: 1030 };
-        let left = position(&work(52, 0, 1920, 1080), &MONITOR, Some(icon), SIZE, 12);
-        assert_eq!(left, (52 + 12, 1030 - 600));
-        let icon = Px { left: 1880, top: 1000, right: 1916, bottom: 1030 };
-        let right = position(&work(0, 0, 1868, 1080), &MONITOR, Some(icon), SIZE, 12);
-        assert_eq!(right, (1868 - 372 - 12, 1030 - 600));
+    fn side_taskbars_put_the_card_beside_them_at_the_bottom() {
+        let left = position(&work(52, 0, 1920, 1080), &MONITOR, SIZE, 12);
+        assert_eq!(left, (52 + 12, 1080 - 600 - 12));
+        let right = position(&work(0, 0, 1868, 1080), &MONITOR, SIZE, 12);
+        assert_eq!(right, (1868 - 372 - 12, 1080 - 600 - 12));
     }
 
     #[test]
     fn a_card_taller_than_the_screen_starts_at_the_top() {
-        let at = position(&work(0, 0, 1920, 500), &Px { bottom: 540, ..MONITOR }, None, SIZE, 12);
+        let at = position(&work(0, 0, 1920, 500), &Px { bottom: 540, ..MONITOR }, SIZE, 12);
         assert_eq!(at.1, 12);
     }
 
     #[test]
     fn a_second_monitor_is_placed_in_its_own_coordinates() {
         let second = Px { left: 1920, top: 0, right: 3840, bottom: 1080 };
-        let icon = Px { left: 3700, top: 1040, right: 3724, bottom: 1076 };
-        let at = position(&work(1920, 0, 3840, 1032), &second, Some(icon), SIZE, 12);
-        assert_eq!(at, (3724 - 372, 1032 - 600 - 12));
+        let at = position(&work(1920, 0, 3840, 1032), &second, SIZE, 12);
+        assert_eq!(at, (3840 - 372 - 12, 1032 - 600 - 12));
+    }
+
+    #[test]
+    fn scaled_gaps_stay_in_physical_pixels() {
+        // 150%: the card and the 12px gap are both scaled before placing.
+        let at = position(&work(0, 0, 2880, 1548), &Px { right: 2880, bottom: 1620, ..MONITOR }, (558, 900), 18);
+        assert_eq!(at, (2880 - 558 - 18, 1548 - 900 - 18));
     }
 }

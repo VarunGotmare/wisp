@@ -16,7 +16,7 @@ use windows::Win32::Devices::Display::{
     DISPLAYCONFIG_SOURCE_DEVICE_NAME, DISPLAYCONFIG_TARGET_DEVICE_NAME, PHYSICAL_MONITOR,
     QDC_ONLY_ACTIVE_PATHS,
 };
-use windows::Win32::Foundation::{ERROR_NOT_FOUND, ERROR_SUCCESS, HANDLE, LPARAM, RECT};
+use windows::Win32::Foundation::{ERROR_NOT_FOUND, ERROR_SUCCESS, HANDLE, LPARAM, LUID, RECT};
 use windows::Win32::Graphics::Gdi::{
     EnumDisplayMonitors, GetMonitorInfoW, HDC, HMONITOR, MONITORINFOEXW,
 };
@@ -37,13 +37,16 @@ const TRIES: u32 = 3;
 const RETRY_PAUSE: Duration = Duration::from_millis(40);
 
 /// A monitor from the display configuration.
-struct Target {
+pub(super) struct Target {
     /// `\\.\DISPLAY1`, to match the monitor handle.
     gdi_name: String,
     name: String,
     /// Stable device path of the monitor.
-    path: String,
-    internal: bool,
+    pub(super) path: String,
+    pub(super) internal: bool,
+    /// Adapter and target id, to address it with `DisplayConfig*DeviceInfo`.
+    pub(super) adapter: LUID,
+    pub(super) target_id: u32,
 }
 
 struct Ddc {
@@ -307,7 +310,7 @@ fn physical_monitors(monitor: HMONITOR) -> Vec<(HANDLE, String)> {
 }
 
 /// Friendly names, device paths and internal/external, per active display.
-fn display_targets() -> Vec<Target> {
+pub(super) fn display_targets() -> Vec<Target> {
     let (mut paths_n, mut modes_n) = (0u32, 0u32);
     // SAFETY: plain out parameters.
     if unsafe { GetDisplayConfigBufferSizes(QDC_ONLY_ACTIVE_PATHS, &mut paths_n, &mut modes_n) }
@@ -360,6 +363,8 @@ fn display_targets() -> Vec<Target> {
                 internal: tech == DISPLAYCONFIG_OUTPUT_TECHNOLOGY_INTERNAL
                     || tech == DISPLAYCONFIG_OUTPUT_TECHNOLOGY_DISPLAYPORT_EMBEDDED
                     || tech == DISPLAYCONFIG_OUTPUT_TECHNOLOGY_UDI_EMBEDDED,
+                adapter: path.targetInfo.adapterId,
+                target_id: path.targetInfo.id,
             })
         })
         .collect()

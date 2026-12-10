@@ -100,6 +100,12 @@ export interface Monitor {
   supported: boolean;
 }
 
+/** HDR on a monitor that supports it; `id` is the brightness monitor id. */
+export interface HdrInfo {
+  id: string;
+  enabled: boolean;
+}
+
 /** What the docked bar sits on. */
 export type DockKind = "dialog" | "explorer";
 

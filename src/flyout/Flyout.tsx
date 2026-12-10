@@ -40,6 +40,19 @@ export default function Flyout() {
   const [index, setIndex] = useState<IndexStatus | null>(null);
   const [version, setVersion] = useState("");
   const shell = useRef<HTMLDivElement>(null);
+  /** HDR on/off by monitor id, only for monitors that support it. */
+  const [hdr, setHdr] = useState<Record<string, boolean>>({});
+
+  const toggleHdr = (id: string, on: boolean) => {
+    setHdr((h) => ({ ...h, [id]: on }));
+    api.hdrSet(id, on).then(
+      () => setProblem(null),
+      (e) => {
+        setHdr((h) => ({ ...h, [id]: !on }));
+        setProblem(String(e));
+      },
+    );
+  };
 
   const refresh = useCallback(() => {
     api.colorHistory().then((list) => {
@@ -49,8 +62,10 @@ export default function Flyout() {
     }, () => {});
     api.indexStatus().then(setIndex, () => {});
     reload();
-    // The first slider answers to the arrow keys straight away.
-    requestAnimationFrame(() => shell.current?.querySelector<HTMLInputElement>("input[type=range]:not(:disabled)")?.focus());
+    api.hdrList().then(
+      (list) => setHdr(Object.fromEntries(list.map((h) => [h.id, h.enabled]))),
+      () => setHdr({}),
+    );
   }, [reload]);
 
   useEffect(() => {
@@ -242,6 +257,8 @@ export default function Flyout() {
                 note={noteFor(m, i)}
                 value={percent(m)}
                 disabled={!m.supported}
+                hdr={hdr[m.id]}
+                onHdr={(on) => toggleHdr(m.id, on)}
                 onChange={(v) => setOne(m, v)}
                 onDrag={(on) => drag(m.id, on)}
               />
@@ -295,10 +312,13 @@ interface MonitorProps {
   disabled?: boolean;
   onChange: (pct: number) => void;
   onDrag?: (on: boolean) => void;
+  /** HDR on or off; leave out when the monitor has no HDR. */
+  hdr?: boolean;
+  onHdr?: (on: boolean) => void;
 }
 
 /** One fat slider (the fill grows from the left; the sun sits inside it). */
-function Monitor({ name, note, value, disabled, onChange, onDrag }: MonitorProps) {
+function Monitor({ name, note, value, disabled, hdr, onHdr, onChange, onDrag }: MonitorProps) {
   // While dragging, the fill follows the pointer with no easing.
   const [dragging, setDragging] = useState(false);
   const hold = (on: boolean) => {
@@ -311,6 +331,18 @@ function Monitor({ name, note, value, disabled, onChange, onDrag }: MonitorProps
         <MonitorIcon />
         <b>{name}</b>
         <em>{note}</em>
+        {hdr !== undefined && (
+          <span className={`hdr${hdr ? " on" : ""}`}>
+            HDR
+            <button
+              className="switch sm"
+              role="switch"
+              aria-checked={hdr}
+              aria-label={`${name} HDR`}
+              onClick={() => onHdr?.(!hdr)}
+            />
+          </span>
+        )}
         <span className="pct">{disabled ? "n/a" : `${value}%`}</span>
       </div>
       <div className={`fat${dragging ? " dragging" : ""}`} style={{ "--v": value } as React.CSSProperties}>

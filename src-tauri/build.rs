@@ -18,6 +18,8 @@ const COMMANDS: &[&str] = &[
     "brightness_list",
     "brightness_set",
     "brightness_set_all",
+    "hdr_list",
+    "hdr_set",
     "color_info",
     "color_from_hsl",
     "color_history",

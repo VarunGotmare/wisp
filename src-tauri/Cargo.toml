@@ -1,6 +1,6 @@
 [package]
 name = "wisp"
-version = "0.2.0"
+version = "0.2.1"
 description = "Wisp: an all-in-one keyboard launcher and toolkit for Windows"
 edition = "2021"
 license = "MIT"

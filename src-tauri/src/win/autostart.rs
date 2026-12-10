@@ -74,16 +74,27 @@ mod imp {
         }
     }
 
-    /// Whether a Run value is Kit's (the old app's exe), judged by the file it starts.
-    pub fn is_kit_command(command: &str) -> bool {
-        let program = program_of(command).replace('/', "\\").to_lowercase();
-        program.rsplit('\\').next() == Some("kit.exe")
+    /// Where Kit (the app's name before Wisp) was installed:
+    /// `<Program Files>\Kit\kit.exe`. Program Files is asked of Windows, not read
+    /// from an environment variable.
+    fn legacy_exe() -> Option<String> {
+        use windows::Win32::UI::Shell::FOLDERID_ProgramFiles;
+        let path = crate::win::known_folder(&FOLDERID_ProgramFiles)?.join("Kit").join("kit.exe");
+        path.to_str().map(str::to_owned)
+    }
+
+    /// Whether a Run value is Kit's: the program it starts is exactly `kit_exe`
+    /// (case and slash direction aside), not just any file named kit.exe.
+    pub fn is_kit_command(command: &str, kit_exe: &str) -> bool {
+        let norm = |s: &str| s.trim().replace('/', "\\").to_lowercase();
+        let program = norm(program_of(command));
+        !program.is_empty() && program == norm(kit_exe)
     }
 
     /// Kit's "start when I sign in" entry, if there is one, is replaced by
     /// Wisp's own (so the two never start together) and the choice carries over.
-    /// Only a value that starts a `kit.exe` is touched. Returns whether it was
-    /// there.
+    /// Only a value that starts `<Program Files>\Kit\kit.exe` is touched.
+    /// Returns whether it was there.
     pub fn migrate_legacy() -> bool {
         let Ok(key) = open(KEY_QUERY_VALUE | KEY_SET_VALUE) else {
             return false;
@@ -102,7 +113,8 @@ mod imp {
                 .map(|c| u16::from_le_bytes([c[0], c[1]]))
                 .take_while(|&c| c != 0)
                 .collect();
-            if is_kit_command(&String::from_utf16_lossy(&units)) {
+            let command = String::from_utf16_lossy(&units);
+            if legacy_exe().is_some_and(|kit_exe| is_kit_command(&command, &kit_exe)) {
                 found = true;
                 // SAFETY: plain call on an open key.
                 let _ = unsafe { RegDeleteValueW(key, LEGACY_NAME) };
@@ -146,14 +158,17 @@ mod imp {
         use super::*;
 
         #[test]
-        fn only_a_value_that_starts_kit_exe_is_kits() {
-            assert!(is_kit_command("\"C:\\Program Files\\Kit\\kit.exe\""));
-            assert!(is_kit_command("C:\\Program Files\\Kit\\KIT.EXE"));
-            assert!(is_kit_command("\"c:/x/kit.exe\" --flag"));
-            assert!(!is_kit_command("\"C:\\Program Files\\Wisp\\wisp.exe\""));
-            assert!(!is_kit_command("\"C:\\tools\\kit.exe.bak\""));
-            assert!(!is_kit_command("\"C:\\tools\\skit.exe\""));
-            assert!(!is_kit_command(""));
+        fn only_a_value_that_starts_kits_exact_exe_is_kits() {
+            let kit = "C:\\Program Files\\Kit\\kit.exe";
+            assert!(is_kit_command("\"C:\\Program Files\\Kit\\kit.exe\"", kit));
+            assert!(is_kit_command("C:\\Program Files\\Kit\\KIT.EXE", kit));
+            assert!(is_kit_command("\"c:/program files/kit/kit.exe\" --flag", kit));
+            assert!(!is_kit_command("\"C:\\Program Files\\Wisp\\wisp.exe\"", kit));
+            assert!(!is_kit_command("\"C:\\tools\\kit.exe\"", kit));
+            assert!(!is_kit_command("\"C:\\Program Files\\Kit\\kit.exe.bak\"", kit));
+            assert!(!is_kit_command("\"C:\\Program Files\\Kit\\skit.exe\"", kit));
+            assert!(!is_kit_command("", kit));
+            assert!(!is_kit_command("", ""));
         }
     }
 }

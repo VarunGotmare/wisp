@@ -148,7 +148,7 @@
       "Documents": [["Reports", "dir"], ["Letters", "dir"], ["budget.xlsx"], ["resume.pdf"], ["notes.txt"]],
       "Documents\\Reports": [["annual-report-2025.pdf"], ["quarterly-report.xlsx"], ["report-draft.docx"]],
       "Documents\\Letters": [["cover-letter.docx"], ["landlord.pdf"]],
-      "Downloads": [["Wisp_0.2.0_x64-setup.exe"], ["receipt.pdf"], ["archive.zip"]],
+      "Downloads": [["Wisp_0.2.1_x64-setup.exe"], ["receipt.pdf"], ["archive.zip"]],
       "Pictures": [["Holiday", "dir"], ["portrait.jpg"], ["banner.png"]],
       "Pictures\\Holiday": [["beach.jpg"], ["sunset.jpg"], ["mountain.jpg"], ["friends.jpg"]],
       "Projects": [["wisp", "dir"], ["website", "dir"], ["ideas.md"]],

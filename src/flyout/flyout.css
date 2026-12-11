@@ -64,15 +64,17 @@
 .tile.add svg, .tile.add b { color: var(--wisp-fg-subtle); opacity: 1; }
 .tile.add:hover { background: var(--wisp-glass-hover); }
 
-/* Brightness (A): one fat slider per monitor */
+/* Brightness ("Quick settings", design/brightness-sliders.html option A):
+   sun, thin track with a round thumb, value on the right. */
 .mon { display: flex; flex-direction: column; gap: 6px; }
 .mon-h { display: flex; align-items: center; gap: 8px; padding: 0 2px; min-height: 16px; }
 .mon-h svg { font-size: 14px; color: var(--wisp-fg-subtle); }
 .mon-h b { font: 500 12.5px/16px var(--wisp-font-sans); letter-spacing: -.005em; }
 .mon-h em { font: var(--wisp-text-small); color: var(--wisp-fg-subtle); font-style: normal; flex: 1; }
-.mon-h .pct { font: 500 12px/16px var(--wisp-font-sans); font-variant-numeric: tabular-nums; color: var(--wisp-fg-muted); min-width: 34px; text-align: right; }
-.mon-h .hdr { display: inline-flex; align-items: center; gap: 6px; font: var(--wisp-text-small); color: var(--wisp-fg-subtle); }
-.mon-h .hdr.on { color: var(--wisp-fg-muted); }
+/* HDR: a small caps label plus a switch on the name line */
+.mon-h .hdr { display: inline-flex; align-items: center; gap: 7px; font: 600 10px/1 var(--wisp-font-sans); letter-spacing: .06em; color: var(--wisp-fg-subtle);
+  transition: color var(--wisp-dur-base); }
+.mon-h .hdr.on { color: var(--wisp-fg); }
 .mons { display: flex; flex-direction: column; }
 .linked-note { font: var(--wisp-text-small); color: var(--wisp-fg-subtle); padding: 0 2px; margin-top: -2px; }
 
@@ -87,9 +89,6 @@
 .hint-line.err { color: var(--wisp-danger); }
 .sw.empty { pointer-events: none; }
 button:disabled { cursor: default; }
-.fat:has(input:disabled) { opacity: .5; }
-
-.fat:has(input:disabled) input { cursor: default; }
 
 /* Link all: one layout folds away while the other unfolds. */
 .fold { display: grid; grid-template-rows: 1fr; opacity: 1;
@@ -98,17 +97,38 @@ button:disabled { cursor: default; }
 /* Padding and the matching negative margin leave room for the focus ring that overflow would clip. */
 .fold-inner { min-height: 0; overflow: hidden; display: flex; flex-direction: column; gap: 12px; padding: 3px; margin: -3px; }
 
-/* The sun turns and its rays swell with the value (the glyph sits on the fill). */
-.fat .fill { transition: width 200ms var(--wisp-ease); }
-.fat .glyph svg { transform: rotate(calc(var(--v) * 1.8deg)) scale(calc(.8 + var(--v) * .0042));
-  transition: transform 200ms var(--wisp-ease); }
-/* The sun is the thumb: it rides the end of the fill (never past either end). */
-.fat .glyph { left: calc(max(var(--v) * 1%, 32px) - 32px); transition: left 200ms var(--wisp-ease); }
-.fat.dragging .glyph { transition: none; }
-/* While dragging there is no lag: the fill and the sun follow the pointer. */
-.fat.dragging .fill, .fat.dragging .glyph svg { transition: none; }
+.qs-row { display: flex; align-items: center; gap: 10px; padding: 0 2px 0 4px; }
+.qs-row .qs-sun { font-size: 16px; color: var(--wisp-fg-subtle); flex: none; }
+.qs-row .pct { font: 500 12px/16px var(--wisp-font-sans); font-variant-numeric: tabular-nums; color: var(--wisp-fg); min-width: 32px; text-align: right; }
+.qs-row:has(input:disabled) { opacity: .5; }
+.qs-row:has(input:disabled) .pct { color: var(--wisp-fg-subtle); }
+
+/* Real <input type=range> on top (invisible), drawn track, fill and thumb below. */
+.qs { position: relative; flex: 1; height: 20px; }
+.qs::before { content: ""; position: absolute; left: 0; right: 0; top: 8px; height: 4px; border-radius: 999px; background: rgba(255,255,255,.14); }
+:root[data-theme="light"] .qs::before { background: rgba(0,0,0,.12); }
+.qs .fill { position: absolute; left: 0; top: 8px; height: 4px; border-radius: 999px; background: var(--wisp-accent);
+  width: calc(10px + (100% - 20px) * var(--v) / 100); transition: width 180ms var(--wisp-ease); }
+.qs .thumb { position: absolute; top: 0; left: calc((100% - 20px) * var(--v) / 100); width: 20px; height: 20px; border-radius: 50%;
+  background: #3a3a44; box-shadow: inset 0 0 0 1px rgba(255,255,255,.12), 0 1px 3px rgba(0,0,0,.35); display: grid; place-items: center; pointer-events: none;
+  transition: left 180ms var(--wisp-ease), transform 160ms var(--wisp-ease-spring); }
+:root[data-theme="light"] .qs .thumb { background: #fff; box-shadow: 0 0 0 .5px rgba(0,0,0,.18), 0 1px 3px rgba(0,0,0,.25); }
+/* The mint dot inside the thumb grows a little on hover and while held. */
+.qs .thumb::after { content: ""; width: 10px; height: 10px; border-radius: 50%; background: var(--wisp-accent);
+  transition: transform 160ms var(--wisp-ease-spring); }
+.qs:hover .thumb::after { transform: scale(1.2); }
+.qs.dragging .thumb { transform: scale(1.1); }
+.qs.dragging .thumb::after { transform: scale(1.3); }
+.qs input { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; cursor: pointer; margin: 0; }
+.qs input:disabled { cursor: default; }
+/* Focus ring only for keyboard focus, drawn round the thumb. */
+.qs input:focus-visible { outline: none; }
+.qs:has(input:focus-visible) .thumb { outline: var(--wisp-focus-ring); outline-offset: 2px; }
+/* While dragging there is no lag: fill and thumb follow the pointer. */
+.qs.dragging .fill, .qs.dragging .thumb { transition: transform 160ms var(--wisp-ease-spring); }
+.qs.dragging .fill { transition: none; }
 
 @media (prefers-reduced-motion: reduce) {
-  .fold, .fat .fill, .fat .glyph, .fat .glyph svg { animation: none; transition: none; }
+  .fold, .qs .fill, .qs .thumb, .qs .thumb::after, .mon-h .hdr { animation: none; transition: none; }
   .sw { transition: none; }
 }

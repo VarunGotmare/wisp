@@ -13,6 +13,7 @@ import {
   MonitorIcon,
   PlusIcon,
   PowerIcon,
+  SunDimIcon,
   SunIcon,
 } from "@phosphor-icons/react";
 import { listen } from "@tauri-apps/api/event";
@@ -317,9 +318,9 @@ interface MonitorProps {
   onHdr?: (on: boolean) => void;
 }
 
-/** One fat slider (the fill grows from the left; the sun sits inside it). */
+/** One "Quick settings" slider: sun, thin track with a round thumb, value. */
 function Monitor({ name, note, value, disabled, hdr, onHdr, onChange, onDrag }: MonitorProps) {
-  // While dragging, the fill follows the pointer with no easing.
+  // While dragging, the fill and thumb follow the pointer with no easing.
   const [dragging, setDragging] = useState(false);
   const hold = (on: boolean) => {
     setDragging(on);
@@ -343,26 +344,27 @@ function Monitor({ name, note, value, disabled, hdr, onHdr, onChange, onDrag }: 
             />
           </span>
         )}
-        <span className="pct">{disabled ? "n/a" : `${value}%`}</span>
       </div>
-      <div className={`fat${dragging ? " dragging" : ""}`} style={{ "--v": value } as React.CSSProperties}>
-        <div className="fill" />
-        <span className="glyph">
-          <SunIcon size={16} />
-        </span>
-        <input
-          type="range"
-          min={0}
-          max={100}
-          value={value}
-          disabled={disabled}
-          aria-label={`${name} brightness`}
-          onChange={(e) => onChange(Number(e.target.value))}
-          onPointerDown={() => hold(true)}
-          onPointerUp={() => hold(false)}
-          onPointerCancel={() => hold(false)}
-          onBlur={() => hold(false)}
-        />
+      <div className="qs-row">
+        <SunDimIcon className="qs-sun" />
+        <div className={`qs${dragging ? " dragging" : ""}`} style={{ "--v": value } as React.CSSProperties}>
+          <div className="fill" />
+          <div className="thumb" />
+          <input
+            type="range"
+            min={0}
+            max={100}
+            value={value}
+            disabled={disabled}
+            aria-label={`${name} brightness`}
+            onChange={(e) => onChange(Number(e.target.value))}
+            onPointerDown={() => hold(true)}
+            onPointerUp={() => hold(false)}
+            onPointerCancel={() => hold(false)}
+            onBlur={() => hold(false)}
+          />
+        </div>
+        <span className="pct">{disabled ? "n/a" : `${value}%`}</span>
       </div>
     </div>
   );

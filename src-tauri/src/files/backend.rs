@@ -103,6 +103,9 @@ pub trait Engine: Send + Sync {
             vec![Pass::Exact]
         }
     }
+    /// Called once as a search starts, before its passes: an engine that
+    /// queues queries can drop the passes of older searches.
+    fn begin_search(&self) {}
     /// Candidates for one pass over `words`.
     fn query(&self, words: &[String], pass: Pass, deadline: Instant) -> Result<Vec<Found>, String>;
     /// Starts the engine if it is installed but not running. Never installs.
@@ -152,6 +155,7 @@ pub fn search(
         });
     };
     let deadline = Instant::now() + TIMEOUT;
+    engine.begin_search();
     let answers: Vec<Result<Vec<Found>, String>> = std::thread::scope(|s| {
         let words = &words;
         let running: Vec<_> = engine

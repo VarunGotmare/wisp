@@ -42,6 +42,11 @@
     "allow-index-status",
     "allow-brightness-list",
     "allow-brightness-set",
-    "allow-brightness-set-all"
+    "allow-brightness-set-all",
+    "allow-update-status",
+    "allow-update-check",
+    "allow-set-auto-update",
+    "updater:default",
+    "process:allow-restart"
   ]
 }

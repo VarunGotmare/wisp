@@ -18,8 +18,10 @@ import type {
   ResultItem,
   Scope,
   Settings,
+  PowerAction,
   ShortcutStatuses,
   Theme,
+  UpdateInfo,
 } from "./types";
 
 /** Shows direction overrides, which can make `x.exe` read as `x.pdf`. */
@@ -78,6 +80,11 @@ export const api = {
   openLauncher: () => invoke<void>("open_launcher"),
   openSettings: (section?: string) => invoke<void>("open_settings", { section: section ?? null }),
   quit: () => invoke<void>("quit_app"),
+  powerAction: (action: PowerAction) => invoke<void>("power_action", { action }),
+  /** The newer version the last check found, or null. */
+  updateStatus: () => invoke<UpdateInfo | null>("update_status"),
+  updateCheck: () => invoke<UpdateInfo | null>("update_check"),
+  setAutoUpdate: (enabled: boolean) => invoke<Settings>("set_auto_update", { enabled }),
   /** Copies a colour in the default format; resolves to the text copied. */
   copyColorText: (hex: string) => invoke<string>("copy_color_text", { hex }),
   copyText: (text: string) => invoke<void>("copy_text", { text }),
@@ -126,4 +133,9 @@ export function onDock<T = unknown>(event: DockEvent, handler: (payload: T) => v
 /** Settings changed anywhere (every window applies them live). */
 export function onSettingsChanged(handler: (settings: Settings) => void): Promise<UnlistenFn> {
   return listen<Settings>("settings://changed", (e) => handler(e.payload));
+}
+
+/** A check (startup, every 6 hours, or Settings' button) finished. */
+export function onUpdateStatus(handler: (update: UpdateInfo | null) => void): Promise<UnlistenFn> {
+  return listen<UpdateInfo | null>("update://status", (e) => handler(e.payload));
 }

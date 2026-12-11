@@ -87,6 +87,8 @@ pub struct Settings {
     pub explorer_bar: Toggle,
     /// Focuses the docked bar from a dialog or Explorer window; empty is off.
     pub activation_key: String,
+    /// Look for a newer Wisp on startup and every 6 hours.
+    pub auto_update: bool,
 }
 
 impl Default for Settings {
@@ -109,6 +111,7 @@ impl Default for Settings {
             dialog_bar: Toggle::default(),
             explorer_bar: Toggle::default(),
             activation_key: DEFAULT_ACTIVATION_KEY.into(),
+            auto_update: true,
         }
     }
 }
@@ -182,6 +185,7 @@ mod tests {
         assert_eq!(s.brightness_up_hotkey, "Ctrl+Alt+ArrowUp");
         assert_eq!(s.brightness_step, 10);
         assert_eq!(s.theme, Theme::System);
+        assert!(s.auto_update);
 
         let changed = Settings {
             max_results: 5,

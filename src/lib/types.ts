@@ -86,6 +86,8 @@ export interface Settings {
   explorerBar: { enabled: boolean };
   /** Focuses the docked bar from a dialog or Explorer; empty is off. */
   activationKey: string;
+  /** Look for a newer Wisp on startup and every 6 hours. */
+  autoUpdate: boolean;
 }
 
 /** Mirrors `brightness::MonitorInfo`. */
@@ -144,6 +146,15 @@ export interface ShortcutStatuses {
   color: ShortcutState;
   brightnessUp: ShortcutState;
   brightnessDown: ShortcutState;
+}
+
+/** Mirrors `power::PowerAction`. */
+export type PowerAction = "lock" | "sleep" | "sign-out" | "restart" | "shut-down";
+
+/** Mirrors `updates::UpdateInfo`. */
+export interface UpdateInfo {
+  version: string;
+  notes: string | null;
 }
 
 export interface AppInfo {

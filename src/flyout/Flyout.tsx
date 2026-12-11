@@ -3,6 +3,7 @@
 // window is shown, and monitors arrive as events.
 import {
   CheckCircleIcon,
+  ArrowCircleUpIcon,
   ClipboardTextIcon,
   CoffeeIcon,
   EyedropperIcon,
@@ -26,6 +27,8 @@ import { tracePaint, traceMark } from "../lib/trace";
 import { useMonitors } from "../lib/useMonitors";
 import { AWAKE_DURATIONS } from "../lib/awake";
 import { Fold, QsSlider, SoundCard, useKeepAwake } from "./tools";
+import { PowerMenu } from "./power";
+import { useUpdate } from "../lib/updates";
 import { useSettings } from "../lib/useSettings";
 import type { ColorInfo, IndexStatus, Monitor } from "../lib/types";
 
@@ -46,6 +49,9 @@ export default function Flyout() {
   /** HDR on/off by monitor id, only for monitors that support it. */
   const [hdr, setHdr] = useState<Record<string, boolean>>({});
   const awake = useKeepAwake();
+  const [powerOpen, setPowerOpen] = useState(false);
+  const [powerProblem, setPowerProblem] = useState<string | null>(null);
+  const update = useUpdate();
 
   const toggleHdr = (id: string, on: boolean) => {
     setHdr((h) => ({ ...h, [id]: on }));
@@ -78,6 +84,7 @@ export default function Flyout() {
     const shown = listen("flyout://shown", () => {
       traceMark("flyout", "page got the event");
       tracePaint("flyout");
+      setPowerOpen(false);
       refresh();
     });
     return () => void shown.then((unlisten) => unlisten());
@@ -302,14 +309,41 @@ export default function Flyout() {
 
       <SoundCard />
 
+      <Fold open={powerOpen}>
+        <PowerMenu onProblem={setPowerProblem} />
+      </Fold>
+      {powerProblem && <div className="hint-line err">{powerProblem}</div>}
+      {update.problem && <div className="hint-line err">{update.problem}</div>}
+
       <div className="fo-foot">
         <button className="btn ghost" onClick={() => api.openSettings()}>
           <GearSixIcon />
           Settings
         </button>
         <span className="sp" />
+        {update.available && (
+          <button
+            className="update-pill"
+            disabled={update.installing}
+            title={`Download and install Wisp ${update.available.version}, then restart`}
+            onClick={update.install}
+          >
+            <ArrowCircleUpIcon weight="fill" />
+            {update.installing ? "Updating…" : `Update to v${update.available.version}`}
+          </button>
+        )}
         <span className="ver">{version && `Wisp ${version}`}</span>
-        <button className="icon-btn" title="Quit Wisp" aria-label="Quit Wisp" onClick={() => api.quit()}>
+        <button
+          className={`icon-btn${powerOpen ? " on" : ""}`}
+          title="Power"
+          aria-label="Power options"
+          aria-haspopup="menu"
+          aria-expanded={powerOpen}
+          onClick={() => {
+            setPowerProblem(null);
+            setPowerOpen(!powerOpen);
+          }}
+        >
           <PowerIcon />
         </button>
       </div>

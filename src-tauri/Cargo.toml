@@ -1,6 +1,6 @@
 [package]
 name = "wisp"
-version = "0.2.3"
+version = "0.2.4"
 description = "Wisp: an all-in-one keyboard launcher and toolkit for Windows"
 edition = "2021"
 license = "MIT"
@@ -26,6 +26,8 @@ png = "0.17"
 log = "0.4"
 notify = "8"
 tauri-plugin-dialog = "2"
+tauri-plugin-updater = "2"
+tauri-plugin-process = "2"
 
 [target.'cfg(windows)'.dependencies]
 windows-numerics = "0.2"

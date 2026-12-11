@@ -35,6 +35,10 @@
     "allow-audio-state",
     "allow-audio-set-default",
     "allow-audio-set-volume",
-    "allow-audio-set-mute"
+    "allow-audio-set-mute",
+    "allow-power-action",
+    "allow-update-status",
+    "updater:default",
+    "process:allow-restart"
   ]
 }

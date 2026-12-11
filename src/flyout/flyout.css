@@ -82,6 +82,29 @@
 .fo-foot { display: flex; align-items: center; gap: 6px; padding: 0 2px; height: 36px; }
 .fo-foot .sp { flex: 1; }
 .fo-foot .ver { font: var(--wisp-text-meta); color: var(--wisp-fg-subtle); margin-right: 4px; }
+.fo-foot .icon-btn.on { background: var(--wisp-glass-selected); color: var(--wisp-fg); }
+/* Update to vX: a small accent capsule left of the version */
+.update-pill { display: inline-flex; align-items: center; gap: 6px; height: 24px; padding: 0 10px 0 7px; border-radius: 999px; margin-right: 4px;
+  font: 600 11.5px/1 var(--wisp-font-sans); color: var(--wisp-fg); background: var(--wisp-accent-soft);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--wisp-accent) 38%, transparent); transition: background var(--wisp-dur-base); }
+.update-pill:hover:not(:disabled) { background: color-mix(in srgb, var(--wisp-accent) 28%, transparent); }
+.update-pill svg { font-size: 14px; color: var(--wisp-accent); }
+.update-pill:disabled { opacity: .7; }
+
+/* Power menu: folds open above the footer, rows like the sound device list */
+.power-menu { display: flex; flex-direction: column; gap: 2px; padding: 4px; border-radius: var(--wisp-radius-row); background: var(--wisp-glass-field);
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.05); }
+:root[data-theme="light"] .power-menu { box-shadow: inset 0 0 0 .5px rgba(0,0,0,.05); }
+.pm-item { display: flex; align-items: center; gap: 10px; min-height: 30px; padding: 0 10px; border-radius: 10px; text-align: left;
+  font: var(--wisp-text-small); color: var(--wisp-fg-muted); transition: background var(--wisp-dur-base), color var(--wisp-dur-base); }
+.pm-item:hover { background: var(--wisp-glass-hover); color: var(--wisp-fg); }
+.pm-item:focus-visible { outline: var(--wisp-focus-ring); }
+.pm-item svg { font-size: 15px; color: var(--wisp-fg-subtle); flex: none; }
+.pm-item span { flex: 1; }
+.pm-item em { font: var(--wisp-text-small); font-style: normal; color: var(--wisp-fg-subtle); }
+.pm-item.asking { color: var(--wisp-danger); background: color-mix(in srgb, var(--wisp-danger) 12%, transparent); }
+.pm-item.asking svg { color: var(--wisp-danger); }
+.power-menu hr { border: 0; height: 1px; margin: 3px 8px; background: var(--wisp-line); }
 
 .fo-head .name { font: 600 14px/20px var(--wisp-font-sans); letter-spacing: var(--wisp-track-title); }
 .dot.busy { background: var(--wisp-warning); }
@@ -163,7 +186,7 @@ button:disabled { cursor: default; }
 .qs-lead:focus-visible { outline: var(--wisp-focus-ring); }
 
 @media (prefers-reduced-motion: reduce) {
-  .dev-now .caret, .tile { transition: none; }
+  .dev-now .caret, .tile, .pm-item, .update-pill { transition: none; }
   .fold, .qs .fill, .qs .thumb, .qs .thumb::after, .mon-h .hdr { animation: none; transition: none; }
   .sw { transition: none; }
 }

@@ -33,7 +33,7 @@ const NAV: { id: Section; label: string; icon: Icon; cat: string; words: string;
   { id: "color", label: "Colour picker", icon: EyedropperIcon, cat: "c-color", words: "colour color picker format hex rgb copy" },
   { id: "brightness", label: "Brightness", icon: SunIcon, cat: "c-calc", words: "brightness monitor dim link step ddc" },
   { id: "shortcuts", label: "Shortcuts", icon: KeyboardIcon, cat: "c-cmd", words: "shortcuts hotkeys keys keyboard" },
-  { id: "about", label: "About", icon: InfoIcon, cat: "c-sys", words: "about version github reset diagnostics" },
+  { id: "about", label: "About", icon: InfoIcon, cat: "c-sys", words: "about version github reset diagnostics update updates upgrade" },
 ];
 // A thin rule after these, as in the mockup.
 const RULE_AFTER = new Set<Section>(["explorer", "brightness"]);

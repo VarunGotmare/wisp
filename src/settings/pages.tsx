@@ -2,6 +2,8 @@
 // setting at once (the backend saves it and tells every window).
 import {
   AppWindowIcon,
+  ArrowCircleUpIcon,
+  ArrowsClockwiseIcon,
   ArrowElbowDownRightIcon,
   AsteriskIcon,
   CaretLeftIcon,
@@ -34,6 +36,7 @@ import { api } from "../lib/api";
 import { percent } from "../lib/brightness";
 import { describeIndex, useIndexStatus } from "../lib/indexStatus";
 import { SCOPES } from "../lib/scopes";
+import { useUpdate } from "../lib/updates";
 import type {
   Accent,
   AppInfo,
@@ -592,7 +595,31 @@ export function About({ ctx }: { ctx: Ctx }) {
   const [armed, setArmed] = useState(false);
   const [copied, setCopied] = useState(false);
   const index = useIndexStatus(true);
+  const update = useUpdate();
+  /** null before the first manual check, then what it found. */
+  const [checked, setChecked] = useState<"checking" | "latest" | null>(null);
   useEffect(() => void api.appInfo().then(setInfo, () => {}), []);
+  const checkNow = () => {
+    setChecked("checking");
+    update.setProblem(null);
+    api.updateCheck().then(
+      (u) => {
+        update.setAvailable(u);
+        setChecked(u ? null : "latest");
+      },
+      (e) => {
+        setChecked(null);
+        update.setProblem(String(e));
+      },
+    );
+  };
+  const updateHelp = update.available
+    ? `Wisp ${update.available.version} is ready to install. Wisp restarts when it's done.`
+    : checked === "latest"
+      ? "You have the latest version."
+      : checked === "checking"
+        ? "Checking…"
+        : "Looks for a new release on GitHub.";
   const diagnostics = () =>
     [
       `Wisp ${info?.version ?? "?"}`,
@@ -620,6 +647,31 @@ export function About({ ctx }: { ctx: Ctx }) {
               </button>
             </div>
           </div>
+        </Panel>
+      </Group>
+
+      <Group title="Updates">
+        <Panel>
+          <Row compact label={update.available ? "Update available" : "Check for updates"} help={updateHelp} problem={update.problem ?? undefined}>
+            {update.available ? (
+              <button className="btn sm primary" disabled={update.installing} onClick={update.install}>
+                <ArrowCircleUpIcon />
+                {update.installing ? "Updating…" : `Update to v${update.available.version}`}
+              </button>
+            ) : (
+              <button className="btn sm" disabled={checked === "checking"} onClick={checkNow}>
+                <ArrowsClockwiseIcon />
+                Check for updates
+              </button>
+            )}
+          </Row>
+          <Row compact label="Check automatically" help="On startup and every 6 hours.">
+            <Switch
+              on={ctx.settings.autoUpdate}
+              label="Check for updates automatically"
+              onChange={(on) => ctx.apply(api.setAutoUpdate(on))}
+            />
+          </Row>
         </Panel>
       </Group>
 

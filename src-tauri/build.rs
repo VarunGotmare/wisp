@@ -64,6 +64,10 @@ const COMMANDS: &[&str] = &[
     "audio_set_default",
     "audio_set_volume",
     "audio_set_mute",
+    "power_action",
+    "update_status",
+    "update_check",
+    "set_auto_update",
 ];
 
 fn main() {

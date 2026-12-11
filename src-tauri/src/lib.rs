@@ -25,11 +25,13 @@ mod flyout;
 mod fuzzy;
 mod launcher;
 mod migrate;
+mod power;
 mod providers;
 mod search;
 mod settings;
 mod settings_win;
 mod trace;
+mod updates;
 mod usage;
 mod win;
 
@@ -309,6 +311,19 @@ fn set_brightness_options(
     let mut settings = state.settings.lock().map_err(|e| e.to_string())?;
     settings.brightness_linked = linked;
     settings.brightness_step = step.clamp(1, 50);
+    commit(&app, &state, &settings)?;
+    Ok(settings.clone())
+}
+
+/// Settings > About: look for updates on startup and every 6 hours.
+#[tauri::command]
+fn set_auto_update(
+    enabled: bool,
+    app: AppHandle,
+    state: State<'_, AppState>,
+) -> Result<Settings, String> {
+    let mut settings = state.settings.lock().map_err(|e| e.to_string())?;
+    settings.auto_update = enabled;
     commit(&app, &state, &settings)?;
     Ok(settings.clone())
 }
@@ -711,6 +726,8 @@ pub fn run() {
         .plugin(launcher::hotkey_plugin())
         .plugin(tauri_plugin_clipboard_manager::init())
         .plugin(tauri_plugin_dialog::init())
+        .plugin(tauri_plugin_updater::Builder::new().build())
+        .plugin(tauri_plugin_process::init())
         .setup(|app| {
             let app_data = app.path().app_data_dir()?;
             let config_dir = app.path().app_config_dir()?;
@@ -817,6 +834,7 @@ pub fn run() {
             dock::setup(app.handle(), &dock_settings, &data_dir)?;
             flyout::setup(app.handle())?;
             awake::setup(app.handle());
+            updates::setup(app.handle());
             {
                 let handle = app.handle().clone();
                 audio::watch(move || {
@@ -901,7 +919,11 @@ pub fn run() {
             audio::audio_state,
             audio::audio_set_default,
             audio::audio_set_volume,
-            audio::audio_set_mute
+            audio::audio_set_mute,
+            power::power_action,
+            updates::update_status,
+            updates::update_check,
+            set_auto_update
         ])
         .build(tauri::generate_context!())
         .expect("error while running Wisp")

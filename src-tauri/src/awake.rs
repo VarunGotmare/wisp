@@ -89,10 +89,16 @@ pub fn setup(app: &AppHandle) {
             let publish = |s: AwakeStatus| {
                 *lock(&shared) = s;
                 let _ = handle.emit("awake://changed", s);
-                if let Some(tray) = handle.tray_by_id("wisp") {
-                    let tip = if s.on { "Wisp · keeping the PC awake" } else { "Wisp" };
-                    let _ = tray.set_tooltip(Some(tip));
-                }
+                // Queue the tooltip on the main thread without waiting for it, so
+                // this thread never blocks on the main thread (which may be in
+                // `shutdown`, waiting for this thread).
+                let tip = if s.on { "Wisp · keeping the PC awake" } else { "Wisp" };
+                let main = handle.clone();
+                let _ = handle.run_on_main_thread(move || {
+                    if let Some(tray) = main.tray_by_id("wisp") {
+                        let _ = tray.set_tooltip(Some(tip));
+                    }
+                });
             };
             let mut deadline: Option<Instant> = None;
             loop {
@@ -156,8 +162,17 @@ impl Awake {
 pub fn shutdown(app: &AppHandle) {
     if let Some(awake) = app.try_state::<Awake>() {
         let _ = lock(&awake.tx).send(Cmd::Quit);
+        // Wait briefly for the request to be cleared, but never hang the exit:
+        // the request belongs to the thread, so Windows drops it once the
+        // process ends anyway.
         if let Some(t) = lock(&awake.thread).take() {
-            let _ = t.join();
+            let until = Instant::now() + Duration::from_secs(1);
+            while !t.is_finished() && Instant::now() < until {
+                std::thread::sleep(Duration::from_millis(10));
+            }
+            if t.is_finished() {
+                let _ = t.join();
+            }
         }
     }
 }

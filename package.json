@@ -9,7 +9,10 @@
     "build": "tsc --noEmit && vite build",
     "typecheck": "tsc --noEmit",
     "test": "node --experimental-strip-types --test src/lib/confirm.test.ts src/lib/scopes.test.ts src/lib/dock.test.ts src/lib/hotkey.test.ts src/lib/brightness.test.ts src/lib/awake.test.ts",
-    "tauri": "tauri"
+    "tauri": "tauri",
+    "dev:setup": "vite --config setup/vite.config.ts",
+    "build:setup-ui": "tsc --noEmit && vite build --config setup/vite.config.ts",
+    "build:setup": "node scripts/build-setup.mjs"
   },
   "dependencies": {
     "@fontsource/inter": "^5.3.1",

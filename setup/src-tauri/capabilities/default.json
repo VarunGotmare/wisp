@@ -1,0 +1,18 @@
+{
+  "$schema": "../gen/schemas/desktop-schema.json",
+  "identifier": "default",
+  "description": "The setup window: its own commands only.",
+  "windows": ["main"],
+  "permissions": [
+    "allow-info",
+    "allow-ready",
+    "allow-window-action",
+    "allow-pick-folder",
+    "allow-check-dir",
+    "allow-install",
+    "allow-uninstall",
+    "allow-progress",
+    "allow-launch",
+    "allow-open-licence"
+  ]
+}

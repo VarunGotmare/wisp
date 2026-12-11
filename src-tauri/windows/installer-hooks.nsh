@@ -85,11 +85,36 @@ Var WispKitAutostart
   ${EndIf}
 !macroend
 
+; Wisp Setup (setup/) runs this installer silently and follows it through a
+; status file it names with /WISPSTATUS="<path>": one line per milestone
+; ("copy" before the files go in, "done" after the shortcuts). It passes
+; /WISPNODESKTOP when the desktop shortcut is off (Tauri's /NS would also drop
+; the Start menu entry). Run by hand, neither switch is there and nothing changes.
+Var WispStatus
+
+!macro WISP_STATUS LINE
+  ${If} $WispStatus != ""
+    ClearErrors
+    FileOpen $R0 $WispStatus a
+    ${IfNot} ${Errors}
+      FileSeek $R0 0 END
+      FileWrite $R0 "${LINE}$\r$\n"
+      FileClose $R0
+    ${EndIf}
+  ${EndIf}
+!macroend
+
 !macro NSIS_HOOK_PREINSTALL
+  ClearErrors
+  ${GetOptions} $CMDLINE "/WISPSTATUS=" $WispStatus
+  ${If} ${Errors}
+    StrCpy $WispStatus ""
+  ${EndIf}
   !insertmacro WISP_REMOVE_KIT 64
   !insertmacro WISP_REMOVE_KIT 32
   ; Back to the view the rest of the installer was using.
   SetRegView 64
+  !insertmacro WISP_STATUS "copy"
 !macroend
 
 !macro NSIS_HOOK_POSTINSTALL
@@ -97,6 +122,13 @@ Var WispKitAutostart
     WriteRegStr HKCU "Software\Microsoft\Windows\CurrentVersion\Run" "Wisp" '"$INSTDIR\wisp.exe"'
     DeleteRegValue HKCU "Software\Microsoft\Windows\CurrentVersion\Run" "Kit"
   ${EndIf}
+  ClearErrors
+  ${GetOptions} $CMDLINE "/WISPNODESKTOP" $R0
+  ${IfNot} ${Errors}
+    ; Per machine, so this is the shared desktop the shortcut went to.
+    Delete "$DESKTOP\${PRODUCTNAME}.lnk"
+  ${EndIf}
+  !insertmacro WISP_STATUS "done"
 !macroend
 
 !macro NSIS_HOOK_PREUNINSTALL

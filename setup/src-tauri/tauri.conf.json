@@ -1,0 +1,37 @@
+{
+  "$schema": "https://schema.tauri.app/config/2",
+  "productName": "Wisp Setup",
+  "version": "0.2.4",
+  "identifier": "app.wisp.setup",
+  "build": {
+    "beforeDevCommand": "npm run dev:setup",
+    "devUrl": "http://localhost:1421",
+    "beforeBuildCommand": "npm run build:setup-ui",
+    "frontendDist": "../dist"
+  },
+  "app": {
+    "withGlobalTauri": false,
+    "windows": [
+      {
+        "label": "main",
+        "title": "Wisp Setup",
+        "width": 720,
+        "height": 460,
+        "resizable": false,
+        "maximizable": false,
+        "decorations": false,
+        "transparent": true,
+        "shadow": false,
+        "center": true,
+        "visible": false
+      }
+    ],
+    "security": {
+      "csp": "default-src 'self'; img-src 'self' data:; font-src 'self'; style-src 'self' 'unsafe-inline'; base-uri 'none'; form-action 'none'; object-src 'none'"
+    }
+  },
+  "bundle": {
+    "active": false,
+    "icon": ["../../src-tauri/icons/32x32.png", "../../src-tauri/icons/icon.ico"]
+  }
+}

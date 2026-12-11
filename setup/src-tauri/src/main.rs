@@ -223,7 +223,19 @@ fn run_install(dir: &str, autostart: bool, desktop: bool) -> Result<(), String> 
     std::fs::write(&installer, PAYLOAD).map_err(|e| format!("Couldn't unpack Wisp: {e}"))?;
     // Held open, read-only, until the installer is done: nothing can swap
     // the file between here and the UAC prompt.
-    let _lock = lock_file(&installer)?;
+    let mut _lock = lock_file(&installer)?;
+    // Check what is now locked is still exactly the embedded installer, so a
+    // swap between the write and the lock can't reach the UAC prompt.
+    {
+        use std::io::Read;
+        let mut written = Vec::with_capacity(PAYLOAD.len());
+        _lock
+            .read_to_end(&mut written)
+            .map_err(|e| format!("Couldn't unpack Wisp: {e}"))?;
+        if written != PAYLOAD {
+            return Err("Couldn't unpack Wisp: the installer changed on disk.".into());
+        }
+    }
     let status = work.0.join("wisp-setup.status");
     let exe = Path::new(dir).join("wisp.exe");
     let payload: u64 = env!("WISP_APP_SIZE").parse().unwrap_or(16 << 20);

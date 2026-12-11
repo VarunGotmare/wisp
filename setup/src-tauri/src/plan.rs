@@ -19,7 +19,7 @@ pub fn check_dir(raw: &str) -> Result<String, String> {
         return Err("That path is too long.".into());
     }
     let rest = &dir[3..];
-    if rest.chars().any(|c| matches!(c, '"' | '<' | '>' | '|' | '?' | '*' | ':') || c.is_control())
+    if rest.chars().any(|c| matches!(c, '"' | '<' | '>' | '|' | '?' | '*' | ':' | ',' | ';' | '%') || c.is_control())
     {
         return Err("That path has characters Windows can't use in a folder name.".into());
     }

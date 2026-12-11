@@ -1,4 +1,4 @@
-/* Wisp launch site: the colour picker, brightness and dialog-bar toys. No dependencies. */
+/* Wisp launch site: the colour picker, tray flyout and folder-jump toys. No dependencies. */
 (function () {
   "use strict";
   var Wisp = window.Wisp, $ = Wisp.$;
@@ -91,51 +91,136 @@
     if ("ResizeObserver" in window) new ResizeObserver(function () { size(); }).observe(stage); else window.addEventListener("resize", size);
   })();
 
-  /* ============================== Brightness ============================== */
+  /* ============================== Tray flyout ============================== */
   (function () {
-    var root = $("bri");
+    var root = $("tray");
     if (!root) return;
-    var vals = [70, 45], linked = false, inView = false;
-    var sl = [$("sl-0"), $("sl-1")], mon = [$("mon-0"), $("mon-1")], out = [$("bri-v0"), $("bri-v1")], link = $("bri-link");
-    function paint(i) {
-      var v = vals[i], f = v / 100;
-      sl[i].style.setProperty("--f", f);
-      sl[i].setAttribute("aria-valuenow", v); sl[i].setAttribute("aria-valuetext", v + "%");
-      out[i].textContent = v + "%";
-      mon[i].style.setProperty("--mb", (0.1 + 0.9 * f).toFixed(3));
+    var mon = [$("mon-0"), $("mon-1")], bri = [$("bri-0"), $("bri-1")], vol = $("vol");
+    var linked = false, inView = false;
+    function wrap(inp) { return inp.parentNode; }
+    function out(inp) { return wrap(inp).nextElementSibling; }
+    function paint(inp) {
+      var v = +inp.value;
+      wrap(inp).style.setProperty("--v", v);
+      out(inp).textContent = v + "%";
+      var i = bri.indexOf(inp);
+      if (i >= 0) mon[i].style.setProperty("--mb", (0.1 + 0.9 * v / 100).toFixed(3));
     }
-    function set(i, v, fromLink) {
-      v = clamp(Math.round(v), 0, 100);
-      var delta = v - vals[i];
-      if (!delta) return;
-      vals[i] = v; paint(i);
-      if (linked && !fromLink) sl.forEach(function (_, j) { if (j !== i) set(j, vals[j] + delta, true); });
-    }
-    sl.forEach(function (el, i) {
-      function fromX(e) { var r = el.getBoundingClientRect(); return clamp((e.clientX - r.left - 15) / Math.max(1, r.width - 30), 0, 1) * 100; }
-      el.addEventListener("pointerdown", function (e) { el.setPointerCapture(e.pointerId); el.classList.add("drag"); el.focus({ preventScroll: true }); set(i, fromX(e)); });
-      el.addEventListener("pointermove", function (e) { if (el.hasPointerCapture && el.hasPointerCapture(e.pointerId)) set(i, fromX(e)); });
-      var end = function () { el.classList.remove("drag"); };
-      el.addEventListener("pointerup", end); el.addEventListener("pointercancel", end);
-      el.addEventListener("keydown", function (e) {
-        var d = { ArrowRight: 5, ArrowUp: 5, ArrowLeft: -5, ArrowDown: -5, PageUp: 10, PageDown: -10 }[e.key];
-        if (e.ctrlKey && e.altKey) return; // handled below for every monitor
-        if (d) { e.preventDefault(); set(i, vals[i] + d); }
-        else if (e.key === "Home") { e.preventDefault(); set(i, 0); }
-        else if (e.key === "End") { e.preventDefault(); set(i, 100); }
+    function setBri(i, v) { bri[i].value = clamp(Math.round(v), 0, 100); paint(bri[i]); }
+    [bri[0], bri[1], vol].forEach(function (inp) {
+      var last = +inp.value, w = wrap(inp);
+      inp.addEventListener("input", function () {
+        var i = bri.indexOf(inp), d = +inp.value - last;
+        last = +inp.value; paint(inp);
+        if (i >= 0 && linked) { var j = 1 - i; setBri(j, +bri[j].value + d); }
+        if (inp === vol && +inp.value > 0 && muted) setMute(false);
       });
+      inp.addEventListener("pointerdown", function () { w.classList.add("dragging"); last = +inp.value; });
+      ["pointerup", "pointercancel", "blur"].forEach(function (ev) { inp.addEventListener(ev, function () { w.classList.remove("dragging"); }); });
+      inp.addEventListener("focus", function () { last = +inp.value; });
+      paint(inp);
     });
-    link.addEventListener("click", function () { linked = !linked; link.setAttribute("aria-checked", String(linked)); });
+
+    var link = $("tf-link");
+    link.addEventListener("click", function () { linked = !linked; link.setAttribute("aria-pressed", String(linked)); });
+
+    var hdr = $("tf-hdr");
+    hdr.addEventListener("click", function () {
+      var on = hdr.getAttribute("aria-checked") !== "true";
+      hdr.setAttribute("aria-checked", String(on));
+      $("hdr-l").classList.toggle("on", on); mon[1].classList.toggle("hdr", on);
+    });
+
     // Ctrl+Alt+Up / Down moves every monitor, like the real shortcut.
-    if ("IntersectionObserver" in window) new IntersectionObserver(function (e) { inView = e[0].isIntersecting; }, { threshold: 0.4 }).observe(root);
+    if ("IntersectionObserver" in window) new IntersectionObserver(function (e) { inView = e[0].isIntersecting; }, { threshold: 0.3 }).observe(root);
     document.addEventListener("keydown", function (e) {
-      if (!(e.ctrlKey && e.altKey) || (e.key !== "ArrowUp" && e.key !== "ArrowDown")) return;
-      if (!inView) return;
+      if (!(e.ctrlKey && e.altKey) || (e.key !== "ArrowUp" && e.key !== "ArrowDown") || !inView) return;
       e.preventDefault();
       var d = e.key === "ArrowUp" ? 5 : -5;
-      var was = linked; linked = false; sl.forEach(function (_, i) { set(i, vals[i] + d); }); linked = was;
+      setBri(0, +bri[0].value + d); setBri(1, +bri[1].value + d);
     });
-    vals.forEach(function (_, i) { paint(i); });
+
+    /* Keep awake: a tile, four lengths and a countdown. */
+    var tile = $("tf-awake"), left = $("tf-left"), dur = $("tf-dur"), mins = 60, ends = 0, timer = 0;
+    function fmt(s) { var h = Math.floor(s / 3600), m = Math.floor(s % 3600 / 60), x = s % 60; return (h ? h + ":" + ("0" + m).slice(-2) : m) + ":" + ("0" + x).slice(-2); }
+    function tick() {
+      if (!ends) return;
+      var s = Math.max(0, Math.round((ends - Date.now()) / 1000));
+      left.textContent = fmt(s);
+      if (!s) awake(false);
+    }
+    function awake(on) {
+      clearInterval(timer); timer = 0;
+      tile.setAttribute("aria-pressed", String(on)); tile.classList.toggle("on", on);
+      root.classList.toggle("awake", on);
+      if (!on) { ends = 0; left.textContent = "Off"; return; }
+      if (!mins) { ends = 0; left.textContent = "∞"; return; }
+      ends = Date.now() + mins * 60000; tick(); timer = setInterval(tick, 1000);
+    }
+    tile.addEventListener("click", function () { awake(tile.getAttribute("aria-pressed") !== "true"); });
+    dur.addEventListener("click", function (e) {
+      var b = e.target.closest("button"); if (!b) return;
+      dur.querySelectorAll("button").forEach(function (x) { x.setAttribute("aria-checked", String(x === b)); });
+      mins = +b.getAttribute("data-m"); awake(true);
+    });
+
+    /* Sound: output device and volume with mute. */
+    var dev = $("tf-dev"), fold = $("tf-fold"), devs = $("tf-devs"), mute = $("tf-mute"), muted = false;
+    function openDev(on) { dev.setAttribute("aria-expanded", String(on)); fold.setAttribute("data-open", String(on)); }
+    dev.addEventListener("click", function () { openDev(dev.getAttribute("aria-expanded") !== "true"); });
+    devs.addEventListener("click", function (e) {
+      var b = e.target.closest(".dev-item"); if (!b) return;
+      devs.querySelectorAll(".dev-item").forEach(function (x) { x.setAttribute("aria-selected", String(x === b)); });
+      $("tf-dev-n").textContent = b.getAttribute("data-d");
+      $("tf-dev-ic").setAttribute("href", "#i-" + b.getAttribute("data-i"));
+      openDev(false); Wisp.toast("Sound now plays on " + b.getAttribute("data-d"));
+    });
+    function setMute(on) {
+      muted = on; mute.setAttribute("aria-pressed", String(on)); mute.setAttribute("aria-label", on ? "Unmute" : "Mute");
+      $("tf-mute-ic").setAttribute("href", on ? "#i-speaker-slash" : "#i-speaker-high");
+      wrap(vol).classList.toggle("muted", on);
+    }
+    mute.addEventListener("click", function () { setMute(!muted); });
+
+    /* Power: a harmless pretend menu that plays out on the screens. */
+    var pbtn = $("tf-power"), pfold = $("tf-pfold"), pm = $("tf-pm"), veil = $("veil"), asking = null, back = 0;
+    function openPm(on) {
+      pbtn.setAttribute("aria-expanded", String(on)); pbtn.classList.toggle("on", on); pfold.setAttribute("data-open", String(on));
+      if (!on && asking) { asking.classList.remove("asking"); asking.querySelector("span").textContent = asking.querySelector("span").textContent.replace("?", ""); asking = null; }
+    }
+    pbtn.addEventListener("click", function () { openPm(pbtn.getAttribute("aria-expanded") !== "true"); });
+    var SCENES = {
+      lock: ["lock-simple", "Locked", "Click to unlock"],
+      sleep: ["moon", "Asleep", "Click to wake"],
+      restart: ["arrow-clockwise", "Restarting…", "Just pretend"],
+      off: ["power", "Shut down", "Click to turn on"]
+    };
+    function scene(k) {
+      var c = SCENES[k];
+      veil.querySelector("use").setAttribute("href", "#i-" + c[0]);
+      $("veil-t").textContent = c[1]; $("veil-s").textContent = c[2];
+      root.setAttribute("data-scene", k); veil.hidden = false;
+      clearTimeout(back);
+      if (k === "restart") back = setTimeout(wake, 2200);
+      veil.focus({ preventScroll: true });
+    }
+    function wake() { clearTimeout(back); root.removeAttribute("data-scene"); veil.hidden = true; }
+    veil.addEventListener("click", function () { wake(); pbtn.focus({ preventScroll: true }); });
+    pm.addEventListener("click", function (e) {
+      var b = e.target.closest(".pm-item"); if (!b) return;
+      var k = b.getAttribute("data-p");
+      if (b.hasAttribute("data-ask") && asking !== b) {
+        if (asking) openPm(true);
+        asking = b; b.classList.add("asking"); b.querySelector("span").textContent += "?";
+        return;
+      }
+      openPm(false); scene(k);
+    });
+    document.addEventListener("click", function (e) { if (pbtn.getAttribute("aria-expanded") === "true" && !e.target.closest("#tf-pfold, #tf-power")) openPm(false); });
+    root.addEventListener("keydown", function (e) {
+      if (e.key !== "Escape") return;
+      if (!veil.hidden) wake(); else if (pbtn.getAttribute("aria-expanded") === "true") { openPm(false); pbtn.focus(); } else if (dev.getAttribute("aria-expanded") === "true") { openDev(false); dev.focus(); }
+    });
   })();
 
   /* ============================== Dialog bar ============================== */
@@ -148,7 +233,7 @@
       "Documents": [["Reports", "dir"], ["Letters", "dir"], ["budget.xlsx"], ["resume.pdf"], ["notes.txt"]],
       "Documents\\Reports": [["annual-report-2025.pdf"], ["quarterly-report.xlsx"], ["report-draft.docx"]],
       "Documents\\Letters": [["cover-letter.docx"], ["landlord.pdf"]],
-      "Downloads": [["WispSetup_0.2.4_x64.exe"], ["receipt.pdf"], ["archive.zip"]],
+      "Downloads": [["podcast-ep12.mp3"], ["receipt.pdf"], ["archive.zip"]],
       "Pictures": [["Holiday", "dir"], ["portrait.jpg"], ["banner.png"]],
       "Pictures\\Holiday": [["beach.jpg"], ["sunset.jpg"], ["mountain.jpg"], ["friends.jpg"]],
       "Projects": [["wisp", "dir"], ["website", "dir"], ["ideas.md"]],
@@ -157,7 +242,7 @@
       "Projects\\website": [["index.html"], ["site.css"]]
     };
     var ORDER = ["Documents\\Reports", "Downloads", "Pictures\\Holiday", "Projects\\wisp", "Desktop", "Documents"];
-    var cur = "Documents", sel = 0, rows = [];
+    var cur = "Documents", sel = 0, rows = [], mode = "explorer", modes = $("dlg-mode"), title = $("dlg-t");
     function leaf(p) { return p.slice(p.lastIndexOf("\\") + 1); }
     function kind(name, t) {
       if (t === "dir") return ["folder", "File folder"];
@@ -170,6 +255,7 @@
       var parts = path.split("\\");
       addr.innerHTML = "<span>This PC</span><i>›</i>" + parts.map(function (p, i) { return "<span>" + esc(p) + "</span>" + (i < parts.length - 1 ? "<i>›</i>" : ""); }).join("");
       sh.textContent = "Search " + leaf(path);
+      if (mode === "explorer") title.textContent = leaf(path) + " - File Explorer";
       var h = '<div class="df-head"><span>Name</span><span>Type</span></div>';
       (FS[path] || []).forEach(function (f, i) {
         var k = kind(f[0], f[1]), dest = f[1] === "dir" ? path + "\\" + f[0] : "";
@@ -239,6 +325,15 @@
       if (e.key === "/" && e.target !== kin && !e.ctrlKey && !e.metaKey && !e.altKey) { e.preventDefault(); openBar(); }
     });
     btn.addEventListener("click", openBar);
+    modes.addEventListener("click", function (e) {
+      var b = e.target.closest("button"); if (!b) return;
+      mode = b.getAttribute("data-m");
+      modes.querySelectorAll("button").forEach(function (x) { x.setAttribute("aria-checked", String(x === b)); });
+      dlg.classList.toggle("explorer", mode === "explorer");
+      title.textContent = mode === "explorer" ? leaf(cur) + " - File Explorer" : "Open";
+      dlg.setAttribute("aria-label", mode === "explorer" ? "Pretend File Explorer window. Press slash to search and jump." : "Pretend Open dialog. Press slash to search and jump.");
+      closeBar(false);
+    });
     kin.addEventListener("input", renderBar);
     kin.addEventListener("keydown", function (e) {
       if (e.key === "ArrowDown") { e.preventDefault(); setSel(sel + 1); }

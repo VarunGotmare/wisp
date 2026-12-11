@@ -7,6 +7,12 @@
 //! target is shown, two more hooks are limited to that window's own thread (so
 //! they hear its moves and its closing and nothing else), and the keyboard hook
 //! for the activation key is installed only then too.
+//!
+//! A file dialog gets the bar as soon as it comes to the front. An Explorer
+//! window only gets it when the activation key is pressed in it: while one is
+//! in front it is "armed" (the keyboard hook listens), and the key docks the
+//! bar to that very window. The bar leaves it again when the window loses the
+//! focus (to anything but the bar), is minimised or closed, or on Esc.
 
 use super::classify::{self, Rect, TargetKind};
 use super::nav;
@@ -49,6 +55,8 @@ const WM_REFRESH: u32 = WM_APP + 1;
 const WM_FOCUS_BAR: u32 = WM_APP + 2;
 const WM_RELAYOUT: u32 = WM_APP + 3;
 const WM_RELEASE: u32 = WM_APP + 4;
+/// The activation key was pressed in the armed Explorer window (`wParam`).
+const WM_SUMMON: u32 = WM_APP + 5;
 const RETRY_TIMER: usize = 1;
 /// The fallback for a file dialog's list not announcing itself (the probe hook
 /// below normally catches it at once).
@@ -60,6 +68,9 @@ static THREAD: AtomicU32 = AtomicU32::new(0);
 static BAR: AtomicIsize = AtomicIsize::new(0);
 /// The window the bar is docked to, or 0.
 static TARGET: AtomicIsize = AtomicIsize::new(0);
+/// The Explorer window in front, where the activation key brings up the bar,
+/// or 0.
+static ARMED: AtomicIsize = AtomicIsize::new(0);
 static KIND: AtomicU8 = AtomicU8::new(0);
 /// Logical height of the whole bar window, list included.
 static TOTAL_H: AtomicI32 = AtomicI32::new(BAR_H as i32);
@@ -123,11 +134,15 @@ pub fn current_target() -> Option<(isize, TargetKind)> {
 }
 
 fn post(message: u32) {
+    post_with(message, 0);
+}
+
+fn post_with(message: u32, wparam: usize) {
     let thread = THREAD.load(Ordering::Relaxed);
     if thread != 0 {
         // SAFETY: posts to the dock thread's own queue.
         unsafe {
-            let _ = PostThreadMessageW(thread, message, WPARAM(0), LPARAM(0));
+            let _ = PostThreadMessageW(thread, message, WPARAM(wparam), LPARAM(0));
         }
     }
 }
@@ -232,12 +247,14 @@ fn run(ready: mpsc::Sender<Result<(), String>>) {
         while GetMessageW(&mut message, None, 0, 0).0 > 0 {
             match message.message {
                 WM_REFRESH => {
+                    ARMED.store(0, Ordering::Relaxed);
                     detach();
                     evaluate(GetForegroundWindow());
                 }
                 WM_RELAYOUT => relayout(),
                 WM_FOCUS_BAR => take_focus(),
                 WM_RELEASE => give_focus_back(),
+                WM_SUMMON => summon(HWND(message.wParam.0 as *mut _)),
                 WM_TIMER if message.wParam.0 == RETRY_TIMER => retry(),
                 _ => {}
             }
@@ -380,13 +397,31 @@ fn evaluate(foreground: HWND) {
         return;
     }
     if top.0.is_null() {
+        ARMED.store(0, Ordering::Relaxed);
         detach();
         return;
     }
     match classify_window(top) {
-        Some(kind) if enabled(kind) && accessible(top) => attach(top, kind),
-        Some(_) => detach(),
+        // Explorer: no bar until the activation key is pressed in it (one
+        // already docked to this very window stays).
+        Some(TargetKind::Explorer) if enabled(TargetKind::Explorer) && accessible(top) => {
+            ARMED.store(top.0 as isize, Ordering::Relaxed);
+            if is_target(top) {
+                sync_keyboard_hook();
+            } else {
+                detach();
+            }
+        }
+        Some(kind) if enabled(kind) && accessible(top) => {
+            ARMED.store(0, Ordering::Relaxed);
+            attach(top, kind)
+        }
+        Some(_) => {
+            ARMED.store(0, Ordering::Relaxed);
+            detach()
+        }
         None => {
+            ARMED.store(0, Ordering::Relaxed);
             detach();
             // A file dialog builds its list after it appears: look again soon.
             if DIALOGS.load(Ordering::Relaxed)
@@ -515,8 +550,23 @@ fn attach(top: HWND, kind: TargetKind) {
         });
         emit("dock://target", kind);
     }
-    install_keyboard_hook();
+    sync_keyboard_hook();
     relayout();
+}
+
+/// The activation key went down in the armed Explorer window `top`: docks the
+/// bar to it (wherever the bar was before) and hands it the keyboard.
+fn summon(top: HWND) {
+    if top.0.is_null() || ARMED.load(Ordering::Relaxed) != top.0 as isize {
+        return;
+    }
+    // SAFETY: pure queries.
+    let current = unsafe { GetForegroundWindow() } == top && unsafe { IsWindow(Some(top)) }.as_bool();
+    if !current || !enabled(TargetKind::Explorer) {
+        return;
+    }
+    attach(top, TargetKind::Explorer);
+    take_focus();
 }
 
 unsafe fn unhook(handle: &mut isize) {
@@ -529,19 +579,17 @@ unsafe fn unhook(handle: &mut isize) {
 fn detach() {
     stop_retry();
     if TARGET.swap(0, Ordering::Relaxed) == 0 {
+        sync_keyboard_hook();
         return;
     }
     HOOKS.with_borrow_mut(|h| {
         // SAFETY: handles are ones this thread installed.
         unsafe {
             h.watching.iter_mut().for_each(|w| unhook(w));
-            if h.keyboard != 0 {
-                let _ = UnhookWindowsHookEx(HHOOK(h.keyboard as *mut _));
-                h.keyboard = 0;
-            }
         }
         h.placed = None;
     });
+    sync_keyboard_hook();
     ACT_HELD.store(false, Ordering::Relaxed);
     // SAFETY: hides our own window, without waiting for its thread.
     unsafe {
@@ -563,9 +611,12 @@ fn detach() {
     emit("dock://detached", ());
 }
 
-fn install_keyboard_hook() {
-    if ACT_CHAR.load(Ordering::Relaxed) == 0 {
-        // Turned off since: let go of a hook installed earlier.
+/// The keyboard hook is in only while a bar is docked or an Explorer window is
+/// armed, and the activation key is set.
+fn sync_keyboard_hook() {
+    let wanted = TARGET.load(Ordering::Relaxed) != 0 || ARMED.load(Ordering::Relaxed) != 0;
+    if !wanted || ACT_CHAR.load(Ordering::Relaxed) == 0 {
+        // Not needed (or turned off since): let go of a hook installed earlier.
         HOOKS.with_borrow_mut(|h| {
             if h.keyboard != 0 {
                 // SAFETY: a hook this thread installed.
@@ -667,6 +718,12 @@ fn relayout() {
             return;
         }
         if IsIconic(top).as_bool() || !IsWindowVisible(top).as_bool() || is_cloaked(top) {
+            // An Explorer bar was asked for in that window: it does not come
+            // back by itself when the window does.
+            if kind() == TargetKind::Explorer {
+                detach();
+                return;
+            }
             let _ = SetWindowPos(
                 bar(),
                 None,
@@ -741,11 +798,16 @@ fn take_focus() {
     let _ = app.emit("dock://focus", ());
 }
 
+/// Esc, or a folder picked: the keyboard goes back to the target. An Explorer
+/// bar also goes away (until the activation key is pressed again).
 fn give_focus_back() {
     if let Some(top) = target() {
         // SAFETY: the bar has the keyboard now, so it may hand it back.
         unsafe {
             let _ = SetForegroundWindow(top);
+        }
+        if kind() == TargetKind::Explorer {
+            detach();
         }
     }
 }
@@ -771,14 +833,14 @@ fn key_down(vk: u16) -> bool {
     unsafe { GetAsyncKeyState(vk as i32) < 0 }
 }
 
-/// Should the activation key be taken now?
+/// Should the activation key be taken now? Posts what it should do if so: focus
+/// the docked bar, or bring the bar up in the armed Explorer window.
 fn should_activate() -> bool {
     const SHIFT: u16 = 0x10;
     const CTRL: u16 = 0x11;
     const ALT: u16 = 0x12;
     const LWIN: u16 = 0x5B;
     const RWIN: u16 = 0x5C;
-    let Some(top) = target() else { return false };
     if key_down(CTRL) || key_down(ALT) || key_down(LWIN) || key_down(RWIN) {
         return false;
     }
@@ -786,7 +848,19 @@ fn should_activate() -> bool {
         return false;
     }
     // SAFETY: a pure query.
-    unsafe { GetForegroundWindow() == top && focus_is_free(top) }
+    let foreground = unsafe { GetForegroundWindow() };
+    if foreground.0.is_null() || !focus_is_free(foreground) {
+        return false;
+    }
+    if target() == Some(foreground) {
+        post(WM_FOCUS_BAR);
+        return true;
+    }
+    if ARMED.load(Ordering::Relaxed) == foreground.0 as isize {
+        post_with(WM_SUMMON, foreground.0 as usize);
+        return true;
+    }
+    false
 }
 
 /// Eats the activation key when it would otherwise land on a list in the
@@ -823,7 +897,6 @@ unsafe extern "system" fn keyboard_hook(code: i32, wparam: WPARAM, lparam: LPARA
                     } else if should_activate() {
                         ACT_HELD.store(true, Ordering::Relaxed);
                         ACT_SEEN.store(key.time, Ordering::Relaxed);
-                        post(WM_FOCUS_BAR);
                         return LRESULT(1);
                     }
                 }

@@ -671,6 +671,9 @@ footer { border-top: 1px solid var(--wisp-glass-divider); padding: 32px 0 44px; 
 .foot ul { display: flex; flex-wrap: wrap; gap: 6px 26px; }
 .foot ul a { display: inline-flex; align-items: center; gap: 8px; padding: 6px 0; text-decoration: none; color: var(--wisp-fg-muted); }
 .foot ul a:hover { color: var(--wisp-fg); }
+.foot .credit { flex-basis: 100%; margin: 0; font-size: 14px; color: var(--wisp-fg-muted); }
+.foot .credit a { color: var(--wisp-fg); text-decoration: none; border-bottom: 1px solid var(--wisp-accent, currentColor); }
+.foot .credit a:hover { color: var(--wisp-accent, var(--wisp-fg)); }
 .foot ul .ic { font-size: 18px; }
 
 /* ---- Toast ------------------------------------------------------------------- */

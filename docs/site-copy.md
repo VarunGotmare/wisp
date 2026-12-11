@@ -32,9 +32,9 @@ A Swiss knife for Windows.
 **Subline:**
 Wisp is a free, open-source launcher and toolkit for Windows 11. Apps, files, maths, colours and screen brightness, all one keypress away.
 
-**Primary button:** Download for Windows (links straight to `https://github.com/VarunGotmare/wisp/releases/download/v0.2.2/Wisp_0.2.2_x64-setup.exe`)
+**Primary button:** Download for Windows (links straight to `https://github.com/VarunGotmare/wisp/releases/download/v0.2.3/Wisp_0.2.3_x64-setup.exe`)
 **Secondary button:** View on GitHub
-**Small print under the buttons:** v0.2.2 · Windows 11 · x64 · Free, MIT · All releases (links to `/releases`)
+**Small print under the buttons:** v0.2.3 · Windows 11 · x64 · Free, MIT · All releases (links to `/releases`)
 
 **Hero image:** `idle-dark.png` (the empty launcher). Use `idle-light.png` for light mode.
 
@@ -168,14 +168,14 @@ Not yet. Wisp is built for Windows 11 and has only been run on Windows.
 **Tagline:** Wisp. A Swiss knife for Windows.
 
 **Links:**
-- Download: https://github.com/VarunGotmare/wisp/releases/download/v0.2.2/Wisp_0.2.2_x64-setup.exe
+- Download: https://github.com/VarunGotmare/wisp/releases/download/v0.2.3/Wisp_0.2.3_x64-setup.exe
 - All releases: https://github.com/VarunGotmare/wisp/releases
 - Source: https://github.com/VarunGotmare/wisp
 - Report a bug: https://github.com/VarunGotmare/wisp/issues
 - Docs: https://github.com/VarunGotmare/wisp#readme
 
 **Line:** Made for Windows 11. Free and open source under the MIT licence.
-**Version line:** Wisp 0.2.2
+**Version line:** Wisp 0.2.3
 
 ---
 

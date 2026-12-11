@@ -128,7 +128,42 @@ button:disabled { cursor: default; }
 .qs.dragging .fill, .qs.dragging .thumb { transition: transform 160ms var(--wisp-ease-spring); }
 .qs.dragging .fill { transition: none; }
 
+/* Keep awake tile: mint while on, with the time left in its badge. */
+.c-awake { --c: var(--wisp-accent); }
+.tile.on { background: var(--wisp-accent-soft); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--wisp-accent) 38%, transparent); }
+.tile.on .badge { font-variant-numeric: tabular-nums; }
+.awake-pick { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 0 2px 0 8px; }
+.awake-pick > span { font: var(--wisp-text-meta); color: var(--wisp-fg-muted); white-space: nowrap; }
+.awake-pick .seg button { padding: 4px 10px; }
+
+/* Sound card */
+.c-sound { --c: var(--wisp-cat-app); }
+.dev { display: flex; flex-direction: column; }
+.dev-now { display: flex; align-items: center; gap: 8px; height: 30px; padding: 0 10px; border-radius: 999px; width: 100%; text-align: left;
+  background: var(--wisp-glass-field); box-shadow: inset 0 0 0 1px var(--wisp-line); transition: background var(--wisp-dur-base); }
+.dev-now:hover:not(:disabled) { background: var(--wisp-glass-selected); }
+.dev-now svg { font-size: 14px; color: var(--wisp-fg-subtle); flex: none; }
+.dev-now em { font: var(--wisp-text-small); font-style: normal; color: var(--wisp-fg-subtle); flex: none; width: 40px; }
+.dev-now b { font: 500 12.5px/16px var(--wisp-font-sans); flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.dev-now .caret { transition: transform var(--wisp-dur-base) var(--wisp-ease); }
+.dev-now[aria-expanded="true"] .caret { transform: rotate(180deg); }
+.dev-list { display: flex; flex-direction: column; gap: 2px; padding-top: 4px; }
+.dev-item { display: flex; align-items: center; gap: 8px; min-height: 28px; padding: 0 10px 0 58px; border-radius: 10px; text-align: left;
+  font: var(--wisp-text-small); color: var(--wisp-fg-muted); transition: background var(--wisp-dur-base); }
+.dev-item:hover { background: var(--wisp-glass-hover); color: var(--wisp-fg); }
+.dev-item span { flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.dev-item[aria-selected="true"] { color: var(--wisp-fg); }
+.dev-item svg { color: var(--wisp-accent); font-size: 13px; flex: none; }
+.dev .fold-inner { gap: 0; }
+/* Mute: the slider's leading speaker is a button. */
+.qs-lead { flex: none; display: grid; place-items: center; width: 24px; height: 24px; margin: -2px -4px -2px -4px; border-radius: 999px;
+  color: var(--wisp-fg-subtle); font-size: 16px; transition: background var(--wisp-dur-base), color var(--wisp-dur-base); }
+.qs-lead:hover:not(:disabled) { background: var(--wisp-glass-hover); color: var(--wisp-fg); }
+.qs-lead[aria-pressed="true"] { color: var(--wisp-danger); }
+.qs-lead:focus-visible { outline: var(--wisp-focus-ring); }
+
 @media (prefers-reduced-motion: reduce) {
+  .dev-now .caret, .tile { transition: none; }
   .fold, .qs .fill, .qs .thumb, .qs .thumb::after, .mon-h .hdr { animation: none; transition: none; }
   .sw { transition: none; }
 }

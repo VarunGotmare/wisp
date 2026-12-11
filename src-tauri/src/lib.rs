@@ -14,6 +14,8 @@
 //! - `dock/`      the search bar docked to file dialogs and Explorer
 //! - `win/`       Windows shell glue (launching, Store apps, icons)
 
+mod audio;
+mod awake;
 mod brightness;
 mod color;
 mod dock;
@@ -814,6 +816,13 @@ pub fn run() {
                 .unwrap_or_default();
             dock::setup(app.handle(), &dock_settings, &data_dir)?;
             flyout::setup(app.handle())?;
+            awake::setup(app.handle());
+            {
+                let handle = app.handle().clone();
+                audio::watch(move || {
+                    let _ = handle.emit_to(flyout::LABEL, "audio://changed", ());
+                });
+            }
             launcher::setup_tray(app.handle())?;
             settings_win::prepare(app.handle());
             // Debug builds only: open Settings at startup (`WISP_DEV_SETTINGS=<section>`).
@@ -885,12 +894,21 @@ pub fn run() {
             dock::dock_fit,
             dock::dock_target,
             dock::dock_open_wisp,
-            dock::set_dock_options
+            dock::set_dock_options,
+            awake::awake_status,
+            awake::awake_start,
+            awake::awake_stop,
+            audio::audio_state,
+            audio::audio_set_default,
+            audio::audio_set_volume,
+            audio::audio_set_mute
         ])
         .build(tauri::generate_context!())
         .expect("error while running Wisp")
-        .run(|_, event| {
+        .run(|app, event| {
             if let tauri::RunEvent::Exit = event {
+                awake::shutdown(app);
+                audio::shutdown();
                 win::keyhook::shutdown();
                 win::picker::shutdown();
             }

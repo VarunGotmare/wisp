@@ -5,6 +5,8 @@ import type {
   Accent,
   Action,
   AppInfo,
+  AudioState,
+  AwakeStatus,
   ColorFormat,
   DockKind,
   ColorInfo,
@@ -56,6 +58,14 @@ export const api = {
   /** HDR state of the monitors that support it, by brightness monitor id. */
   hdrList: () => invoke<HdrInfo[]>("hdr_list"),
   hdrSet: (id: string, on: boolean) => invoke<void>("hdr_set", { id, on }),
+  awakeStatus: () => invoke<AwakeStatus>("awake_status"),
+  /** Keeps the PC awake for 30, 60 or 120 minutes, or until turned off (null). */
+  awakeStart: (minutes: number | null) => invoke<AwakeStatus>("awake_start", { minutes }),
+  awakeStop: () => invoke<AwakeStatus>("awake_stop"),
+  audioState: () => invoke<AudioState>("audio_state"),
+  audioSetDefault: (id: string, input: boolean) => invoke<void>("audio_set_default", { id, input }),
+  audioSetVolume: (value: number) => invoke<void>("audio_set_volume", { value }),
+  audioSetMute: (muted: boolean) => invoke<void>("audio_set_mute", { muted }),
   setBrightnessHotkey: (up: boolean, hotkey: string) =>
     invoke<Settings>("set_brightness_hotkey", { up, hotkey }),
   setBrightnessOptions: (linked: boolean, step: number) =>

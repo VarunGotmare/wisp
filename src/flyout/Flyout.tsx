@@ -24,6 +24,8 @@ import { averagePercent, percent } from "../lib/brightness";
 import { formatHotkey } from "../lib/hotkey";
 import { tracePaint, traceMark } from "../lib/trace";
 import { useMonitors } from "../lib/useMonitors";
+import { AWAKE_DURATIONS } from "../lib/awake";
+import { Fold, QsSlider, SoundCard, useKeepAwake } from "./tools";
 import { useSettings } from "../lib/useSettings";
 import type { ColorInfo, IndexStatus, Monitor } from "../lib/types";
 
@@ -43,6 +45,7 @@ export default function Flyout() {
   const shell = useRef<HTMLDivElement>(null);
   /** HDR on/off by monitor id, only for monitors that support it. */
   const [hdr, setHdr] = useState<Record<string, boolean>>({});
+  const awake = useKeepAwake();
 
   const toggleHdr = (id: string, on: boolean) => {
     setHdr((h) => ({ ...h, [id]: on }));
@@ -213,16 +216,35 @@ export default function Flyout() {
           <b>Clipboard</b>
           <span className="badge">Soon</span>
         </button>
-        <button className="tile soon" disabled>
-          <CoffeeIcon />
+        <button
+          className={`tile c-awake${awake.status.on ? " on" : ""}`}
+          aria-pressed={awake.status.on}
+          aria-expanded={awake.status.on ? undefined : awake.picking}
+          title={awake.status.on ? "Turn off keep awake" : "Keep the PC awake"}
+          onClick={() => (awake.status.on ? awake.stop() : awake.setPicking(!awake.picking))}
+        >
+          <CoffeeIcon weight={awake.status.on ? "fill" : "regular"} />
           <b>Keep awake</b>
-          <span className="badge">Soon</span>
+          {awake.left && <span className="badge on">{awake.left}</span>}
         </button>
         <button className="tile add" disabled>
           <PlusIcon />
           <b>More tools</b>
         </button>
       </div>
+      <Fold open={awake.picking && !awake.status.on}>
+        <div className="awake-pick">
+          <span>Keep awake for</span>
+          <div className="seg" role="group" aria-label="Keep awake for">
+            {AWAKE_DURATIONS.map((d) => (
+              <button key={d.label} onClick={() => awake.start(d.minutes)}>
+                {d.label}
+              </button>
+            ))}
+          </div>
+        </div>
+      </Fold>
+      {awake.problem && <div className="hint-line err">{awake.problem}</div>}
 
       <div className="card" aria-label="Brightness">
         <div className="card-h">
@@ -278,6 +300,8 @@ export default function Flyout() {
         </div>
       </div>
 
+      <SoundCard />
+
       <div className="fo-foot">
         <button className="btn ghost" onClick={() => api.openSettings()}>
           <GearSixIcon />
@@ -297,15 +321,6 @@ export default function Flyout() {
 const noteFor = (m: Monitor, i: number) =>
   !m.supported ? "No control" : m.kind === "internal" ? "Built-in" : i === 0 ? "Primary" : "External";
 
-/** Collapses to nothing (height and opacity ease) and stays out of the tab order. */
-function Fold({ open, children }: { open: boolean; children: React.ReactNode }) {
-  return (
-    <div className="fold" data-open={open} inert={!open}>
-      <div className="fold-inner">{children}</div>
-    </div>
-  );
-}
-
 interface MonitorProps {
   name: string;
   note: string;
@@ -318,14 +333,8 @@ interface MonitorProps {
   onHdr?: (on: boolean) => void;
 }
 
-/** One "Quick settings" slider: sun, thin track with a round thumb, value. */
+/** One monitor: name line, then a "Quick settings" slider led by a sun. */
 function Monitor({ name, note, value, disabled, hdr, onHdr, onChange, onDrag }: MonitorProps) {
-  // While dragging, the fill and thumb follow the pointer with no easing.
-  const [dragging, setDragging] = useState(false);
-  const hold = (on: boolean) => {
-    setDragging(on);
-    onDrag?.(on);
-  };
   return (
     <div className="mon">
       <div className="mon-h">
@@ -345,27 +354,14 @@ function Monitor({ name, note, value, disabled, hdr, onHdr, onChange, onDrag }: 
           </span>
         )}
       </div>
-      <div className="qs-row">
-        <SunDimIcon className="qs-sun" />
-        <div className={`qs${dragging ? " dragging" : ""}`} style={{ "--v": value } as React.CSSProperties}>
-          <div className="fill" />
-          <div className="thumb" />
-          <input
-            type="range"
-            min={0}
-            max={100}
-            value={value}
-            disabled={disabled}
-            aria-label={`${name} brightness`}
-            onChange={(e) => onChange(Number(e.target.value))}
-            onPointerDown={() => hold(true)}
-            onPointerUp={() => hold(false)}
-            onPointerCancel={() => hold(false)}
-            onBlur={() => hold(false)}
-          />
-        </div>
-        <span className="pct">{disabled ? "n/a" : `${value}%`}</span>
-      </div>
+      <QsSlider
+        label={`${name} brightness`}
+        value={value}
+        disabled={disabled}
+        lead={<SunDimIcon className="qs-sun" />}
+        onChange={onChange}
+        onDrag={onDrag}
+      />
     </div>
   );
 }

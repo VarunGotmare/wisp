@@ -28,6 +28,13 @@
     "allow-brightness-set-all",
     "allow-hdr-list",
     "allow-hdr-set",
-    "allow-set-brightness-options"
+    "allow-set-brightness-options",
+    "allow-awake-status",
+    "allow-awake-start",
+    "allow-awake-stop",
+    "allow-audio-state",
+    "allow-audio-set-default",
+    "allow-audio-set-volume",
+    "allow-audio-set-mute"
   ]
 }

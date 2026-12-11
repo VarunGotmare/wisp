@@ -101,6 +101,29 @@ export interface Monitor {
 }
 
 /** HDR on a monitor that supports it; `id` is the brightness monitor id. */
+/** Mirrors `awake::AwakeStatus`. */
+export interface AwakeStatus {
+  on: boolean;
+  /** When it stops, ms since the epoch; null while on means until turned off. */
+  until: number | null;
+}
+
+/** Mirrors `audio::AudioDevice`. */
+export interface AudioDevice {
+  id: string;
+  name: string;
+  default: boolean;
+}
+
+/** Mirrors `audio::AudioState`. */
+export interface AudioState {
+  outputs: AudioDevice[];
+  inputs: AudioDevice[];
+  /** Default output's volume in percent; null without an output. */
+  volume: number | null;
+  muted: boolean;
+}
+
 export interface HdrInfo {
   id: string;
   enabled: boolean;

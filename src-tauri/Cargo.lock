@@ -5106,7 +5106,7 @@ dependencies = [
 
 [[package]]
 name = "wisp"
-version = "0.2.2"
+version = "0.2.3"
 dependencies = [
  "base64 0.22.1",
  "log",
@@ -5123,6 +5123,7 @@ dependencies = [
  "tauri-plugin-single-instance",
  "tempfile",
  "windows 0.61.3",
+ "windows-core 0.61.2",
  "windows-numerics 0.2.0",
 ]
 

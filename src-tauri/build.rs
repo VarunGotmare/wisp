@@ -57,6 +57,13 @@ const COMMANDS: &[&str] = &[
     "dock_target",
     "dock_open_wisp",
     "set_dock_options",
+    "awake_status",
+    "awake_start",
+    "awake_stop",
+    "audio_state",
+    "audio_set_default",
+    "audio_set_volume",
+    "audio_set_mute",
 ];
 
 fn main() {

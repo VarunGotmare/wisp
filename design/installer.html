@@ -1,0 +1,452 @@
+<!doctype html>
+<html lang="en" data-theme="dark" data-glass="on" data-corners="liquid" data-accent="mint">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Wisp Setup · installer concepts</title>
+<!-- Type as in the app (Inter + JetBrains Mono, OFL, from site/assets/fonts). Phosphor regular icons (MIT). -->
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@phosphor-icons/web@2.1.1/src/regular/style.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@phosphor-icons/web@2.1.1/src/fill/style.css">
+<link rel="stylesheet" href="tokens.css">
+<link rel="stylesheet" href="wisp-surfaces.css">
+<style>
+@font-face { font-family: "Inter"; font-weight: 100 900; font-display: block; src: url("../site/assets/fonts/inter-latin-wght-normal.woff2") format("woff2"); }
+@font-face { font-family: "JetBrains Mono"; font-weight: 100 900; font-display: block; src: url("../site/assets/fonts/jetbrains-mono-latin-wght-normal.woff2") format("woff2"); }
+
+/* ==========================================================================
+   Wisp Setup: a 720×460 borderless glass window that drives the NSIS
+   installer silently. Card radius 22 → inset 8 → panels 14 → wells 7.
+   Every window below is live: click Install, Options, Back, Launch.
+   ========================================================================== */
+.page { max-width: 1720px; }
+.gallery { display: grid; grid-template-columns: repeat(2, 800px); gap: 28px 32px; justify-content: center; }
+.cell .state-head { padding: 0 4px; }
+.desk.stage { width: 800px; height: 540px; display: grid; place-items: center; }
+
+/* ---- The window ----------------------------------------------------------- */
+.win { width: 720px; height: 460px; border-radius: 22px; display: flex; flex-direction: column; overflow: hidden; }
+.win > * { position: relative; z-index: 1; }
+
+.tbar { height: 44px; flex: none; display: flex; align-items: center; gap: 8px; padding: 0 8px 0 16px; }
+.tbar .mark { width: 16px; height: 16px; color: var(--wisp-fg); display: block; }
+.tbar .title { font: var(--wisp-text-meta); color: var(--wisp-fg-muted); }
+.tbar .grow { flex: 1; align-self: stretch; } /* drag region */
+.wc { width: 28px; height: 28px; border-radius: 50%; display: grid; place-items: center; color: var(--wisp-fg-muted); font-size: 14px; transition: background .15s, color .15s; }
+.wc:hover { background: var(--wisp-glass-selected); color: var(--wisp-fg); }
+.wc.close:hover { background: var(--wisp-danger); color: #fff; }
+.wc:disabled { opacity: .35; pointer-events: none; }
+
+.body { flex: 1; min-height: 0; display: flex; flex-direction: column; padding: 0 28px; }
+.foot { height: 64px; flex: none; display: flex; align-items: center; gap: 8px; padding: 0 16px 0 24px; }
+.foot .meta { font: var(--wisp-text-small); color: var(--wisp-fg-subtle); display: inline-flex; align-items: center; gap: 6px; }
+.foot .meta i { font-size: 14px; }
+.foot .grow { flex: 1; }
+
+/* Screen swap: content rises 8px and fades in, staggered */
+.screen { display: none; flex: 1; flex-direction: column; min-height: 0; }
+.screen.on { display: flex; }
+.screen.on .rise { animation: rise .42s cubic-bezier(.2,.8,.2,1) both; animation-delay: calc(var(--i, 0) * 50ms); }
+@keyframes rise { from { opacity: 0; transform: translateY(8px); } }
+
+/* Buttons sized for a setup window */
+.btn.xl { height: 44px; padding: 0 28px; font-size: 14px; gap: 10px; }
+.btn.lg { height: 36px; padding: 0 18px; font-size: 13px; }
+.btn.go { color: #0d1f15; background: var(--wisp-accent); box-shadow: inset 0 1px 0 rgba(255,255,255,.35), 0 1px 2px rgba(0,0,0,.2); transition: transform .12s, filter .15s; }
+.btn.go:hover { background: var(--wisp-accent); filter: brightness(1.06); }
+.btn.go:active { transform: scale(.97); }
+.btn.danger { color: #fff; background: var(--wisp-danger); }
+.btn.danger:hover { background: var(--wisp-danger); filter: brightness(1.08); }
+.link { color: var(--wisp-fg-muted); text-decoration: underline; text-decoration-color: var(--wisp-line-hover); text-underline-offset: 3px; }
+.link:hover { color: var(--wisp-fg); }
+
+/* ---- Pixel logo: rows of the 32px knife, built in on show ------------------ */
+.logo { display: block; color: var(--wisp-fg); shape-rendering: crispEdges; overflow: visible; }
+.screen.on .logo.build rect { animation: px .34s cubic-bezier(.2,.8,.2,1) both; animation-delay: calc(var(--r) * 22ms + 120ms); }
+@keyframes px { from { opacity: 0; transform: translateX(-3px); } }
+.logo .sheen { fill: url(#sheen); }
+
+/* ---- 1 Welcome ------------------------------------------------------------- */
+.hero { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; position: relative; }
+.hero::before { /* faint pixel field, fades out from the logo: no glow, just texture */
+  content: ""; position: absolute; inset: -44px -28px -64px; z-index: -1; pointer-events: none;
+  background-image: radial-gradient(var(--wisp-line-faint) 1px, transparent 1.4px); background-size: 12px 12px;
+  -webkit-mask: radial-gradient(48% 52% at 50% 34%, #000, transparent 75%); mask: radial-gradient(48% 52% at 50% 34%, #000, transparent 75%); }
+.hero .ambient { position: absolute; left: 50%; top: 20%; width: 260px; height: 160px; translate: -50% -50%; z-index: -1; border-radius: 50%;
+  background: radial-gradient(closest-side, var(--wisp-accent-soft), transparent); filter: blur(10px); animation: breathe 6s ease-in-out infinite; }
+@keyframes breathe { 50% { opacity: .55; transform: scale(.94); } }
+.hero h1 { font: 600 34px/40px var(--wisp-font-sans); letter-spacing: -.03em; margin-top: 22px; }
+.hero p { font: 400 15px/22px var(--wisp-font-sans); color: var(--wisp-fg-muted); margin-top: 6px; max-width: 440px; }
+.hero .cta { margin-top: 28px; display: flex; flex-direction: column; align-items: center; gap: 10px; }
+.hero .cta small { font: var(--wisp-text-small); color: var(--wisp-fg-subtle); }
+
+/* ---- 2 Options ------------------------------------------------------------- */
+.head { display: flex; align-items: center; gap: 10px; padding: 6px 0 16px; }
+.head h2 { font: 600 20px/26px var(--wisp-font-sans); letter-spacing: -.02em; }
+.head .sub { margin-left: auto; font: var(--wisp-text-small); color: var(--wisp-fg-subtle); }
+.panel { border-radius: 14px; background: var(--wisp-glass-field); box-shadow: inset 0 0 0 1px var(--wisp-line); }
+.row { display: flex; align-items: center; gap: 12px; min-height: 60px; padding: 10px 14px; }
+.row + .row { box-shadow: inset 0 1px 0 var(--wisp-glass-divider); }
+.row .well { width: 30px; height: 30px; border-radius: 7px; background: var(--wisp-glass-key); font-size: 16px; }
+.row .txt { flex: 1; min-width: 0; }
+.row .txt b { display: block; font: var(--wisp-text-title); letter-spacing: var(--wisp-track-title); }
+.row .txt span { display: block; font: var(--wisp-text-small); color: var(--wisp-fg-muted); margin-top: 1px; }
+.path { display: flex; align-items: center; gap: 8px; height: 30px; padding: 0 4px 0 12px; border-radius: 999px; background: var(--wisp-bg-inset);
+  box-shadow: inset 0 0 0 1px var(--wisp-line); font: var(--wisp-text-code); color: var(--wisp-fg-body); width: 300px; }
+.path span { flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.path .btn { height: 24px; padding: 0 10px; font-size: 11.5px; }
+.hk { display: flex; align-items: center; gap: 10px; }
+.hk .badge { gap: 5px; }
+
+/* ---- 3 Installing ---------------------------------------------------------- */
+.inst { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; }
+.inst .logo rect { animation: scan 2.4s ease-in-out infinite; animation-delay: calc(var(--r) * 40ms); }
+@keyframes scan { 0%, 70%, 100% { opacity: 1; } 35% { opacity: .38; } }
+.inst h2 { font: 600 22px/28px var(--wisp-font-sans); letter-spacing: -.02em; margin-top: 20px; }
+.inst .step { font: var(--wisp-text-small); color: var(--wisp-fg-muted); margin-top: 4px; height: 16px; }
+.bar { position: relative; width: 480px; height: 8px; margin-top: 22px; border-radius: 999px; background: var(--wisp-glass-field); box-shadow: inset 0 0 0 1px var(--wisp-line); overflow: hidden; }
+.bar .fill { position: absolute; inset: 0 auto 0 0; width: calc(var(--p) * 1%); min-width: 8px; border-radius: 999px; background: var(--wisp-accent); transition: width .35s cubic-bezier(.2,.8,.2,1); overflow: hidden; }
+.bar .fill::after { /* a slow highlight that slides along the filled part */
+  content: ""; position: absolute; inset: 0; width: 80px; background: linear-gradient(90deg, transparent, rgba(255,255,255,.55), transparent); animation: slide 1.8s linear infinite; }
+@keyframes slide { from { transform: translateX(-80px); } to { transform: translateX(480px); } }
+.pct { display: flex; justify-content: space-between; width: 480px; margin-top: 8px; font: var(--wisp-text-meta); color: var(--wisp-fg-subtle); font-variant-numeric: tabular-nums; }
+.tip { width: 480px; margin-top: 30px; display: flex; align-items: center; gap: 12px; padding: 12px 14px; text-align: left; position: relative; }
+.tip .well { width: 32px; height: 32px; border-radius: 8px; background: var(--wisp-glass-key); font-size: 17px; transition: color .3s; }
+.tip .tt { flex: 1; min-width: 0; transition: opacity .28s, transform .28s; }
+.tip .tt.out { opacity: 0; transform: translateY(-4px); }
+.tip .tt small { display: block; font: var(--wisp-text-label); color: var(--wisp-fg-subtle); letter-spacing: var(--wisp-track-label); }
+.tip .tt p { font: var(--wisp-text-body); color: var(--wisp-fg-body); margin-top: 2px; }
+.tip .dots { position: absolute; right: 14px; top: 12px; display: flex; gap: 4px; }
+.tip .dots i { width: 4px; height: 4px; border-radius: 50%; background: var(--wisp-fg-subtle); opacity: .5; transition: all .3s; }
+.tip .dots i.on { width: 12px; border-radius: 2px; background: var(--wisp-fg-muted); opacity: 1; }
+
+/* ---- 4 Done ---------------------------------------------------------------- */
+.done { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; }
+.check { width: 52px; height: 52px; }
+.check circle { fill: var(--wisp-accent-soft); stroke: var(--wisp-accent); stroke-width: 2; stroke-dasharray: 152; }
+.check path { fill: none; stroke: var(--wisp-accent); stroke-width: 3; stroke-linecap: round; stroke-linejoin: round; stroke-dasharray: 30; }
+.screen.on .check circle { animation: drawc .6s cubic-bezier(.6,0,.2,1) both; }
+.screen.on .check path { animation: drawt .35s .45s cubic-bezier(.6,0,.2,1) both; }
+@keyframes drawc { from { stroke-dashoffset: 152; } }
+@keyframes drawt { from { stroke-dashoffset: 30; } }
+.done h2 { font: 600 22px/28px var(--wisp-font-sans); letter-spacing: -.02em; margin-top: 14px; }
+.press { display: flex; align-items: center; gap: 12px; margin-top: 18px; font: 400 16px/1 var(--wisp-font-sans); color: var(--wisp-fg-muted); }
+.press .keys { gap: 8px; }
+.press kbd { min-width: 0; height: 40px; padding: 0 16px; border-radius: 10px; font: 500 15px/1 var(--wisp-font-mono); color: var(--wisp-fg);
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.14), 0 0 0 .5px var(--wisp-line-faint), 0 2px 0 rgba(0,0,0,.32); }
+.press kbd.space { padding: 0 34px; }
+.press .plus { color: var(--wisp-fg-subtle); font-size: 14px; }
+.screen.on .press kbd { animation: tap 2.8s ease-in-out infinite 1.2s; }
+.screen.on .press kbd.space { animation-delay: 1.32s; }
+@keyframes tap { 0%, 12%, 100% { transform: none; } 5% { transform: translateY(2px); box-shadow: inset 0 1px 0 rgba(255,255,255,.14), 0 0 0 .5px var(--wisp-line-faint), 0 0 0 rgba(0,0,0,.32); background: var(--wisp-accent-soft); } }
+.cheat { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; width: 100%; margin-top: 30px; }
+.cheat .panel { padding: 12px 14px; display: flex; flex-direction: column; align-items: flex-start; gap: 8px; text-align: left; }
+.cheat .panel span { font: var(--wisp-text-small); color: var(--wisp-fg-muted); }
+
+/* ---- 5 Uninstall ----------------------------------------------------------- */
+.bye { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; }
+.bye .logo { color: var(--wisp-fg-subtle); }
+.bye h2 { font: 600 22px/28px var(--wisp-font-sans); letter-spacing: -.02em; margin-top: 20px; }
+.bye p { font: var(--wisp-text-body); color: var(--wisp-fg-muted); margin-top: 6px; max-width: 400px; }
+.bye .panel { width: 440px; margin-top: 24px; text-align: left; }
+
+/* ---- Spec card (6th cell) -------------------------------------------------- */
+.specard { width: 720px; height: 460px; border-radius: 22px; padding: 22px 24px; display: flex; flex-direction: column; gap: 14px; }
+.specard > * { position: relative; z-index: 1; }
+.specard h3 { font: 600 15px/20px var(--wisp-font-sans); }
+.flow { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; font: var(--wisp-text-meta); color: var(--wisp-fg-body); }
+.flow b { padding: 5px 10px; border-radius: 999px; background: var(--wisp-glass-field); box-shadow: inset 0 0 0 1px var(--wisp-line); font-weight: 500; }
+.flow b.a { background: var(--wisp-accent-soft); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--wisp-accent) 38%, transparent); }
+.flow i { color: var(--wisp-fg-subtle); }
+.mt { width: 100%; border-collapse: collapse; font: var(--wisp-text-small); }
+.mt td { padding: 6px 0; border-top: 1px solid var(--wisp-glass-divider); color: var(--wisp-fg-muted); vertical-align: top; }
+.mt td:first-child { color: var(--wisp-fg); width: 150px; }
+.mt td:last-child { font: var(--wisp-text-code); font-size: 11px; color: var(--wisp-fg-subtle); text-align: right; white-space: nowrap; }
+
+@media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; } }
+/* ?still=1: final frames only, for the PNG capture */
+.still *, .still *::before, .still *::after { animation: none !important; transition: none !important; }
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
+  <linearGradient id="sheen" x1="0" x2="1" y1="0" y2="1"><stop offset="0" stop-color="#fff" stop-opacity="0"/><stop offset=".5" stop-color="#fff" stop-opacity=".9"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></linearGradient>
+</defs></svg>
+
+<div class="page">
+  <header class="page-head">
+    <div>
+      <div class="brand">Wisp · design</div>
+      <h1>Wisp Setup</h1>
+      <p>A 720×460 borderless glass window that runs the per-machine NSIS installer silently underneath. Every window here is live: try Install, Options, Back and Launch. Notes in <code>design/installer-notes.md</code>.</p>
+    </div>
+    <div class="controls">
+      <div class="ctl"><span class="label">Theme</span>
+        <div class="vnav" id="theme"><button aria-pressed="true" data-t="dark">Dark</button><button aria-pressed="false" data-t="light">Light</button></div></div>
+      <div class="vnav-note">Follows the Windows app theme, like Wisp</div>
+    </div>
+  </header>
+
+  <div class="gallery" id="gallery"></div>
+</div>
+
+<template id="win">
+  <div class="win glass">
+    <header class="tbar">
+      <svg class="mark" viewBox="0 0 32 32" data-logo></svg>
+      <span class="title">Wisp Setup</span>
+      <span class="grow"></span>
+      <button class="wc" aria-label="Minimise"><i class="ph ph-minus"></i></button>
+      <button class="wc close" aria-label="Close"><i class="ph ph-x"></i></button>
+    </header>
+
+    <!-- 1 Welcome -->
+    <section class="screen" data-s="welcome">
+      <div class="body">
+        <div class="hero">
+          <span class="ambient"></span>
+          <svg class="logo build rise" width="96" height="96" viewBox="0 0 32 32" data-logo data-rows></svg>
+          <h1 class="rise" style="--i:3">Wisp</h1>
+          <p class="rise" style="--i:4">Apps, files, colours and quick tools, one keystroke away.</p>
+          <div class="cta rise" style="--i:5">
+            <button class="btn xl go" data-go="installing"><i class="ph ph-download-simple"></i>Install</button>
+            <small>v0.2.3 · 14 MB · for everyone on this PC</small>
+          </div>
+        </div>
+      </div>
+      <footer class="foot">
+        <button class="btn ghost" data-go="options"><i class="ph ph-sliders-horizontal"></i>Options</button>
+        <span class="grow"></span>
+        <span class="meta">Free and open source · <a class="link" href="https://github.com/VarunGotmare/wisp/blob/main/LICENSE">MIT licence</a></span>
+      </footer>
+    </section>
+
+    <!-- 2 Options -->
+    <section class="screen" data-s="options">
+      <div class="body">
+        <div class="head rise">
+          <button class="icon-btn" data-go="welcome" aria-label="Back"><i class="ph ph-arrow-left"></i></button>
+          <h2>Options</h2>
+          <span class="sub">You can change all of these later in Settings</span>
+        </div>
+        <div class="panel rise" style="--i:1">
+          <div class="row">
+            <span class="well c-file"><i class="ph ph-folder-simple"></i></span>
+            <div class="txt"><b>Install location</b><span>For everyone on this PC</span></div>
+            <div class="path"><span>C:\Program Files\Wisp</span><button class="btn sm">Change</button></div>
+          </div>
+          <div class="row">
+            <span class="well c-sys"><i class="ph ph-power"></i></span>
+            <div class="txt"><b>Start with Windows</b><span>Wisp waits in the tray, ready for the hotkey</span></div>
+            <button class="switch" role="switch" aria-checked="true" aria-label="Start with Windows"></button>
+          </div>
+          <div class="row">
+            <span class="well c-app"><i class="ph ph-desktop"></i></span>
+            <div class="txt"><b>Desktop shortcut</b><span>Start menu entry is always added</span></div>
+            <button class="switch" role="switch" aria-checked="false" aria-label="Desktop shortcut"></button>
+          </div>
+          <div class="row">
+            <span class="well c-cmd"><i class="ph ph-keyboard"></i></span>
+            <div class="txt"><b>Launch hotkey</b><span>Opens Wisp from anywhere</span></div>
+            <div class="hk"><span class="badge on"><span class="dot"></span>Free</span><span class="keys lg"><kbd>Alt</kbd><kbd>Space</kbd></span></div>
+          </div>
+        </div>
+      </div>
+      <footer class="foot">
+        <span class="meta"><i class="ph ph-shield-check"></i>Windows asks for permission once</span>
+        <span class="grow"></span>
+        <button class="btn ghost lg" data-go="welcome">Back</button>
+        <button class="btn lg go" data-go="installing"><i class="ph ph-download-simple"></i>Install</button>
+      </footer>
+    </section>
+
+    <!-- 3 Installing -->
+    <section class="screen" data-s="installing">
+      <div class="body">
+        <div class="inst">
+          <svg class="logo rise" width="64" height="64" viewBox="0 0 32 32" data-logo data-rows></svg>
+          <h2 class="rise" style="--i:1">Installing Wisp</h2>
+          <div class="step rise" style="--i:2" data-step>Copying files</div>
+          <div class="bar rise" style="--i:3; --p:0" data-bar><div class="fill"></div></div>
+          <div class="pct rise" style="--i:3"><span data-pct>0%</span><span data-eta>About 10 seconds</span></div>
+          <div class="tip panel rise" style="--i:5">
+            <span class="well" data-tipicon><i class="ph"></i></span>
+            <div class="tt" data-tt><small>TIP</small><p></p></div>
+            <div class="dots" data-dots></div>
+          </div>
+        </div>
+      </div>
+      <footer class="foot">
+        <span class="meta"><i class="ph ph-info"></i>This takes a few seconds. You can't cancel while files are copied.</span>
+      </footer>
+    </section>
+
+    <!-- 4 Done -->
+    <section class="screen" data-s="done">
+      <div class="body">
+        <div class="done">
+          <svg class="check rise" viewBox="0 0 52 52"><circle cx="26" cy="26" r="24"/><path d="M16 27l7 7 13-15"/></svg>
+          <h2 class="rise" style="--i:1">Wisp is ready</h2>
+          <div class="press rise" style="--i:2">Press <span class="keys"><kbd>Alt</kbd><span class="plus">+</span><kbd class="space">Space</kbd></span> to start</div>
+          <div class="cheat">
+            <div class="panel rise" style="--i:4"><span class="keys lg"><kbd>Alt</kbd><kbd>Space</kbd></span><span>Open or hide Wisp</span></div>
+            <div class="panel rise" style="--i:5"><span class="keys lg"><kbd>Tab</kbd></span><span>Switch tool or filter</span></div>
+            <div class="panel rise" style="--i:6"><span class="keys lg"><kbd>Ctrl</kbd><kbd>K</kbd></span><span>Actions for the selected result</span></div>
+          </div>
+        </div>
+      </div>
+      <footer class="foot">
+        <span class="meta"><i class="ph ph-gear-six"></i>Hotkey and startup live in Settings</span>
+        <span class="grow"></span>
+        <button class="btn ghost lg" data-go="close">Close</button>
+        <button class="btn lg go" data-go="welcome"><i class="ph ph-rocket-launch"></i>Launch Wisp</button>
+      </footer>
+    </section>
+
+    <!-- 5 Uninstall -->
+    <section class="screen" data-s="uninstall">
+      <div class="body">
+        <div class="bye">
+          <svg class="logo rise" width="64" height="64" viewBox="0 0 32 32" data-logo></svg>
+          <h2 class="rise" style="--i:1">Remove Wisp?</h2>
+          <p class="rise" style="--i:2">Wisp will close and leave this PC. Your settings stay, so a reinstall picks up where you left off.</p>
+          <div class="panel rise" style="--i:3">
+            <div class="row">
+              <span class="well c-clip"><i class="ph ph-trash"></i></span>
+              <div class="txt"><b>Also delete my data</b><span>Settings, clipboard history and the file index</span></div>
+              <button class="switch" role="switch" aria-checked="false" aria-label="Also delete my data"></button>
+            </div>
+          </div>
+        </div>
+      </div>
+      <footer class="foot">
+        <span class="meta"><i class="ph ph-shield-check"></i>Windows asks for permission once</span>
+        <span class="grow"></span>
+        <button class="btn ghost lg" data-go="close">Keep Wisp</button>
+        <button class="btn lg danger" data-go="uninstall"><i class="ph ph-trash"></i>Uninstall</button>
+      </footer>
+    </section>
+  </div>
+</template>
+
+<template id="spec">
+  <div class="specard glass">
+    <h3>Flow</h3>
+    <div class="flow"><b class="a">Welcome</b><i class="ph ph-arrow-right"></i><b>Options</b><i class="ph ph-arrow-right"></i><b>UAC</b><i class="ph ph-arrow-right"></i><b class="a">Installing</b><i class="ph ph-arrow-right"></i><b class="a">Done</b><i class="ph ph-arrow-right"></i><b>Wisp opens</b></div>
+    <div class="flow"><b>Install</b><span style="color:var(--wisp-fg-subtle)">on Welcome skips Options and uses the defaults</span></div>
+    <h3 style="margin-top:6px">Motion</h3>
+    <table class="mt">
+      <tr><td>Screen change</td><td>Content rises 8px and fades in, 50ms stagger</td><td>420ms · ease-out</td></tr>
+      <tr><td>Logo build</td><td>Knife rows slide in top to bottom, once</td><td>22ms / row</td></tr>
+      <tr><td>Ambient</td><td>Soft mint wash behind the logo breathes</td><td>6s loop · 55%</td></tr>
+      <tr><td>Installing logo</td><td>Rows dim in a slow scan, like a reading head</td><td>2.4s loop</td></tr>
+      <tr><td>Progress</td><td>Fill eases to each new value; sheen slides</td><td>350ms · 1.8s loop</td></tr>
+      <tr><td>Tips</td><td>Cross-fade, lift 4px; dot pill grows</td><td>every 3.2s</td></tr>
+      <tr><td>Done</td><td>Ring draws, tick draws, keys tap in turn</td><td>600 + 350ms · 2.8s</td></tr>
+      <tr><td>Window</td><td>Opens at 96% scale, settles to 100%</td><td>260ms</td></tr>
+    </table>
+    <div class="state-note" style="margin-top:auto">Reduced motion: no loops, no stagger, instant screen swaps.</div>
+  </div>
+</template>
+
+<script>
+const KNIFE = "M4 2h1v1h-1zM4 3h2v1h-2zM20 3h9v1h-9zM4 4h3v1h-3zM20 4h9v1h-9zM4 5h4v1h-4zM20 5h9v1h-9zM4 6h5v1h-5zM20 6h9v1h-9zM4 7h6v1h-6zM23 7h4v1h-4zM4 8h7v1h-7zM23 8h4v1h-4zM4 9h2v1h-2zM7 9h4v1h-4zM23 9h4v1h-4zM5 10h1v1h-1zM7 10h5v1h-5zM22 10h4v1h-4zM5 11h2v1h-2zM8 11h4v1h-4zM22 11h4v1h-4zM5 12h2v1h-2zM8 12h4v1h-4zM22 12h4v1h-4zM6 13h2v1h-2zM9 13h4v1h-4zM21 13h4v1h-4zM6 14h2v1h-2zM9 14h4v1h-4zM21 14h4v1h-4zM6 15h7v1h-7zM21 15h4v1h-4zM7 16h6v1h-6zM20 16h4v1h-4zM7 17h6v1h-6zM20 17h4v1h-4zM7 18h7v1h-7zM20 18h4v1h-4zM8 19h6v1h-6zM19 19h4v1h-4zM5 20h22v1h-22zM3 21h26v1h-26zM2 22h28v1h-28zM2 23h4v1h-4zM9 23h21v1h-21zM2 24h4v1h-4zM9 24h5v1h-5zM26 24h4v1h-4zM2 25h4v1h-4zM9 25h5v1h-5zM26 25h4v1h-4zM2 26h28v1h-28zM2 27h28v1h-28zM3 28h26v1h-26zM5 29h22v1h-22z";
+const STILL = new URLSearchParams(location.search).has("still");
+if (STILL) document.documentElement.classList.add("still");
+const RECTS = [...KNIFE.matchAll(/M(\d+) (\d+)h(\d+)/g)].map(m => m.slice(1).map(Number));
+const TIPS = [
+  ["ph-calculator", "c-calc", "Type a sum like 18% of 240 and Wisp answers as you type."],
+  ["ph-clipboard-text", "c-clip", "Clipboard history: search what you copied, paste it again."],
+  ["ph-eyedropper", "c-color", "Left-click the tray icon for the colour picker and brightness."],
+  ["ph-folder-simple", "c-file", "Press Tab to jump from Apps to Files, then type part of a name."],
+  ["ph-lightning", "c-cmd", "Ctrl+K on a result: open its folder, copy the path, run as admin."],
+];
+const STEPS = [[0, "Checking for an older Wisp"], [12, "Copying files"], [74, "Adding Start menu entry"], [88, "Registering the hotkey"], [96, "Finishing up"]];
+
+function paintLogos(root) {
+  root.querySelectorAll("[data-logo]").forEach(svg => {
+    const rows = svg.hasAttribute("data-rows");
+    svg.innerHTML = rows
+      ? RECTS.map(([x, y, w]) => `<rect x="${x}" y="${y}" width="${w}" height="1" fill="currentColor" style="--r:${y}"/>`).join("")
+      : `<path fill="currentColor" d="${KNIFE}"/>`;
+  });
+}
+
+function makeWindow(start, { hold = false, pin } = {}) {
+  const win = document.getElementById("win").content.firstElementChild.cloneNode(true);
+  paintLogos(win);
+  const dots = win.querySelector("[data-dots]");
+  dots.innerHTML = TIPS.map(() => "<i></i>").join("");
+  let timers = [];
+  const clear = () => { timers.forEach(clearInterval); timers = []; };
+
+  function tip(n) {
+    const [icon, cat, text] = TIPS[n % TIPS.length];
+    const tt = win.querySelector("[data-tt]"), well = win.querySelector("[data-tipicon]");
+    tt.classList.add("out");
+    setTimeout(() => {
+      well.className = "well " + cat; well.firstElementChild.className = "ph " + icon;
+      tt.querySelector("p").textContent = text; tt.classList.remove("out");
+      [...dots.children].forEach((d, i) => d.classList.toggle("on", i === n % TIPS.length));
+    }, n && !STILL ? 280 : 0);
+  }
+  function progress(p) {
+    win.querySelector("[data-bar]").style.setProperty("--p", p);
+    win.querySelector("[data-pct]").textContent = Math.round(p) + "%";
+    win.querySelector("[data-step]").textContent = STEPS.filter(s => p >= s[0]).pop()[1];
+    win.querySelector("[data-eta]").textContent = p < 90 ? `About ${Math.max(1, Math.ceil((100 - p) / 10))} seconds` : "Almost done";
+  }
+
+  function go(s) {
+    if (s === "close") return;
+    clear();
+    win.querySelectorAll(".screen").forEach(el => el.classList.toggle("on", el.dataset.s === s));
+    win.querySelector(".title").textContent = s === "uninstall" ? "Uninstall Wisp" : "Wisp Setup";
+    win.querySelector(".wc.close").disabled = s === "installing";
+    if (s === "installing") {
+      let p = pin ?? 0, t = 0; progress(p); tip(pin ? 1 : 0);
+      timers.push(setInterval(() => tip(++t), 3200));
+      if (pin == null) timers.push(setInterval(() => {
+        p = Math.min(100, p + 2 + Math.random() * 5); progress(p);
+        if (p >= 100) hold ? (p = 0) : setTimeout(() => go("done"), 500);
+      }, 300));
+    }
+  }
+  win.addEventListener("click", e => {
+    const b = e.target.closest("[data-go]");
+    if (b) return go(b.dataset.go);
+    const sw = e.target.closest(".switch");
+    if (sw) sw.setAttribute("aria-checked", sw.getAttribute("aria-checked") !== "true");
+  });
+  go(start);
+  return win;
+}
+
+const CELLS = [
+  ["1 · Welcome", "Logo moment, one-line pitch, Install. Install here uses the defaults.", "welcome"],
+  ["2 · Options", "Location, startup, shortcut, hotkey check. Panel radius 14 inside the 22 card.", "options"],
+  ["3 · Installing", "Progress from NSIS, tips cycle every 3.2s. Close is off while copying.", "installing", { pin: 64 }],
+  ["4 · Done", "Big hotkey, 3-key cheat sheet, Launch.", "done"],
+  ["5 · Uninstall", "Same window, muted logo. Removing reuses screen 3 as “Removing Wisp”.", "uninstall"],
+];
+const gal = document.getElementById("gallery");
+for (const [name, note, s, opt] of CELLS) {
+  const cell = document.createElement("div"); cell.className = "cell";
+  cell.innerHTML = `<div class="state-head"><h2>${name}</h2><span class="spec">${note}</span></div><div class="desk stage"></div>`;
+  cell.querySelector(".desk").append(makeWindow(s, opt));
+  gal.append(cell);
+}
+const specCell = document.createElement("div"); specCell.className = "cell";
+specCell.innerHTML = `<div class="state-head"><h2>Flow and motion</h2><span class="spec">All timings ease-out; nothing glows</span></div><div class="desk stage"></div>`;
+specCell.querySelector(".desk").append(document.getElementById("spec").content.firstElementChild.cloneNode(true));
+gal.append(specCell);
+
+// Theme: Windows setting by default, ?theme= or the toggle to override
+const q = new URLSearchParams(location.search);
+const setTheme = t => { document.documentElement.dataset.theme = t;
+  document.querySelectorAll("#theme button").forEach(b => b.setAttribute("aria-pressed", b.dataset.t === t)); };
+setTheme(q.get("theme") || (matchMedia("(prefers-color-scheme: light)").matches ? "light" : "dark"));
+document.getElementById("theme").addEventListener("click", e => e.target.dataset.t && setTheme(e.target.dataset.t));
+if (q.get("bare")) document.body.classList.add("bare");
+</script>
+</body>
+</html>

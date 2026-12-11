@@ -64,14 +64,14 @@ fn state(t: &Target) -> Option<(bool, bool, bool)> {
         active_mode: 0,
     };
     // SAFETY: a correctly sized packet that starts with its header.
-    if unsafe { DisplayConfigGetDeviceInfo(&mut info.header) } == 0 {
+    if unsafe { DisplayConfigGetDeviceInfo((&mut info as *mut ColorInfo).cast()) } == 0 {
         // highDynamicRangeSupported, highDynamicRangeUserEnabled.
         return Some((info.flags & 1 << 4 != 0, info.flags & 1 << 5 != 0, true));
     }
     // The older packet has no colour mode.
     info.header = header(GET_ADVANCED_COLOR_INFO, size_of::<ColorInfo>() - 4, t);
     // SAFETY: as above; the size leaves out the last field.
-    if unsafe { DisplayConfigGetDeviceInfo(&mut info.header) } == 0 {
+    if unsafe { DisplayConfigGetDeviceInfo((&mut info as *mut ColorInfo).cast()) } == 0 {
         // advancedColorSupported, advancedColorEnabled, advancedColorForceDisabled.
         let supported = info.flags & 1 != 0 && info.flags & 1 << 3 == 0;
         return Some((supported, info.flags & 1 << 1 != 0, false));
@@ -117,7 +117,7 @@ pub fn set(id: &str, on: bool) -> Result<(), String> {
         value: on as u32,
     };
     // SAFETY: a correctly sized packet that starts with its header.
-    match unsafe { DisplayConfigSetDeviceInfo(&packet.header) } {
+    match unsafe { DisplayConfigSetDeviceInfo((&packet as *const SetState).cast()) } {
         0 => Ok(()),
         e => Err(format!("Could not switch HDR (error {e})")),
     }

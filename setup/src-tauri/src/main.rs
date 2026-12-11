@@ -141,6 +141,12 @@ fn local_dir(dir: &str) -> Result<String, String> {
     if !sys::is_fixed_drive(&dir[..3]) {
         return Err("Pick a folder on a drive inside this PC.".into());
     }
+    // Only inside Program Files: there only admins can change Wisp's files,
+    // which later run elevated (the uninstaller, the file indexer).
+    let root = format!("{}\\", program_files()).to_ascii_lowercase();
+    if !dir.to_ascii_lowercase().starts_with(&root) {
+        return Err(format!("Pick a folder inside {}.", program_files()));
+    }
     Ok(dir)
 }
 

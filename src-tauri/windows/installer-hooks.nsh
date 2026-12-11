@@ -128,16 +128,6 @@ Var WispStatus
     ; Per machine, so this is the shared desktop the shortcut went to.
     Delete "$DESKTOP\${PRODUCTNAME}.lnk"
   ${EndIf}
-  ; Outside Program Files the folder inherits its parent's permissions, which
-  ; on a drive root or user folder let standard users change files that later
-  ; run elevated (uninstall.exe). Lock it down like Program Files: admins and
-  ; SYSTEM full control, users read and run only.
-  StrLen $R1 "$PROGRAMFILES64\"
-  StrCpy $R2 "$INSTDIR\" $R1
-  ${If} $R2 != "$PROGRAMFILES64\"
-    nsExec::Exec '"$SYSDIR\icacls.exe" "$INSTDIR" /inheritance:r /grant:r *S-1-5-32-544:(OI)(CI)F *S-1-5-18:(OI)(CI)F *S-1-5-32-545:(OI)(CI)RX /T /C /Q'
-    Pop $R0
-  ${EndIf}
   !insertmacro WISP_STATUS "done"
 !macroend
 

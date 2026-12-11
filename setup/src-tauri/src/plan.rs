@@ -21,7 +21,7 @@ pub fn check_dir(raw: &str) -> Result<String, String> {
     let rest = &dir[3..];
     if rest.chars().any(|c| matches!(c, '"' | '<' | '>' | '|' | '?' | '*' | ':' | ',' | ';' | '%') || c.is_control())
     {
-        return Err("That path has characters Windows can't use in a folder name.".into());
+        return Err("That path has characters Wisp Setup can't use (like \" , ; %).".into());
     }
     if rest.split('\\').any(|part| part.is_empty() || part == "." || part == ".." || part.ends_with(['.', ' '])) {
         return Err("That path isn't a plain folder path.".into());

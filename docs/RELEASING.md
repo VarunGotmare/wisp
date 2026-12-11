@@ -12,9 +12,9 @@ signature against the public key in `src-tauri/tauri.conf.json`
 
 ## The signing key
 
-- Private key: `C:/Users/varun/.tauri/wisp-updater.key` (no password).
+- Private key: `~/.tauri/wisp-updater.key` (no password).
   Never commit it, paste it anywhere or put it in the repo.
-- Public key: `C:/Users/varun/.tauri/wisp-updater.key.pub`, copied into
+- Public key: `~/.tauri/wisp-updater.key.pub`, copied into
   `tauri.conf.json`.
 - If the private key is lost, installed copies can't take updates signed with a
   new key: users have to install the next version by hand once.
@@ -33,7 +33,7 @@ signature against the public key in `src-tauri/tauri.conf.json`
    file (or hold its contents); the password is empty.
 
    ```powershell
-   $env:TAURI_SIGNING_PRIVATE_KEY = "C:/Users/varun/.tauri/wisp-updater.key"
+   $env:TAURI_SIGNING_PRIVATE_KEY = "$HOME/.tauri/wisp-updater.key"
    $env:TAURI_SIGNING_PRIVATE_KEY_PASSWORD = ""
    npx tauri build
    ```
